@@ -8,7 +8,7 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 from django.views.generic.base import TemplateView
 
-from . import attachment_views, unique_item_views, views
+from . import attachment_views, logbook_views, markdown_views, unique_item_views, views
 from .dissolve_views import DissolveLocationView
 from .help_views import HelpView
 from .problem_reports import ProblemReportView
@@ -72,6 +72,8 @@ urlpatterns = [
     path("item/unique/<int:pk>/photos/add", attachment_views.QuickPhotoView.as_view(unique=True), name="quick_unique_item_photo"),
     path("item/unique/<int:pk>/files/add", attachment_views.QuickFileView.as_view(unique=True), name="quick_unique_item_file"),
     path("item/unique/<int:pk>/move", attachment_views.MoveUniqueItemView.as_view(), name="move_unique_item"),
+    path("markdown/images/upload", markdown_views.MarkdownImageUploadView.as_view(), name="markdown_image_upload"),
+    path("item/unique/", unique_item_views.UniqueItemListView.as_view(), name="unique_items"),
     path("item/unique/create", unique_item_views.CreateUniqueItemView.as_view(), name="create_unique_item"),
     path("item/unique/create/item", unique_item_views.UniqueItemItemStepView.as_view(), name="create_unique_item_item"),
     path("item/unique/<int:pk>", unique_item_views.DetailUniqueItemView.as_view(), name="view_unique_item"),
@@ -82,6 +84,9 @@ urlpatterns = [
     path("item/unique/<int:pk>/dispose", unique_item_views.DisposeUniqueItemView.as_view(), name="dispose_unique_item"),
     path("item/serialized-autocomplete/", unique_item_views.SerializedItemAutocomplete.as_view(),
          name="serialized_item_autocomplete"),
+    path("item/unique/<int:pk>/logbook/add", logbook_views.LogbookEntryCreateView.as_view(), name="add_logbook_entry"),
+    path("logbook/file/<int:pk>", views.LogbookDocumentView.as_view(), name="logbook_file"),
+    path("logbook/", logbook_views.LogbookView.as_view(), name="logbook"),
     path("item/unique/without-id-autocomplete/", unique_item_views.UniqueItemWithoutIdAutocomplete.as_view(),
          name="unique_item_without_id_autocomplete"),
     path("user-autocomplete/", unique_item_views.UserAutocomplete.as_view(), name="user_autocomplete"),

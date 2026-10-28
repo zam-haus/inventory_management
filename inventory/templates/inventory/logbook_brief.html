@@ -1,0 +1,11 @@
+{% load i18n icons %}
+{# What the logbook of a unique item says is to be done, in brief (logbook.Status; the unique items page). #}
+{% if status.failure or status.duties or status.due_follow_ups %}
+<ul class="logbook-brief">
+    {% if status.failure %}<li class="logbook-chip logbook-state-defect">{% icon "exclamation-triangle" %} {{ status.failure.get_kind_display }}: {% blocktrans with date=status.failure.occurred_on|date:"SHORT_DATE_FORMAT" %}reported on {{ date }}{% endblocktrans %}</li>{% endif %}
+    {% for duty in status.duties %}
+    <li class="logbook-chip logbook-state-{{ duty.state }}">{% include "inventory/logbook_priority.html" with priority=duty.priority %}{{ duty.topic }}: {% if duty.defect %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}defect found on {{ date }}{% endblocktrans %}{% elif duty.is_due %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}due since {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}next on {{ date }}{% endblocktrans %}{% endif %}</li>
+    {% endfor %}
+    {% for entry in status.due_follow_ups %}<li class="logbook-chip logbook-state-due">{% icon "alarm" %} {% blocktrans with date=entry.follow_up_on|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}{% endblocktrans %}</li>{% endfor %}
+</ul>
+{% endif %}

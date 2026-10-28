@@ -283,7 +283,7 @@ class PrintableInventoryTests(TestCase):
         response = self.report([self.grandchild])
         self.assertContains(response, "1.25 € / pc")
         # Descriptions are Markdown; raw HTML such as scripts is removed.
-        self.assertContains(response, '<div class="description"><p>Steel')
+        self.assertContains(response, '<div class="description markdown"><p>Steel')
         self.assertNotContains(response, "alert(1)")
         self.assertContains(response, 'src="/media/items/screw.jpg"')
         self.assertContains(response, 'src="/media/items/label.jpg"')

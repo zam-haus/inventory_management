@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{# A new logbook entry without the dialog: without JavaScript, or again after a mistake. #}
+
+{% block title %}{% trans "New logbook entry" %}: {{ object }}{% endblock %}
+
+{% block content %}
+<form method="post" action="{% url 'add_logbook_entry' object.pk %}" enctype="multipart/form-data" class="logbook-page">
+    {% csrf_token %}
+    {% include 'inventory/logbook_entry_fields.html' %}
+    <button type="submit" class="btn btn-success mb-3">{% trans "Enter" %}</button>
+    <a class="btn btn-secondary mb-3" href="{{ object.get_absolute_url }}#logbook">{% trans "Cancel" %}</a>
+</form>
+{% endblock %}
+
+{% block bootstrap5_extra_head %}
+    {{ block.super }}
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    {{ form.media.js }}
+    <script src="{% static 'inventory/logbook.js' %}"></script>
+{% endblock %}

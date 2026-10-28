@@ -75,6 +75,6 @@
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
-    <script src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+    {% include 'inventory/jquery.html' %}
     {{ form_media.js }}
 {% endblock %}

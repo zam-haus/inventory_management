@@ -1,0 +1,4 @@
+{% load static %}{# jQuery for Select2 and django-autocomplete-light, the one Django ships with its admin (3.x). Not the 2.x of #}
+{# django-static-jquery: its find() briefly sets an id on the element it searches in, which the WYSIWYG editor #}
+{# (markdown_editor.js) took for typing and answered with new nodes that dal searched again: Firefox and Safari hung. #}
+<script src="{% static 'admin/js/vendor/jquery/jquery.min.js' %}"></script>

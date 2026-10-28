@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{% static 'inventory/photo_lightbox.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/change_log.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/stock_change.css' %}">
@@ -82,7 +83,7 @@
                     <div class="item-panel-heading">
                         <h2 id="item-description-heading">{% trans "description" %}</h2>
                     </div>
-                    <div class="item-panel-body item-description">
+                    <div class="item-panel-body item-description markdown">
                         {% if object.description %}
                             {{ object.description|markdown }}
                         {% else %}
@@ -154,8 +155,10 @@
                         {% endif %}
                     </div>
                     <p class="item-muted">{% blocktrans with name=label_id_name %}Each unique item is a single object with its own {{ name }}.{% endblocktrans %} {% help_link "zamid" %}{% if disposed_count %} {% blocktrans count counter=disposed_count %}{{ counter }} unique item has been removed from the inventory.{% plural %}{{ counter }} unique items have been removed from the inventory.{% endblocktrans %}{% endif %}</p>
+                    {% if logbook_attention %}<p class="logbook-attention">{% icon "exclamation-triangle" %} {% blocktrans count counter=logbook_attention %}The logbook of {{ counter }} unique item needs attention.{% plural %}The logbooks of {{ counter }} unique items need attention.{% endblocktrans %}{% if perms.inventory.view_logbooks %} <a href="{% url 'logbook' %}?view=all&amp;item={{ object.pk }}">{% trans "Show what is due" %}</a>{% endif %}</p>{% endif %}
+                    {% if perms.inventory.view_logbooks and unique_items %}<p class="item-muted"><a href="{% url 'logbook' %}?tab=history&amp;view=all&amp;item={{ object.pk }}">{% icon "journal-text" %} {% trans "Logbook history of these unique items" %}</a></p>{% endif %}
                 </div>
-                {% include 'inventory/results/list.html' with entries=unique_entries row_aside="inventory/results/rows/usage_differs.html" row_details="inventory/results/rows/team.html" %}
+                {% include 'inventory/results/list.html' with entries=unique_entries row_aside="inventory/results/rows/usage_differs.html" row_details="inventory/results/rows/team_logbook.html" %}
                 {% if not unique_entries %}<p class="item-empty item-muted">{% trans "None of its unique items are in the inventory." %}</p>{% endif %}
             </section>
             {% else %}

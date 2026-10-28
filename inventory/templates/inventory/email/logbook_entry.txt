@@ -1,0 +1,13 @@
+{% load i18n mytemplatetags %}{% autoescape off %}{# A failure or defect, right away (logbook_notify.notify_entry); never who entered it. #}{% blocktrans with unique_item=entry.unique_item %}The logbook of {{ unique_item }} has a new entry:{% endblocktrans %}
+
+{{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }} – {{ entry }}{% if entry.result %} – {{ entry.get_result_display }}{% endif %}{% if entry.priority %} – {% trans "priority" %}: {{ entry.get_priority_display }}{% endif %}
+{% if entry.text %}
+{{ entry.text|markdown_plain|truncatechars:600 }}
+{% endif %}{% if entry.unique_item.location %}
+{% trans "Location" %}: {{ entry.unique_item.location.title_with_code }}{% endif %}
+
+{{ entry.unique_item.logbook_url }}
+
+-- 
+{% trans "You get this mail because you are responsible for this unique item, or its location, in the inventory." %}
+{% endautoescape %}

@@ -91,3 +91,12 @@ msgstr "Kurzes Kürzel für das Badge, z. B. H für die Holzwerkstatt oder ⌂ f
 
 msgid "The login has expired, please log in again."
 msgstr "Die Anmeldung ist abgelaufen, bitte melde dich erneut an."
+
+msgid "Not an email address: %(addresses)s"
+msgstr "Keine E-Mail-Adresse: %(addresses)s"
+
+msgid "email addresses"
+msgstr "E-Mail-Adressen"
+
+msgid "Where the team is notified, e.g. its mailing list; several separated by commas or line breaks."
+msgstr "Wohin das Team benachrichtigt wird, z. B. seine Mailingliste; mehrere durch Kommas oder Zeilenumbrüche getrennt."

@@ -1,10 +1,13 @@
 # Item and location trees
 
 The navbar's *Items* and *Locations* lead to two trees to browse; finding something by words is the
-[search](search.md) on the home page. In the navbar both carry the icon of their kind ([icons](icons.md)); *Admin*
-(staff) and the user menu with *Logout* stand at the right. On narrow screens the two show their icons only, and
-a menu at the right end (`three-dots-vertical`) holds their names, *Admin*, the user and *Logout* (`base.html`,
-styles in `actions.css`).
+[search](search.md) on the home page. In the navbar both carry the icon of their kind ([icons](icons.md)), a thin
+line between them. *Items* is a menu (three dots after its name): the items tree, all
+[unique items](unique-items.md) and, for the group allowed to, the [logbook](logbook.md); it is named after the
+one of them the page belongs to (*Items* elsewhere), and without JavaScript it leads there. Left is what is for
+everyone, right what is internal: *Admin* (staff) and the user menu with *Logout*. On narrow screens the two show
+their icons only, and a menu at the right end (`three-dots-vertical`) holds their names (with the entries of
+*Items*), *Admin*, the user and *Logout* (`base.html`, styles in `actions.css`).
 
 * **Items** (`/item/`): the categories as a tree, each with its subcategories first, then its items by name as
   [result rows](search.md#result-rows) (photo, places with amounts, its unique items), as in the search. The page

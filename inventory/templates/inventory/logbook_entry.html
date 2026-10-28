@@ -1,0 +1,18 @@
+{% load i18n icons locations mytemplatetags %}
+{# One logbook entry: on the unique item's page (logbook_panel.html) and in the history of all logbooks (logbook.html, #}
+{# show_unique_item: with the unique item and its location). Who did it only with logbook_show_person (inventory.view_changelog_actor). #}
+<li class="logbook-entry">
+    <p class="logbook-meta"><time datetime="{{ entry.occurred_on|date:'Y-m-d' }}">{{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }}</time>{% if show_unique_item %} · <a href="{{ entry.unique_item.get_absolute_url }}#logbook">{{ entry.unique_item }}</a>{% if entry.unique_item.location %} · <span class="logbook-where">{% location_label entry.unique_item.location %}</span>{% endif %}{% endif %}{% if logbook_show_person and entry.performed_by_name %} · {{ entry.performed_by_name }}{% endif %}</p>
+    <p class="logbook-what">
+        <strong class="logbook-kind">{{ entry.get_kind_display }}</strong>{% if entry.topic %}: {{ entry.topic }}{% endif %}
+        {% include "inventory/logbook_priority.html" with priority=entry.priority %}
+        {% if entry.result %}<span class="logbook-result logbook-result-{{ entry.result }}">{{ entry.get_result_display }}</span>{% endif %}
+        {% if entry.is_retest %}<span class="logbook-tag">{% trans "re-inspection" %}</span>{% endif %}
+    </p>
+    {% if entry.next_due %}<p class="logbook-line">{% blocktrans with date=entry.next_due|date:"SHORT_DATE_FORMAT" %}Next due on {{ date }}{% endblocktrans %}{% if entry.interval_months %} ({% blocktrans count months=entry.interval_months %}every month{% plural %}every {{ months }} months{% endblocktrans %}){% endif %}</p>
+    {% elif entry.kind == "obligation" %}<p class="logbook-line">{% trans "No inspection due any more." %}</p>{% endif %}
+    {% if entry.follow_up_on %}<p class="logbook-line">{% icon "alarm" %} {% blocktrans with date=entry.follow_up_on|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}{% endblocktrans %}</p>{% endif %}
+    {% if entry.follow_up_of %}<p class="logbook-line">{% blocktrans with followed=entry.follow_up_of date=entry.follow_up_of.occurred_on|date:"SHORT_DATE_FORMAT" %}Settles the follow-up of “{{ followed }}” ({{ date }}){% endblocktrans %}</p>{% endif %}
+    {% if entry.text %}<div class="logbook-text markdown">{{ entry.text|markdown }}</div>{% endif %}
+    {% if entry.files.all %}<ul class="logbook-files">{% for file in entry.files.all %}{% include 'inventory/file_entry.html' %}{% endfor %}</ul>{% endif %}
+</li>

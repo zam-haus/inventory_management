@@ -23,7 +23,7 @@
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
-    <script src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+    {% include 'inventory/jquery.html' %}
     {{ form.media.js }}
     <script src="{% static 'inventory/unique_item_form.js' %}"></script>
     <script src="{% static 'inventory/photo_editor.js' %}"></script>

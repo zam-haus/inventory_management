@@ -1,0 +1,6 @@
+/* Rendered Markdown texts (the markdown template filter): embedded images fit their column. */
+.markdown img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--bs-border-radius);
+}

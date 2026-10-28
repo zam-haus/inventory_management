@@ -12,16 +12,18 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, Value
+from django.db.models.functions import Coalesce, Lower
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views import View
-from django.views.generic import DetailView
+from django.views.generic import DetailView, TemplateView
 
-from . import forms, link_preview
+from . import forms, link_preview, logbook, logbook_views
 from .change_log import change_context
 from .models import Category, ChangeLog, Item, ItemFile, ItemImage, Location, UniqueItem
 from .permissions import (
@@ -31,6 +33,60 @@ from .permissions import (
 from .label_ids import naming as label_id_naming, services
 from .widgets import NEW_ITEM_PREFIX
 from .label_ids.lookup import active_id, annotate_label_code
+
+
+class UniqueItemListView(TemplateView):
+    """
+    /item/unique/: the unique items in the inventory, by item, with what their logbooks say (docs/unique-items.md).
+    "Mine" (the default for anyone responsible for some) narrows them to those one is responsible for
+    (logbook.responsible_filter); a location (with everything in it), a category (with its subcategories) and
+    "needs attention" narrow them further. unique_item_list.js shows the results as the filters change
+    (?partial=1: only the results).
+    """
+    template_name = "inventory/unique_item_list.html"
+    PER_PAGE = 50
+
+    def get(self, request, *args, **kwargs):
+        context = self.get_context_data(**kwargs)
+        if request.GET.get("partial"):
+            return render(request, "inventory/unique_item_results.html", context)
+        return self.render_to_response(context)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        form = forms.UniqueItemFilterForm(self.request.GET)
+        filters = form.cleaned_data if form.is_valid() else {}
+        unique_items = UniqueItem.active.all()
+        mine = unique_items.filter(logbook.responsible_filter(self.request.user))
+        has_mine = self.request.user.is_authenticated and mine.exists()
+        view = filters.get("view") or ("mine" if has_mine else "all")
+        if not self.request.user.is_authenticated:
+            view = "all"
+        if view == "mine":
+            unique_items = mine
+        if location := filters.get("location"):
+            unique_items = unique_items.filter(location_id__in=Location.active_ids_within([location.pk]))
+        if category := filters.get("category"):
+            unique_items = unique_items.filter(
+                Q(item__category=category) | Q(item__category__full_name__startswith=f"{category.full_name}/"))
+        statuses = None
+        if filters.get("attention"):
+            statuses = logbook.statuses(unique_items.values_list("pk", flat=True))
+            unique_items = unique_items.filter(pk__in=[pk for pk, status in statuses.items() if status.needs_attention])
+        unique_items = (annotate_label_code(unique_items)
+                        .select_related("item__category", "location", "responsible_team__group")
+                        .order_by(Lower(Coalesce("item__name", Value(""))), "name", "pk"))
+        page = Paginator(unique_items, self.PER_PAGE).get_page(self.request.GET.get("page"))
+        page.object_list = list(page.object_list)  # the instances that get their status
+        statuses = statuses if statuses is not None else logbook.statuses(page.object_list)
+        for unique_item in page.object_list:
+            unique_item.logbook_status = statuses[unique_item.pk]
+        query = self.request.GET.copy()  # for the page links
+        for key in ("partial", "page"):
+            query.pop(key, None)
+        context.update(form=form, view=view, has_mine=has_mine, page=page, query=query.urlencode(),
+                       filtered=bool(location or category or filters.get("attention")))
+        return context
 
 
 class DetailUniqueItemView(DetailView):
@@ -64,6 +120,7 @@ class DetailUniqueItemView(DetailView):
         # Who is responsible, in a dialog (unique_item_responsibility_editor.html).
         if not unique_item_responsibility_denied(self.request.user, self.object):
             context.setdefault("responsibility_form", forms.UniqueItemResponsibilityForm(instance=self.object))
+        context.update(logbook_views.panel_context(self.object, self.request.user))
         return context
 
 

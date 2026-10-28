@@ -5,7 +5,7 @@ from ..widgets import AutocompleteSelect, LocationSelect, MarkdownEditor
 
 
 class MarkdownEditorTests(SimpleTestCase):
-    """Markdown fields are edited with the WYSIWYG editor (docs/markdown.md); without image uploads for now."""
+    """Markdown fields are edited with the WYSIWYG editor (docs/markdown.md), which uploads embedded images."""
 
     def test_markdown_fields_use_the_editor(self):
         for form, name in ((BulkItemForm, "description"), (SerializedItemForm, "description"),
@@ -13,9 +13,9 @@ class MarkdownEditorTests(SimpleTestCase):
             with self.subTest(form=form.__name__):
                 self.assertIsInstance(form.base_fields[name].widget, MarkdownEditor)
 
-    def test_the_editor_has_no_image_upload_yet(self):
+    def test_the_editor_uploads_images(self):
         html = MarkdownEditor().render("notes", "**bold**")
-        self.assertIn('data-markdown-editor=""', html)
+        self.assertIn('data-markdown-editor="/markdown/images/upload"', html)
         self.assertIn("**bold**", html)
         self.assertIn("inventory/markdown_editor.js", str(MarkdownEditor().media))
 

@@ -18,6 +18,7 @@
         button { padding: .5rem 1rem; margin-top: .5rem; cursor: pointer; }
         .report-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
         .errorlist { color: #a00; }
+        .markdown img { max-width: 100%; max-height: 8cm; height: auto; }
         h1 { font-size: 1.8rem; }
         h2 { font-size: 1.2rem; margin-bottom: .25rem; }
         h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
@@ -66,7 +67,7 @@
         {% endif %}
     </div>
     {% if not selected_locations %}
-        <script src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+        {% include 'inventory/jquery.html' %}
         {{ form.media.js }}
     {% endif %}
 
@@ -99,7 +100,7 @@
                             {% endwith %}
                         </div>
                         {% if entry.item.description %}
-                            <div class="description">{{ entry.item.description|markdown }}</div>
+                            <div class="description markdown">{{ entry.item.description|markdown }}</div>
                         {% endif %}
                         {% for image in entry.item.itemimage_set.all %}
                             {% if image.image %}

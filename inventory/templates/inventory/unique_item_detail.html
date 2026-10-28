@@ -8,8 +8,10 @@
     <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/change_log.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
     {% if move_form %}{{ move_form.media.css }}{% endif %}
     {% if notes_form %}{{ notes_form.media.css }}{% endif %}
+    {% if logbook_form %}{{ logbook_form.media.css }}{% endif %}
 {% endblock %}
 
 {% block title %}{{ object }}{% endblock %}
@@ -62,6 +64,9 @@
                 {% if perms.inventory.claim_labelid %}{% trans "Scan a new label and attach it to this unique item." %}{% endif %}
                 {% help_link "zamid" %}
             </div>
+        {% endif %}
+        {% if not object.is_disposed and logbook_status.needs_attention %}
+            {% include 'inventory/logbook_notice.html' with status=logbook_status %}
         {% endif %}
 
         <dl class="item-overview">
@@ -137,7 +142,7 @@
                         {# Like the pencils of a location's fields: only for whoever may change it (a dialog, unique_item_notes_editor.html). #}
                         {% if notes_form %}<a class="btn btn-warning item-panel-add" href="#unique-item-notes-editor" data-field-editor-open="unique-item-notes-editor" data-bs-toggle="tooltip" title="{% trans 'Edit notes' %}" aria-label="{% trans 'Edit notes' %}">{% icon "pencil" %}</a>{% endif %}
                     </div>
-                    <div class="item-panel-body item-description">{% if object.notes %}{{ object.notes|markdown }}{% else %}<p class="item-muted">{% trans "No notes yet." %}</p>{% endif %}</div>
+                    <div class="item-panel-body item-description markdown">{% if object.notes %}{{ object.notes|markdown }}{% else %}<p class="item-muted">{% trans "No notes yet." %}</p>{% endif %}</div>
                 </section>
                 {% endif %}
 
@@ -164,6 +169,7 @@
             </div>
 
             <div class="item-main">
+                {% include 'inventory/logbook_panel.html' %}
                 {% change_log_panel object %}
             </div>
         </div>
@@ -173,6 +179,7 @@
         {% if perms.inventory.add_itemfile %}{% url 'quick_unique_item_file' object.pk as file_url %}{% endif %}
         {% include 'inventory/quick_add_modals.html' with level=_("It belongs to this unique item; you can change that in the edit form.") %}
         {% if move_form %}{% include 'inventory/unique_item_move_modal.html' %}{% endif %}
+        {% if logbook_form %}{% include 'inventory/logbook_modal.html' %}{% endif %}
     {% endif %}
     {% if not object.is_disposed %}{% label_print_dialog object "uniqueitem" %}{% slot "unique_item_detail.dialogs" %}{% endif %}
     {% if notes_form %}{% include 'inventory/unique_item_notes_editor.html' %}{% endif %}
@@ -187,12 +194,16 @@
     <script src="{% static 'inventory/photo_editor.js' %}"></script>
     <script src="{% static 'inventory/quick_add.js' %}"></script>
     {% if move_form %}
-        <script src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+        {% include 'inventory/jquery.html' %}
         {{ move_form.media.js }}
         <script src="{% static 'inventory/unique_item_move.js' %}"></script>
     {% endif %}
     {# The responsibility's person search comes with the move dialog's scripts (the same permission). #}
     {% if notes_form %}{{ notes_form.media.js }}{% endif %}
     {% if notes_form or responsibility_form %}<script src="{% static 'inventory/location_field_editor.js' %}"></script>{% endif %}
+    {% if logbook_form %}
+        {{ logbook_form.media.js }}
+        <script src="{% static 'inventory/logbook.js' %}"></script>
+    {% endif %}
     {% if not object.is_disposed %}{% slot "unique_item_detail.scripts" %}{% endif %}
 {% endblock %}

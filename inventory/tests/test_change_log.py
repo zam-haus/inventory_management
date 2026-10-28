@@ -211,7 +211,7 @@ class ChangeLogTests(TestCase):
         active = Group.objects.get(name=settings.CHANGE_LOG_ACTOR_GROUP)
         self.assertEqual(set(local.permissions.filter(codename__contains="changelog").values_list("codename", flat=True)),
                          {"view_changelog"})
-        self.assertEqual(set(active.permissions.values_list("codename", flat=True)),
+        self.assertEqual(set(active.permissions.filter(codename__contains="changelog").values_list("codename", flat=True)),
                          {"view_changelog", "view_changelog_actor"})
 
     def test_every_tracked_field_exists(self):

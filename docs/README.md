@@ -12,6 +12,8 @@ How the ZAM inventory works, feature by feature. Setup is covered in the
 * [Stock changes](stock-changes.md): the stock change (cart) dialog
 * [Change log](change-log.md): every change of items, unique items, stock and locations, and printed labels; who sees what
 * [Unique items](unique-items.md): serialized items (*Einzelartikel*) and their single objects (*Einzelobjekte*) with their own label ID and owner
+* [Logbook](logbook.md): inspections, maintenance, failures and follow-ups of unique items; what is due, who is responsible, email notifications
+* [Markdown texts](markdown.md): the WYSIWYG editor of descriptions, notes and logbook texts, embedded images
 * [Label IDs](label-ids.md): permanent IDs on labels (shown as *ZAMid*), resolver, lifecycle and label PNGs
 * [Link previews](link-previews.md): what a shared link shows in a chat (OpenGraph tags), map links with a picture of the map
 * [Search](search.md): one search over locations, items and unique items, results while typing; never internal information

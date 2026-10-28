@@ -1,3 +1,5 @@
+import re
+
 import markdown as markdown_lib
 import nh3
 from markdown.extensions import Extension
@@ -6,13 +8,17 @@ from django import template
 from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 
+from ..markdown import image_url_prefix
+
 register = template.Library()
 
 # Descriptions are public; everything else written in Markdown is removed.
 MARKDOWN_TAGS = {
     "p", "br", "strong", "em", "a", "ul", "ol", "li", "code", "pre", "blockquote",
-    "h3", "h4", "h5", "h6", "hr",
+    "h3", "h4", "h5", "h6", "hr", "img",
 }
+IMAGE = re.compile(r"<img\b[^>]*>")
+IMAGE_SOURCE = re.compile(r'\ssrc="[^"]+"')
 
 
 @register.simple_tag
@@ -41,15 +47,23 @@ class _HeadingsBelowTheSection(Treeprocessor):
 class _HeadingsBelowTheSectionExtension(Extension):
     def extendMarkdown(self, md):
         md.treeprocessors.register(_HeadingsBelowTheSection(md), "headings_below_the_section", 5)
+def _embedded_images_only(tag, attribute, value):
+    """Images only from the folder of embedded images (MarkdownImage), never from elsewhere."""
+    if tag == "img" and attribute == "src" and (not value.startswith(image_url_prefix()) or ".." in value):
+        return None
+    return value
 
 
 def render_markdown(text):
     # nl2br keeps the line breaks of descriptions written before Markdown.
     html = markdown_lib.markdown(text or "", extensions=["nl2br", "sane_lists", _HeadingsBelowTheSectionExtension()])
-    return nh3.clean(
-        html, tags=MARKDOWN_TAGS, attributes={"a": {"href", "title"}},
+    html = nh3.clean(
+        html, tags=MARKDOWN_TAGS, attributes={"a": {"href", "title"}, "img": {"src", "alt", "title"}},
         url_schemes={"http", "https", "mailto"}, link_rel="nofollow noopener noreferrer",
+        attribute_filter=_embedded_images_only,
     )
+    # An image whose source was removed is left out.
+    return IMAGE.sub(lambda match: match[0] if IMAGE_SOURCE.search(match[0]) else "", html)
 
 
 @register.filter(is_safe=True)

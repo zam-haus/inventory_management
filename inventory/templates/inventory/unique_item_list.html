@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{# The unique items in the inventory (unique_item_views.UniqueItemListView, docs/unique-items.md). #}
+
+{% block title %}{% trans "Unique items" %}{% endblock %}
+
+{% block bootstrap5_extra_head %}
+    {{ block.super }}
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="unique-item-overview">
+    {# The results follow the filters as they change (unique_item_list.js); without JavaScript, Show sends them. #}
+    <form method="get" class="unique-item-filter" data-unique-item-filter>
+        {% if user.is_authenticated %}
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Unique items' %}">
+            <input type="radio" class="btn-check" name="view" value="mine" id="unique-items-mine"{% if view == "mine" %} checked{% endif %}>
+            <label class="btn btn-outline-secondary" for="unique-items-mine">{% trans "Mine" %}</label>
+            <input type="radio" class="btn-check" name="view" value="all" id="unique-items-all"{% if view == "all" %} checked{% endif %}>
+            <label class="btn btn-outline-secondary" for="unique-items-all">{% trans "All" %}</label>
+        </div>
+        {% endif %}
+        <div class="unique-item-filter-field">
+            <label class="visually-hidden" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>{{ form.location }}
+        </div>
+        <div class="unique-item-filter-field">
+            <label class="visually-hidden" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>{{ form.category }}
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="attention" value="on" id="{{ form.attention.id_for_label }}"{% if form.attention.value %} checked{% endif %}>
+            <label class="form-check-label" for="{{ form.attention.id_for_label }}">{{ form.attention.label }}</label>
+        </div>
+        <button type="submit" class="btn btn-sm btn-secondary" data-unique-item-filter-submit>{% trans "Show" %}</button>
+    </form>
+    <p class="text-danger" role="alert" hidden data-unique-item-error>{% trans "The unique items cannot be loaded right now. Those shown are older." %}</p>
+    <div id="unique-item-results">{% include 'inventory/unique_item_results.html' %}</div>
+</div>
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    {% include 'inventory/jquery.html' %}
+    {{ form.media.js }}
+    <script src="{% static 'inventory/unique_item_list.js' %}"></script>
+{% endblock %}

@@ -2,7 +2,7 @@
 Writes the change log (models.ChangeLog, docs/change-log.md).
 
 Signal handlers log every save and deletion of items, unique items, stock entries,
-locations, photos, files and barcodes, whatever saves them: forms, dialogs, the
+locations, photos, files, barcodes and logbook entries, whatever saves them: forms, dialogs, the
 admin, dissolutions. Soft deletions (soft_delete.soft_deleted), label IDs
 (label_ids.services), printed labels (record_print) and the stock dialog
 (record_stock) are logged explicitly.
@@ -137,6 +137,9 @@ TRACKED = {
     "itemimage": (("image", "description", "is_primary", "unique_item"), set()),
     "itemfile": (("file", "description", "internal", "unique_item"), set()),
     "itembarcode": (("data", "type"), set()),
+    # Without who did it (shown in the logbook only with view_changelog_actor) and when it was notified.
+    "logbookentry": (("kind", "topic", "result", "occurred_on", "interval_months", "next_due", "priority",
+                      "follow_up_on"), set()),
 }
 # Shown by the action instead of as changed fields.
 NOT_LISTED = {"is_deleted", "is_reserved", "disposed_at", "disposal_reason", "disposal_note"}
@@ -302,7 +305,17 @@ def _created(instance, using):
     if name in ("itemimage", "itemfile", "itembarcode"):
         return record(ChangeLog.Action.ATTACHED, instance, details=_attachment_details(instance), using=using,
                       **links)
+    if name == "logbookentry":
+        return record(ChangeLog.Action.CREATED, instance, changes=_values(instance), using=using, **links)
     return record(ChangeLog.Action.CREATED, instance, using=using, **links)
+
+
+def _values(instance):
+    """The instance's tracked values that are set, as changes from nothing, so that the entry keeps them."""
+    model = type(instance)
+    after = {field.attname: getattr(instance, field.attname) for field in _fields(model)}
+    before = {name: raw if raw in (None, "", False) else None for name, raw in after.items()}
+    return _changes(model, before, after)
 
 
 def _location_saved(instance, before, after, links, using):
@@ -442,6 +455,11 @@ def _deleted(sender, instance, using, origin=None, **kwargs):
     if name == "location":
         return record(ChangeLog.Action.DELETED, instance, using=using,
                       other_location=_location(instance.parent_location_id, using))
+    if name == "logbookentry":
+        # Only in the admin; what it said stays in the log.
+        values = _values(instance)
+        changes = [{**change, "before": change["after"], "after": ""} for change in values]
+        return record(ChangeLog.Action.DELETED, instance, changes=changes, using=using, **_links(instance))
     return record(ChangeLog.Action.DELETED, instance, using=using)
 
 

@@ -1,0 +1,44 @@
+{% load i18n icons actions mytemplatetags %}
+{# The logbook of a unique item (logbook_views.panel_context, docs/logbook.md): what is to be done, then the entries. #}
+{# The buttons open the dialog (logbook_modal.html) prefilled through their data-logbook-* attributes (logbook.js). #}
+<section class="item-panel logbook" id="logbook" aria-labelledby="logbook-heading">
+    <div class="item-panel-heading item-panel-title-row">
+        <h2 id="logbook-heading">{% trans "Logbook" %} <span class="item-count">{{ logbook_entries|length }}</span></h2>
+        {% if logbook_form %}<a class="btn btn-success item-panel-add" href="{% url 'add_logbook_entry' object.pk %}" data-modal-open="logbook-modal" data-bs-toggle="tooltip" title="{% trans 'New logbook entry' %}" aria-label="{% trans 'New logbook entry' %}">{% add_icon "journal-text" %}</a>{% elif not object.is_disposed %}{% add_icon "journal-text" as plus_icon %}{% disabled_action plus_icon name=_("New logbook entry") classes="btn btn-success item-panel-add" %}{% endif %}
+    </div>
+    {% with status=logbook_status %}
+    {% if status.duties or status.failure or status.follow_ups %}
+    <ul class="logbook-todo">
+        {% if status.failure %}
+        <li class="logbook-todo-item logbook-state-defect">
+            <span class="logbook-todo-what">{% icon "exclamation-triangle" %} {% trans "Failure" %}</span>
+            <span class="logbook-todo-when">{% blocktrans with date=status.failure.occurred_on|date:"SHORT_DATE_FORMAT" %}reported on {{ date }}{% endblocktrans %}</span>
+        </li>
+        {% endif %}
+        {% for duty in status.duties %}
+        <li class="logbook-todo-item logbook-state-{{ duty.state }}">
+            <span class="logbook-todo-what">{% include "inventory/logbook_priority.html" with priority=duty.priority %}{{ duty.topic }}</span>
+            <span class="logbook-todo-when">{% if duty.defect %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}defect found on {{ date }}{% endblocktrans %}{% elif duty.is_due %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}due since {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}next on {{ date }}{% endblocktrans %}{% endif %}</span>
+            {% if logbook_form and perms.inventory.record_inspection %}{# the next one of the same kind; after a duty, an inspection #}
+            {% if duty.entry.kind == "maintenance" %}{% firstof "maintenance" as kind %}{% else %}{% firstof "inspection" as kind %}{% endif %}
+            <a class="btn btn-sm btn-success logbook-todo-action" href="{% url 'add_logbook_entry' object.pk %}?kind={{ kind }}&amp;topic={{ duty.topic|urlencode }}" data-modal-open="logbook-modal" data-logbook-kind="{{ kind }}" data-logbook-topic="{{ duty.topic }}">{% icon "clipboard-check" %} {% trans "Enter" %}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+        {% for entry in status.follow_ups %}
+        <li class="logbook-todo-item {% if entry.follow_up_on <= status.today %}logbook-state-due{% else %}logbook-state-ok{% endif %}">
+            <span class="logbook-todo-what">{% icon "alarm" %} {% blocktrans with date=entry.follow_up_on|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}{% endblocktrans %}</span>
+            <span class="logbook-todo-when">{{ entry }} ({{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }})</span>
+            {% if logbook_form %}<a class="btn btn-sm btn-success logbook-todo-action" href="{% url 'add_logbook_entry' object.pk %}?kind=note&amp;follow_up_of={{ entry.pk }}" data-modal-open="logbook-modal" data-logbook-kind="note" data-logbook-follow-up-of="{{ entry.pk }}" data-logbook-settles="{{ entry }} ({{ entry.occurred_on|date:'SHORT_DATE_FORMAT' }})">{% icon "check-lg" %} {% trans "Settle" %}</a>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% endwith %}
+    {% if not logbook_entries %}<p class="item-empty item-muted">{% trans "No entries yet." %}</p>{% endif %}
+    <ol class="logbook-entries">
+        {% for entry in logbook_entries %}
+        {% include 'inventory/logbook_entry.html' %}
+        {% endfor %}
+    </ol>
+</section>

@@ -29,6 +29,7 @@ shows its name.
 | Attachment added / removed | photos, files and barcodes of an item or unique item |
 | Label ID | a label ID is assigned or retired |
 | Label printed | a print job was printed (done or sent): template, printer, copies |
+| Created / deleted (logbook entry) | an entry is made in a unique item's [logbook](logbook.md) (with what it says, without who did it) or deleted in the admin (keeping what it said) |
 
 Fields are listed per model in `TRACKED` (`inventory/change_log.py`); computed codes (unique and
 locatable identifiers) are not. Entries keep values as text, so they stay readable when fields or

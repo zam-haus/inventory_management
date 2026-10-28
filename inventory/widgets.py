@@ -196,9 +196,9 @@ class ItemOrNewSelect(AutocompleteSelect):
 class MarkdownEditor(Textarea):
     """
     A Markdown text edited with a WYSIWYG editor (markdown_editor.js, TOAST UI Editor), which writes the
-    Markdown back into this textarea; without JavaScript, the textarea stays. Images cannot be embedded yet:
-    no upload URL, so the editor has no image button (docs/markdown.md). Use it for every Markdown field
-    (the description of items, the notes of unique items).
+    Markdown back into this textarea; without JavaScript, the textarea stays. Images pasted, dropped or
+    chosen in it are uploaded (markdown_views) and embedded. Use it for every field in
+    markdown.MARKDOWN_FIELDS.
     """
 
     class Media:
@@ -211,5 +211,8 @@ class MarkdownEditor(Textarea):
 
     def build_attrs(self, *args, **kwargs):
         attrs = super().build_attrs(*args, **kwargs)
-        attrs["data-markdown-editor"] = ""  # no image upload
+        attrs["data-markdown-editor"] = reverse("markdown_image_upload")
+        attrs["data-upload-error"] = gettext("The image could not be uploaded.")
+        attrs["data-uploading"] = gettext("Uploading the image…")
+        attrs["data-image-label"] = gettext("Add image")
         return attrs

@@ -211,7 +211,7 @@
     {% if can_manage_quick_items %}<script src="{% static 'inventory/location_quick_items.js' %}"></script>{% endif %}
     {% if stock_change_form %}<script src="{% static 'inventory/stock_change.js' %}"></script>{% endif %}
     {% if move_form %}
-        <script src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+        {% include 'inventory/jquery.html' %}
         {{ move_form.media.js }}
     {% endif %}
     {% if move_here_form %}<script src="{% static 'inventory/locations_move_here.js' %}"></script>{% endif %}

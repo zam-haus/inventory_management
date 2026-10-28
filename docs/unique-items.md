@@ -89,6 +89,8 @@ name (and its German label *Einzelobjekte*) with the objects.
   `/item/file/<pk>`; `nginx.conf` denies `/media/documents/` so they cannot be
   fetched directly. Formats that could run in the browser (e.g. HTML, SVG) are
   always downloaded. Migration `inventory.0023` moved existing files there.
+* **Logbook:** inspections, maintenance, failures, repairs and notes, with what is due and who is told,
+  are entered in the unique item's [logbook](logbook.md).
 * **History:** creation, moves, changes (owner included), label IDs, printed labels and removal
   are recorded in the [change log](change-log.md), which the page shows to those allowed to see
   it. Owner accounts and contact details are internal there as on the unique item; first names
@@ -96,9 +98,17 @@ name (and its German label *Einzelobjekte*) with the objects.
   first, so the hand-over is recorded.
 * `manage.py label_id_check --missing` lists unique items whose ID was retired and
   that need a replacement label.
+* **All unique items** (`/item/unique/`, *Unique items* in the navbar's *Items* menu; public): those in the
+  inventory by item, each with its location, its category and its logbook in brief (an open failure, each
+  inspection duty with its state, follow-ups due; `logbook_brief.html`), 50 a page. Filters: a location (with
+  everything in it, also by scanning its label), a category (with its subcategories) and *Logbook needs
+  attention*; the results follow as they change (`unique_item_list.js`, `?partial=1`), and so does the address.
+  Logged in: *Mine* (the default for anyone responsible for some) narrows them to those one is responsible for,
+  as in the [logbook](logbook.md) (directly, or through a team at the unique item or its location;
+  `logbook.responsible_filter`), *All* shows all.
 * **Item search:** for serialized items, the locations column lists
   each unique item's name, label ID and location; searching for a unique item's name, or for a
   location name or identifier, also finds them.
-* **URLs:** `/item/unique/<pk>` (with `/update`, `/notes` and `/dispose`),
+* **URLs:** `/item/unique/` (all), `/item/unique/<pk>` (with `/update`, `/notes` and `/dispose`),
   `/item/unique/create/item` (step 1) and `/item/unique/create?item=<pk>&location=<pk>` (step 2); new items take `?kind=bulk` or
   `?kind=serialized` on `/item/create` (the former `?kind=unique` still works).

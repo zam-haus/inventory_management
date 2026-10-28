@@ -116,7 +116,7 @@ class CategoryFormTests(TestCase):
         self.client.force_login(user)
         html = self.client.get(reverse("create_item")).content.decode()
         self.assertEqual(html.count("select2/select2.full.js"), 1)
-        self.assertLess(html.index("static_jquery/js/jquery.min.js"), html.index("select2/select2.full.js"))
+        self.assertLess(html.index("admin/js/vendor/jquery/jquery.min.js"), html.index("select2/select2.full.js"))
 
     def test_search_assets_come_with_the_field(self):
         media = str(BulkItemForm().media)

@@ -1,0 +1,31 @@
+{% load i18n django_bootstrap5 %}
+{# The fields of a new logbook entry, in the dialog and on its own page (forms.LogbookEntryForm). #}
+{# data-logbook-show: the kinds a field is for (logbook.js shows only those); without JavaScript, all are shown. #}
+<div class="logbook-fields" data-logbook-fields>
+    {{ form.non_field_errors }}
+    {{ form.follow_up_of }}
+    <p class="logbook-settles alert alert-light" data-logbook-settles-text{% if not settles %} hidden{% endif %}>
+        {% trans "Settles the follow-up of" %} <span data-logbook-settles>{% if settles %}{{ settles }} ({{ settles.occurred_on|date:"SHORT_DATE_FORMAT" }}){% endif %}</span>
+    </p>
+    <div class="row g-2">
+        <div class="col-7">{% bootstrap_field form.kind %}</div>
+        <div class="col-5">{% bootstrap_field form.occurred_on %}</div>
+    </div>
+    <div data-logbook-show="inspection maintenance obligation">
+        {% bootstrap_field form.topic %}
+        <datalist id="logbook-topics">{% for preset in logbook_topics.values %}<option value="{{ preset.topic }}">{% endfor %}</datalist>
+        {{ logbook_topics|json_script:"logbook-topic-presets" }}
+    </div>
+    <div data-logbook-show="inspection maintenance">{% bootstrap_field form.result %}</div>
+    <div class="row g-2" data-logbook-show="inspection maintenance obligation">
+        <div class="col-5">{% bootstrap_field form.interval_months %}</div>
+        <div class="col-7">{% bootstrap_field form.next_due %}</div>
+    </div>
+    <div data-logbook-show="inspection maintenance obligation">{% bootstrap_field form.priority %}</div>
+    {% bootstrap_field form.text %}
+    <div data-logbook-show="failure repair incident note">{% bootstrap_field form.follow_up_on %}</div>
+    {% bootstrap_field form.performed_by_name %}
+    {% bootstrap_field form.files %}
+    {% if form.errors %}<p class="text-muted small">{% trans "Files chosen before have to be chosen again." %}</p>{% endif %}
+    {% bootstrap_field form.files_internal %}
+</div>

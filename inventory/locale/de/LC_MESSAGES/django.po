@@ -5335,6 +5335,378 @@ msgid_plural "%(counter)s bulk items found"
 msgstr[0] "%(counter)s Mengenartikel gefunden"
 msgstr[1] "%(counter)s Mengenartikel gefunden"
 
+msgid "E.g. an inspection report."
+msgstr "Z. B. ein Prüfprotokoll."
+
+msgid "Leave empty if it was you; otherwise their name, e.g. of an outside company."
+msgstr "Leer lassen, wenn du es selbst warst; sonst den Namen, z. B. einer Fachfirma."
+
+msgid "Failure or defect open"
+msgstr "Ausfall oder Mangel offen"
+
+msgid "Due or overdue"
+msgstr "Fällig oder überfällig"
+
+msgid "Follow-ups"
+msgstr "Wiedervorlagen"
+
+msgid "Coming up"
+msgstr "Demnächst"
+
+msgid "[Inventory] %(entry)s: %(unique_item)s"
+msgstr "[Inventar] %(entry)s: %(unique_item)s"
+
+msgid "[Inventory] Logbook: new entries and what is due"
+msgstr "[Inventar] Logbuch: neue Einträge und Fälliges"
+
+msgid "Inspection duty"
+msgstr "Prüfpflicht"
+
+msgid "Failure"
+msgstr "Ausfall"
+
+msgid "Repair"
+msgstr "Reparatur"
+
+msgid "Incident"
+msgstr "Besonderes Vorkommnis"
+
+msgid "OK"
+msgstr "In Ordnung"
+
+msgid "Defect found"
+msgstr "Mangel festgestellt"
+
+msgid "topic"
+msgstr "Thema"
+
+msgid "What is inspected or maintained, e.g. “DGUV V3” or “chain lubrication”; entries with the same topic continue each other."
+msgstr "Was geprüft oder gewartet wird, z. B. „DGUV V3“ oder „Kette schmieren“; Einträge mit demselben Thema setzen einander fort."
+
+msgid "The next one is due this many months later. Empty: none is due."
+msgstr "So viele Monate später ist die nächste fällig. Leer: keine weitere."
+
+msgid "Calculated from the interval if empty."
+msgstr "Leer lassen, um sie aus dem Intervall zu berechnen."
+
+msgid "priority"
+msgstr "Priorität"
+
+msgid "Red: anything that concerns the safety of people. At least yellow: anything that protects the machine. No priority is the lowest."
+msgstr "Rot: alles, was die Sicherheit von Personen betrifft. Mindestens Gelb: alles, was die Maschine schützt. Keine Priorität ist die niedrigste Stufe."
+
+msgid "Yellow (medium)"
+msgstr "Gelb (mittel)"
+
+msgid "Red (high)"
+msgstr "Rot (hoch)"
+
+msgid "No priority"
+msgstr "Keine Priorität"
+
+msgid "Priority red (high)"
+msgstr "Priorität Rot (hoch)"
+
+msgid "Priority yellow (medium)"
+msgstr "Priorität Gelb (mittel)"
+
+msgid "follow up on"
+msgstr "Wiedervorlage am"
+
+msgid "Shows up again on this day until a later entry settles it."
+msgstr "Erscheint an diesem Tag wieder, bis ein späterer Eintrag sie erledigt."
+
+msgid "settles the follow-up of"
+msgstr "erledigt die Wiedervorlage von"
+
+msgid "by"
+msgstr "durchgeführt von"
+
+msgid "entered"
+msgstr "eingetragen"
+
+msgid "Can enter inspections, maintenance and inspection duties in the logbook"
+msgstr "Kann Prüfungen, Wartungen und Prüfpflichten ins Logbuch eintragen"
+
+msgid "Can see the logbooks of all unique items: what is to be done and what happened"
+msgstr "Kann die Logbücher aller Einzelobjekte sehen: was zu tun ist und was geschah"
+
+msgid "The date cannot be in the future."
+msgstr "Das Datum darf nicht in der Zukunft liegen."
+
+msgid "Name what is inspected or maintained."
+msgstr "Gib an, was geprüft oder gewartet wird."
+
+msgid "Inspections and maintenance are followed up by their next due date."
+msgstr "Prüfungen und Wartungen kommen über ihre nächste Fälligkeit wieder."
+
+msgid "Only inspections, maintenance and inspection duties have this."
+msgstr "Das gibt es nur bei Prüfungen, Wartungen und Prüfpflichten."
+
+msgid "An inspection duty has no result."
+msgstr "Eine Prüfpflicht hat kein Ergebnis."
+
+msgid "After a defect, the next inspection is due right away."
+msgstr "Nach einem Mangel ist die nächste Prüfung sofort fällig."
+
+msgid "This has to be after the date of the entry."
+msgstr "Das muss nach dem Datum des Eintrags liegen."
+
+msgid "This entry has no follow-up."
+msgstr "Dieser Eintrag hat keine Wiedervorlage."
+
+msgid "Enter who did it."
+msgstr "Gib an, wer es gemacht hat."
+
+msgid "logbook file"
+msgstr "Logbuch-Datei"
+
+msgid "logbook files"
+msgstr "Logbuch-Dateien"
+
+msgid "embedded image"
+msgstr "eingebettetes Bild"
+
+msgid "embedded images"
+msgstr "eingebettete Bilder"
+
+msgid "Failure reported on %(date)s"
+msgstr "Ausfall gemeldet am %(date)s"
+
+msgid "%(topic)s: defect found on %(date)s"
+msgstr "%(topic)s: Mangel festgestellt am %(date)s"
+
+msgid "%(topic)s: due on %(date)s"
+msgstr "%(topic)s: fällig am %(date)s"
+
+msgid "Follow-up on %(date)s: %(entry)s"
+msgstr "Wiedervorlage am %(date)s: %(entry)s"
+
+msgid "Everything that is due:"
+msgstr "Alles Fällige:"
+
+msgid "You get this mail because you are responsible for these unique items, or their locations, in the inventory."
+msgstr "Du bekommst diese Mail, weil du im Inventar für diese Einzelobjekte oder ihre Standorte zuständig bist."
+
+msgid "The logbook of %(unique_item)s has a new entry:"
+msgstr "Das Logbuch von %(unique_item)s hat einen neuen Eintrag:"
+
+msgid "You get this mail because you are responsible for this unique item, or its location, in the inventory."
+msgstr "Du bekommst diese Mail, weil du im Inventar für dieses Einzelobjekt oder seinen Standort zuständig bist."
+
+msgid "Check the logbook"
+msgstr "Logbuch beachten"
+
+msgid "Mine"
+msgstr "Meine"
+
+msgid "Any priority"
+msgstr "Jede Priorität"
+
+msgid "Yellow or red"
+msgstr "Gelb oder Rot"
+
+msgid "Red only"
+msgstr "Nur Rot"
+
+msgid "Coming up within"
+msgstr "Demnächst innerhalb von"
+
+msgid "days"
+msgstr "Tagen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "You are not responsible for any unique item with a logbook."
+msgstr "Du bist für kein Einzelobjekt mit Logbuch zuständig."
+
+msgid "Everything coming up for the unique items you or your teams are responsible for."
+msgstr "Alles Anstehende bei den Einzelobjekten, für die du oder deine Teams zuständig sind."
+
+msgid "%(topic)s: due since %(date)s"
+msgstr "%(topic)s: fällig seit %(date)s"
+
+msgid "Settles the follow-up of"
+msgstr "Erledigt die Wiedervorlage von"
+
+msgid "Files chosen before have to be chosen again."
+msgstr "Zuvor gewählte Dateien müssen erneut gewählt werden."
+
+msgid "Check the logbook before using it:"
+msgstr "Vor der Benutzung das Logbuch beachten:"
+
+msgid "To the logbook"
+msgstr "Zum Logbuch"
+
+msgid "Logbook"
+msgstr "Logbuch"
+
+msgid "reported on %(date)s"
+msgstr "gemeldet am %(date)s"
+
+msgid "defect found on %(date)s"
+msgstr "Mangel festgestellt am %(date)s"
+
+msgid "next on %(date)s"
+msgstr "nächste am %(date)s"
+
+msgid "Follow-up on %(date)s"
+msgstr "Wiedervorlage am %(date)s"
+
+msgid "Settle"
+msgstr "Erledigen"
+
+msgid "Next due on %(date)s"
+msgstr "Nächste fällig am %(date)s"
+
+msgid "No inspection due any more."
+msgstr "Keine Prüfung mehr fällig."
+
+msgid "Settles the follow-up of “%(followed)s” (%(date)s)"
+msgstr "Erledigt die Wiedervorlage „%(followed)s“ (%(date)s)"
+
+msgid "Files are internal"
+msgstr "Dateien sind intern"
+
+msgid "Only people allowed to see internal details can open them; others only see their names."
+msgstr "Nur wer interne Details sehen darf, kann sie öffnen; alle anderen sehen nur ihre Namen."
+
+msgid "Done by someone else"
+msgstr "Von jemand anderem gemacht"
+
+msgid "Only people allowed to enter inspections can choose this."
+msgstr "Das können nur Personen wählen, die Prüfungen eintragen dürfen."
+
+msgid "Entered in the logbook: %(entry)s."
+msgstr "Ins Logbuch eingetragen: %(entry)s."
+
+msgid "Images can have at most %(size)s."
+msgstr "Bilder dürfen höchstens %(size)s groß sein."
+
+msgid "Inspection"
+msgstr "Prüfung"
+
+msgid "Maintenance"
+msgstr "Wartung"
+
+msgid "text"
+msgstr "Text"
+
+msgid "interval (months)"
+msgstr "Intervall (Monate)"
+
+msgid "next due"
+msgstr "nächste Fälligkeit"
+
+msgid "by (account)"
+msgstr "durchgeführt von (Konto)"
+
+msgid "notified"
+msgstr "benachrichtigt"
+
+msgid "logbook entry"
+msgstr "Logbucheintrag"
+
+msgid "logbook entries"
+msgstr "Logbucheinträge"
+
+msgid "Removed unique items get no logbook entries."
+msgstr "Aus dem Inventar entfernte Einzelobjekte bekommen keine Logbucheinträge."
+
+msgid "Enter the result."
+msgstr "Gib das Ergebnis an."
+
+msgid "This entry belongs to another unique item."
+msgstr "Dieser Eintrag gehört zu einem anderen Einzelobjekt."
+
+msgid "entry"
+msgstr "Eintrag"
+
+msgid "New logbook entries"
+msgstr "Neue Logbucheinträge"
+
+msgid "Show what is due"
+msgstr "Fälliges zeigen"
+
+msgid "Only unique items of %(item)s."
+msgstr "Nur Einzelobjekte von %(item)s."
+
+msgid "Nothing to do."
+msgstr "Nichts zu tun."
+
+msgid "New logbook entry"
+msgstr "Neuer Logbucheintrag"
+
+msgid "Enter"
+msgstr "Eintragen"
+
+msgid "due since %(date)s"
+msgstr "fällig seit %(date)s"
+
+msgid "No entries yet."
+msgstr "Noch keine Einträge."
+
+msgid "re-inspection"
+msgstr "Nachprüfung"
+
+msgid "The image could not be uploaded."
+msgstr "Das Bild konnte nicht hochgeladen werden."
+
+
+msgid "every month"
+msgid_plural "every %(months)s months"
+msgstr[0] "jeden Monat"
+msgstr[1] "alle %(months)s Monate"
+
+msgid "The logbook of %(counter)s unique item needs attention."
+msgid_plural "The logbooks of %(counter)s unique items need attention."
+msgstr[0] "Das Logbuch von %(counter)s Einzelobjekt braucht Aufmerksamkeit."
+msgstr[1] "Die Logbücher von %(counter)s Einzelobjekten brauchen Aufmerksamkeit."
+
+msgid "Uploading the image…"
+msgstr "Das Bild wird hochgeladen …"
+
+msgid "Add image"
+msgstr "Bild einfügen"
+
+msgid "To do"
+msgstr "Zu tun"
+
+msgctxt "logbook"
+msgid "History"
+msgstr "Verlauf"
+
+msgid "All kinds"
+msgstr "Alle Arten"
+
+msgid "Newer"
+msgstr "Neuere"
+
+msgid "Older"
+msgstr "Ältere"
+
+msgid "The entries of the unique items you or your teams are responsible for."
+msgstr "Die Einträge der Einzelobjekte, für die du oder deine Teams zuständig sind."
+
+msgid "Logbook history of these unique items"
+msgstr "Logbuch-Verlauf dieser Einzelobjekte"
+
+msgid "All locations"
+msgstr "Alle Standorte"
+
+msgid "Logbook needs attention"
+msgstr "Logbuch braucht Aufmerksamkeit"
+
+msgid "Location in brief"
+msgstr "Standort in Kürze"
+
+msgid "The unique items cannot be loaded right now. Those shown are older."
+msgstr "Die Einzelobjekte können gerade nicht geladen werden. Die angezeigten sind älter."
+
 #, python-format
 msgid "%(counter)s unique item"
 msgid_plural "%(counter)s unique items"
@@ -5655,3 +6027,15 @@ msgstr "Verantwortliche Person"
 #: inventory/templates/inventory/barcode_scanner_script.html
 msgid "Flashlight"
 msgstr "Taschenlampe"
+
+msgid "those you or your teams are responsible for"
+msgstr "für die du oder deine Teams zuständig seid"
+
+msgid "You are not responsible for any unique item."
+msgstr "Du bist für kein Einzelobjekt zuständig."
+
+msgid "No unique items in the inventory yet."
+msgstr "Noch keine Einzelobjekte im Inventar."
+
+msgid "No unique items match."
+msgstr "Keine passenden Einzelobjekte."

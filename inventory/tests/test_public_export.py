@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -15,7 +16,8 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from .. import public_export
 from ..label_ids.testing import SETTINGS, InventoryFixture, make_id
 from ..actor import acting_as
-from ..models import ChangeLog, Item, ItemFile, LabelId, Location, UniqueItem
+from accounts.models import Team
+from ..models import ChangeLog, Item, ItemFile, LabelId, Location, LogbookEntry, UniqueItem
 
 
 class ExportFixture(InventoryFixture):
@@ -40,6 +42,10 @@ class ExportFixture(InventoryFixture):
                                     file=ContentFile(b"%PDF-1.4 manual", name="manual.pdf"))
             ItemFile.objects.create(item=self.item, description="Invoice of Robin Private", internal=True,
                                     file=ContentFile(b"%PDF-1.4 invoice", name="invoice.pdf"))
+            # Who did it is not exported; the entry is, as visitors see it.
+            LogbookEntry.objects.create(unique_item=self.unique_item, kind=LogbookEntry.Kind.NOTE,
+                                        text="Battery replaced", performed_by=self.owner)
+        Team.objects.create(group=Group.objects.create(name="Wood"), emails="robin@example.org")
         self.zam_item = UniqueItem.objects.create(item=self.unique_type, location=self.location)
         ChangeLog.objects.create(actor=self.owner, actor_name="robinprivate", action=ChangeLog.Action.STOCK,
                                  reason="sale", note="sold to Robin", subject_type="itemlocation",
@@ -116,10 +122,16 @@ class PublicExportTests(ExportFixture, TestCase):
         self.assertEqual({(fields["actor"], fields["actor_name"], fields["note"]) for fields in log},
                          {(None, public_export.REDACTED, ""), (None, "", "")})
         changes = {change["field"]: change for fields in log for change in fields["changes"]}
-        self.assertEqual(set(changes), {"purpose"})  # owners and internal values left out
+        # Owners and internal values left out; the logbook entry's values are public.
+        self.assertEqual(set(changes), {"purpose", "kind", "occurred_on"})
         self.assertEqual(changes["purpose"]["after"], "Drills")
         attached = {fields["subject_label"] for fields in log if fields["action"] == "attached"}
         self.assertEqual(attached, {"Manual", public_export.REDACTED})  # the internal file's name is left out
+        entry, = [fields for (model, _pk), fields in rows.items() if model == "inventory.logbookentry"]
+        self.assertEqual((entry["text"], entry["performed_by"], entry["performed_by_name"]),
+                         ("Battery replaced", None, public_export.REDACTED))
+        team, = [fields for (model, _pk), fields in rows.items() if model == "accounts.team"]
+        self.assertEqual(team["emails"], "")
 
     def test_internal_documents_are_left_out(self):
         self.export(str(self.out / "export"))

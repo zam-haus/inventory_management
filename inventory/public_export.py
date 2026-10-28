@@ -72,7 +72,8 @@ def current_permissions(row):
 # are public ("public"), and optionally a queryset filter for the exported rows. Other fields are kept.
 EXPORTED_MODELS = {
     "auth.group": {"replace": {"permissions": current_permissions}},
-    "accounts.team": {},
+    # The teams' addresses (e.g. mailing lists) are where the logbook notifies them.
+    "accounts.team": {"replace": {"emails": emptied}},
     "inventory.category": {},
     "inventory.barcodetype": {},
     "inventory.measurementunit": {},
@@ -114,6 +115,12 @@ EXPORTED_MODELS = {
             "subject_label": lambda row: REDACTED if row["details"].get("internal") else row["subject_label"],
         },
     },
+    # Logbooks are shown on the unique items' pages without who did what; their files like other files.
+    "inventory.logbookentry": {
+        "replace": {"performed_by": cleared, "performed_by_name": redacted_if("performed_by", "performed_by_name")},
+    },
+    "inventory.logbookfile": {"replace": {}, "filter": {"internal": False}},
+    "inventory.markdownimage": {"replace": {"uploaded_by": cleared}},  # shown in the texts that embed them
     "inventory.labelid": {
         "replace": {"note": emptied, "created_by": cleared, "assigned_by": cleared, "retired_by": cleared},
     },

@@ -900,6 +900,21 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
             parent = parent.parent_location
         return chain[::-1]
 
+    @classmethod
+    def active_ids_within(cls, location_ids):
+        """The IDs of the given locations and of all active locations in them, however deep (unique child
+        identifiers need not start with their parent's)."""
+        children = {}
+        for pk, parent_id in cls.active.order_by().values_list("pk", "parent_location_id"):
+            children.setdefault(parent_id, []).append(pk)
+        found, pending = set(location_ids), list(location_ids)
+        while pending:
+            for child_id in children.get(pending.pop(), []):
+                if child_id not in found:
+                    found.add(child_id)
+                    pending.append(child_id)
+        return found
+
     def _self_and_ancestors(self):
         node, seen = self, set()
         while node is not None and node.pk not in seen:

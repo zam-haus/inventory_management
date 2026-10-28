@@ -80,14 +80,23 @@
    it, the name as tooltip (and in the … menu on narrow screens), so the bar fits beside Help, Admin and the user. */
 .app-nav { gap: .25rem; }
 .app-nav .nav-link { display: inline-flex; align-items: center; gap: .4rem; }
+/* A thin line between the entries. */
+.app-nav > .nav-item + .nav-item { position: relative; }
+.app-nav > .nav-item + .nav-item::before { content: ""; position: absolute; top: 25%; bottom: 25%; left: -.125rem;
+    border-left: 1px solid var(--bs-border-color); }
+/* Items is a menu: its dots after the name; its entries marked in bold while on their page, not filled. */
+.app-nav-menu > .bi:last-child { margin-left: -.25rem; color: var(--bs-secondary-color); }
+.app-nav .dropdown-item.active { color: var(--bs-dropdown-link-color); background: none; font-weight: 600; }
 @media (max-width: 767.98px) {
     .app-nav .nav-link { justify-content: center; width: var(--app-navbar-item); height: var(--app-navbar-item); padding: 0;
         font-size: 1.35rem; }
+    .app-nav .app-nav-menu { width: auto; gap: 0; }
+    .app-nav-menu > .bi:last-child { margin-left: 0; font-size: 1rem; }
     .app-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
-/* The … menu (narrow screens, at the right end): Items, Locations, Help, Report a problem, Admin, the user and Logout.
-   Wider screens show no menu button and only its Help, Report a problem and Admin links, in the bar; the user has a menu
-   of their own there. */
+/* The … menu (narrow screens, at the right end): Items, Unique items, Logbook, Locations, Help, Report a problem, Admin,
+   the user and Logout. Wider screens show no menu button and only its Help, Report a problem and Admin links, in the
+   bar; the user has a menu of their own there. */
 .app-menu-list .action-menu-item > span:only-child { grid-column: 2; }
 @media (max-width: 575.98px) { .app-menu { order: 1; } }  /* after Login */
 @media (min-width: 576px) {

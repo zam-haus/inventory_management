@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load i18n static icons locations mytemplatetags %}
+{# The logbooks of all unique items (logbook_views.LogbookView, docs/logbook.md): what is to be done, and the history. #}
+
+{% block title %}{% trans "Logbook" %}{% endblock %}
+
+{% block bootstrap5_extra_head %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="logbook-overview">
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link{% if tab == 'todo' %} active" aria-current="page{% endif %}" href="?view={{ view }}{% if filter_item %}&amp;item={{ filter_item.pk }}{% endif %}">{% trans "To do" %}</a></li>
+        <li class="nav-item"><a class="nav-link{% if tab == 'history' %} active" aria-current="page{% endif %}" href="?tab=history&amp;view={{ view }}{% if filter_item %}&amp;item={{ filter_item.pk }}{% endif %}">{% translate "History" context "logbook" %}</a></li>
+    </ul>
+    <form method="get" class="logbook-due-filter">
+        {% if tab == "history" %}<input type="hidden" name="tab" value="history">{% endif %}
+        {% if filter_item %}<input type="hidden" name="item" value="{{ filter_item.pk }}">{% endif %}
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Unique items' %}">
+            <input type="radio" class="btn-check" name="view" value="mine" id="logbook-mine"{% if view == "mine" %} checked{% endif %}>
+            <label class="btn btn-outline-secondary" for="logbook-mine">{% trans "Mine" %}</label>
+            <input type="radio" class="btn-check" name="view" value="all" id="logbook-all"{% if view == "all" %} checked{% endif %}>
+            <label class="btn btn-outline-secondary" for="logbook-all">{% trans "All" %}</label>
+        </div>
+        {% if tab == "history" %}
+        <select class="form-select form-select-sm logbook-kind-filter" name="kind" aria-label="{% trans 'kind' %}">
+            <option value="">{% trans "All kinds" %}</option>
+            {% for value, label in kinds %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {% else %}
+        <select class="form-select form-select-sm logbook-priority-filter" name="priority" aria-label="{% trans 'priority' %}">
+            <option value="">{% trans "Any priority" %}</option>
+            <option value="1"{% if priority == 1 %} selected{% endif %}>{% trans "Yellow or red" %}</option>
+            <option value="2"{% if priority == 2 %} selected{% endif %}>{% trans "Red only" %}</option>
+        </select>
+        {% if view == "all" %}
+        <label class="logbook-due-days">{% trans "Coming up within" %}
+            <input class="form-control form-control-sm" type="number" name="days" min="0" value="{{ days }}" inputmode="numeric"> {% trans "days" %}
+        </label>
+        {% endif %}
+        {% endif %}
+        <button type="submit" class="btn btn-sm btn-secondary">{% trans "Show" %}</button>
+    </form>
+    {% if filter_item %}<p class="item-muted">{% blocktrans with item=filter_item %}Only unique items of {{ item }}.{% endblocktrans %} <a href="?{% url_delete request 'item' %}">{% trans "Show all" %}</a></p>{% endif %}
+    {% if view == "mine" and not has_mine %}<p class="item-muted">{% trans "You are not responsible for any unique item with a logbook." %}</p>
+    {% elif view == "mine" %}<p class="item-muted">{% if tab == "history" %}{% trans "The entries of the unique items you or your teams are responsible for." %}{% else %}{% trans "Everything coming up for the unique items you or your teams are responsible for." %}{% endif %}</p>{% endif %}
+
+    {% if tab == "history" %}
+    {% if page.object_list %}
+    <section class="item-panel">
+        <ol class="logbook-entries logbook-history">
+            {% for entry in page.object_list %}{% include 'inventory/logbook_entry.html' with show_unique_item=True %}{% endfor %}
+        </ol>
+    </section>
+    {% if page.has_other_pages %}
+    <nav class="mt-3" aria-label="{% trans 'Pages' %}">
+        <ul class="pagination pagination-sm">
+            {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{% url_replace request 'page' page.previous_page_number %}">{% trans "Newer" %}</a></li>{% endif %}
+            <li class="page-item disabled"><span class="page-link">{{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+            {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{% url_replace request 'page' page.next_page_number %}">{% trans "Older" %}</a></li>{% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    {% else %}<p class="item-empty item-muted">{% trans "No entries yet." %}</p>{% endif %}
+    {% else %}
+    {% for key, label, points in groups %}{% if points %}
+    <section class="item-panel logbook-due-group" aria-labelledby="due-{{ key }}">
+        <div class="item-panel-heading"><h2 id="due-{{ key }}">{{ label }} <span class="item-count">{{ points|length }}</span></h2></div>
+        <ul class="logbook-todo">
+            {% for point in points %}
+            <li class="logbook-todo-item {% if key == 'open' or key == 'due' %}logbook-state-due{% elif key == 'follow_up' %}logbook-state-soon{% else %}logbook-state-ok{% endif %}">
+                <span class="logbook-todo-what">
+                    {% include "inventory/logbook_priority.html" with priority=point.priority %}
+                    <a href="{{ point.unique_item.get_absolute_url }}#logbook">{{ point.unique_item }}</a>
+                </span>
+                <span class="logbook-todo-when">
+                    {% if point.kind == "failure" %}{% blocktrans with date=point.date|date:"SHORT_DATE_FORMAT" %}Failure reported on {{ date }}{% endblocktrans %}
+                    {% elif point.kind == "defect" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: defect found on {{ date }}{% endblocktrans %}
+                    {% elif point.kind == "duty" and key == "due" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: due since {{ date }}{% endblocktrans %}
+                    {% elif point.kind == "duty" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: due on {{ date }}{% endblocktrans %}
+                    {% else %}{% icon "alarm" %} {% blocktrans with entry=point.entry date=point.date|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}: {{ entry }}{% endblocktrans %}{% endif %}
+                </span>
+                {% if point.unique_item.location %}<span class="logbook-todo-where">{% location_label point.unique_item.location %}</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}{% endfor %}
+    {% if not total %}<p class="item-empty item-muted">{% trans "Nothing to do." %}</p>{% endif %}
+    {% endif %}
+</div>
+{% endblock %}

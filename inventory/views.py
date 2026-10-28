@@ -25,7 +25,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import DetailView, RedirectView, TemplateView, UpdateView
 
-from . import codes, forms, link_preview, location_display, models, search, trees
+from . import codes, forms, link_preview, location_display, logbook, models, search, trees
 from .location_lookup import resolve_location_reference
 from .permissions import (
     QUICK_ITEM_PERMISSIONS, UNIQUE_ITEM_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
@@ -179,18 +179,7 @@ class PrintableInventoryView(PermissionRequiredMixin, View):
             selected_locations = list(form.cleaned_data["locations"].select_related("type"))  # their icons
             location_ids = {location.pk for location in selected_locations}
             if include_children:
-                # Unique child identifiers need not start with their parent's.
-                children = {}
-                for pk, parent_id in models.Location.active.order_by().values_list(
-                    "pk", "parent_location_id"
-                ):
-                    children.setdefault(parent_id, []).append(pk)
-                pending = list(location_ids)
-                while pending:
-                    for child_id in children.get(pending.pop(), []):
-                        if child_id not in location_ids:
-                            location_ids.add(child_id)
-                            pending.append(child_id)
+                location_ids = models.Location.active_ids_within(location_ids)
 
             context.update(
                 selected_locations=selected_locations,
@@ -671,6 +660,10 @@ class ItemDocumentView(DocumentView):
     model = models.ItemFile
 
 
+class LogbookDocumentView(DocumentView):
+    model = models.LogbookFile
+
+
 class DetailItemView(DetailView):
     model = models.Item
     queryset = models.Item.active.prefetch_related(Prefetch(
@@ -689,6 +682,11 @@ class DetailItemView(DetailView):
             ).order_by("location__locatable_identifier", "pk"))
             inherit_responsible_teams(context["unique_items"])
             context["disposed_count"] = self.object.unique_items.filter(disposed_at__isnull=False).count()
+            # What their logbooks say is to be done (logbook_panel.html on their pages; a mark on each row).
+            statuses = logbook.statuses(context["unique_items"])
+            for unique_item in context["unique_items"]:
+                unique_item.logbook_status = statuses[unique_item.pk]
+            context["logbook_attention"] = sum(status.needs_attention for status in statuses.values())
             # As result rows (results/entries.html); the item's own photos are on this page already.
             context["unique_entries"] = search.render.listed("unique", context["unique_items"], item_photos=False)
             return context

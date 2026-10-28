@@ -6,9 +6,10 @@ from crispy_bootstrap5.bootstrap5 import FloatingField
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms import (
-    BooleanField, CharField, CheckboxInput, CheckboxSelectMultiple, ChoiceField, DateInput, DecimalField, FileInput, Form, HiddenInput,
-    IntegerField, ModelChoiceField, ModelForm, ModelMultipleChoiceField, NullBooleanSelect, NumberInput,
-    RadioSelect, Textarea, TextInput, UUIDField,
+    BooleanField, CharField, CheckboxInput, CheckboxSelectMultiple, ChoiceField, ClearableFileInput, DateInput,
+    DecimalField, FileField, FileInput, Form, HiddenInput, IntegerField, ModelChoiceField, ModelForm,
+    ModelMultipleChoiceField, NullBooleanSelect, NumberInput, RadioSelect, Select, SelectMultiple, Textarea, TextInput,
+    UUIDField,
 )
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from extra_views import InlineFormSetFactory
@@ -23,7 +24,7 @@ from .location_lookup import scan_prefixes
 from .permissions import location_deletion_denied
 from .models import (
     USAGE_LEVEL_DESCRIPTIONS, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,
-    UniqueItem, UsageLevel, LabelId,
+    UniqueItem, UsageLevel, LabelId, LogbookEntry, LogbookFile,
 )
 from .widgets import (NEW_ITEM_PREFIX, AutocompleteSelect, CategorySelect, ItemOrNewSelect, LabelCodeInput,
                       LocationSelect, MarkdownEditor)
@@ -1429,6 +1430,20 @@ class FirstUniqueItemInline(InlineFormSetFactory):
         return formset
 
 
+class UniqueItemFilterForm(Form):
+    """The filters of the unique items page (unique_item_views.UniqueItemListView); each one may be left out."""
+    view = ChoiceField(choices=[("mine", _("Mine")), ("all", _("All"))], required=False)
+    location = ModelChoiceField(
+        Location.active.all(), required=False, label=_("Location"),
+        widget=LocationSelect(url="location-autocomplete", attrs={"data-placeholder": _("All locations")}),
+    )
+    category = ModelChoiceField(
+        Category.objects.all(), required=False, label=_("Category"),
+        widget=CategorySelect(attrs={"class": "form-select", "data-placeholder": _("All categories")}, describe=False),
+    )
+    attention = BooleanField(required=False, label=_("Logbook needs attention"))
+
+
 class DisposeUniqueItemForm(Form):
     reason = ChoiceField(label=_("Reason"), choices=UniqueItem.DisposalReason.choices, widget=RadioSelect)
     note = CharField(
@@ -1460,3 +1475,92 @@ class MoveUniqueItemForm(ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["location"].queryset = Location.active.all()
         self.fields["location"].required = True
+
+
+class MultipleFileInput(ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(FileField):
+    """Any number of files; cleans to a list."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", MultipleFileInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        if isinstance(data, (list, tuple)):
+            return [super(MultipleFileField, self).clean(file, initial) for file in data]
+        return [super().clean(data, initial)] if data else []
+
+
+class LogbookEntryForm(ModelForm):
+    """
+    A new logbook entry of a unique item (logbook_views). What a kind has no use for is dropped, so switching the
+    kind in the dialog keeps nothing hidden. Who did it is the user, unless another name is entered (e.g. an
+    outside company). Inspections, maintenance and inspection duties need inventory.record_inspection.
+    """
+
+    CHAIN_FIELDS = ("topic", "result", "interval_months", "next_due", "priority")
+
+    class Meta:
+        model = LogbookEntry
+        fields = ["kind", "occurred_on", "topic", "result", "interval_months", "next_due", "priority",
+                  "follow_up_on", "text", "performed_by_name", "follow_up_of"]
+        widgets = {
+            "kind": Select(attrs={"data-logbook-kind": ""}),
+            "occurred_on": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "topic": TextInput(attrs={"list": "logbook-topics", "autocomplete": "off"}),
+            "result": RadioSelect,
+            "priority": RadioSelect,
+            "interval_months": NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
+            "next_due": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "follow_up_on": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "text": MarkdownEditor,
+            "follow_up_of": HiddenInput,
+        }
+
+    files = MultipleFileField(label=_("Files"), required=False, help_text=_("E.g. an inspection report."))
+    files_internal = BooleanField(
+        label=_("Files are internal"), required=False, initial=True,
+        help_text=_("Only people allowed to see internal details can open them; others only see their names."),
+    )
+
+    def __init__(self, *args, unique_item, user, **kwargs):
+        super().__init__(*args, instance=LogbookEntry(unique_item=unique_item), **kwargs)
+        self.user = user
+        kinds = [(value, label) for value, label in LogbookEntry.Kind.choices
+                 if value not in LogbookEntry.INSPECTION_KINDS or user.has_perm("inventory.record_inspection")]
+        self.fields["kind"].choices = [("", "–"), *kinds]
+        self.fields["result"].choices = LogbookEntry.Result.choices
+        self.fields["priority"].choices = [("", _("No priority")), *LogbookEntry.Priority.choices]
+        self.fields["follow_up_of"].queryset = unique_item.logbook.filter(follow_up_on__isnull=False)
+        name = self.fields["performed_by_name"]
+        name.label = _("Done by someone else")
+        name.help_text = _("Leave empty if it was you; otherwise their name, e.g. of an outside company.")
+
+    def clean_kind(self):
+        kind = self.cleaned_data["kind"]
+        if kind in LogbookEntry.INSPECTION_KINDS and not self.user.has_perm("inventory.record_inspection"):
+            raise ValidationError(_("Only people allowed to enter inspections can choose this."))
+        return kind
+
+    def clean(self):
+        cleaned = super().clean()
+        kind = cleaned.get("kind")
+        if kind not in LogbookEntry.DUTY_KINDS:
+            cleaned.update(topic="", result="", interval_months=None, next_due=None, priority=None)
+        else:
+            cleaned["follow_up_on"] = None
+        if kind == LogbookEntry.Kind.OBLIGATION:
+            cleaned["result"] = ""
+        # Who did it: the user, unless someone else is named.
+        self.instance.performed_by = None if cleaned.get("performed_by_name") else self.user
+        return cleaned
+
+    def save(self, commit=True):
+        entry = super().save(commit)
+        if commit:
+            for file in self.cleaned_data.get("files") or []:
+                LogbookFile.objects.create(entry=entry, file=file, internal=self.cleaned_data["files_internal"])
+        return entry

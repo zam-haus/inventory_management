@@ -14,6 +14,14 @@ def parse_bool(value):
     raise ValueError(f"invalid truth value {value!r}")
 
 
+def cron_schedule(line):
+    """A Celery beat schedule from a cron line: minute hour day-of-month month day-of-week."""
+    from celery.schedules import crontab
+    minute, hour, day_of_month, month_of_year, day_of_week = line.split()
+    return crontab(minute=minute, hour=hour, day_of_month=day_of_month, month_of_year=month_of_year,
+                   day_of_week=day_of_week)
+
+
 def with_scheme(url):
     """Address settings may be given as a bare domain ("inventar.zam.haus"); HTTPS is meant then."""
     url = url.strip()
@@ -56,10 +64,14 @@ SECRET_KEY = os.getenv("SECRET_KEY", None)
 # For deployment, set to False in local_settings.py
 DEBUG = parse_bool(os.getenv("DEBUG", "false"))
 ADMINS = json.loads(os.getenv("ADMINS", "[]"))
-# The SMTP server the error mails to ADMINS go through, and their sender.
+# The SMTP server the error mails to ADMINS and the logbook notifications go through, and their senders.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = parse_bool(os.getenv("EMAIL_USE_TLS", "false"))
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", "root@localhost")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", SERVER_EMAIL)
 # Seconds a page waits for the SMTP server (problem reports are sent while the user waits).
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
 # Where reports from "Report a problem" go (inventory/problem_reports.py): comma-separated addresses, by default
@@ -150,7 +162,6 @@ INSTALLED_APPS = [
     "accounts",
     "label_printing.apps.LabelPrintingConfig",
     "sorl.thumbnail",
-    "django_static_jquery",
 ]
 
 # Bootstrap is vendored (see its README there) instead of loaded from a CDN, so pages
@@ -350,6 +361,7 @@ CELERY_BEAT_SCHEDULE = {
     "label-printing-printer-status": {"task": "label_printing.tasks.check_network_printers",
                                       "schedule": PRINT_STATUS_TICK, "options": {"expires": PRINT_STATUS_TICK}},
 }
+CELERY_TIMEZONE = TIME_ZONE
 # A job not picked up within this many seconds is not printed any more (the user has moved on).
 PRINT_JOB_MAX_AGE = int(os.getenv("PRINT_JOB_MAX_AGE", "120"))
 # A job being printed for longer than this without a result counts as failed.
@@ -381,6 +393,19 @@ LOCAL_GROUP_NAME = os.getenv("LOCAL_GROUP_NAME", "ZAM-local")
 # the group that also sees who made them (given inventory.view_changelog_actor by migration inventory.0046).
 CHANGE_LOG_SHOWN = int(os.getenv("CHANGE_LOG_SHOWN", "5"))
 CHANGE_LOG_ACTOR_GROUP = os.getenv("CHANGE_LOG_ACTOR_GROUP", "Aktive")
+
+# Logbook (docs/logbook.md): inspection duties due within this many days count as coming up (unique item pages,
+# digest), and who is notified about unique items nobody is responsible for (addresses separated by commas).
+LOGBOOK_DUE_SOON_DAYS = int(os.getenv("LOGBOOK_DUE_SOON_DAYS", "30"))
+LOGBOOK_FALLBACK_EMAIL = os.getenv("LOGBOOK_FALLBACK_EMAIL", "")
+# When the digest of new entries and what is due goes out (Celery beat; failures and defects go out right away), as a
+# cron line in local time: minute hour day-of-month month day-of-week.
+LOGBOOK_DIGEST_CRONTAB = os.getenv("LOGBOOK_DIGEST_CRONTAB", "0 7 * * 1")
+CELERY_BEAT_SCHEDULE["logbook-digest"] = {"task": "inventory.logbook.send_digest",
+                                          "schedule": cron_schedule(LOGBOOK_DIGEST_CRONTAB)}
+# Embedded images no Markdown text refers to any more (docs/markdown.md), at night.
+CELERY_BEAT_SCHEDULE["markdown-unused-images"] = {"task": "inventory.markdown.remove_unused_images",
+                                                  "schedule": cron_schedule("30 3 * * *")}
 
 
 # sorl-thumbnail's store, content with thumbnails whose source is not here (inventory/remote_media.py).

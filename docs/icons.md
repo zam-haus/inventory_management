@@ -102,11 +102,17 @@ when they are first used:
 | Briefing green / yellow / red | `check-lg` / `exclamation-lg` / `x-lg` | done |
 | Label ID, QR code | `qr-code` | reserved |
 | Change history (heading of the changes, jump button) | `clock-history` | done |
+| Logbook (of a unique item; the due list) | `journal-text` | done |
+| Enter an inspection, maintenance or inspection duty | `clipboard-check` | done |
+| Priority of an inspection duty (red or yellow) | `shield-exclamation` | done |
+| Follow-up (*Wiedervorlage*) | `alarm` | done |
 
 The kind icons (item, serialized item, unique item, category, the three location kinds) also stand before the title of a location,
 item or unique item page, before the names in the search results and trees, and before *Items* (`boxes`) and
-*Locations* (`geo-alt`) in the navbar; up to 767px wide the navbar shows those two (and *Map*, *Help*) as icons
-only, with their names as tooltips; on narrow screens their names are also in its menu (`three-dots-vertical`).
+*Locations* (`geo-alt`) in the navbar (*Items* takes the icon of its page shown: `box-star` for the unique items,
+`journal-text` for the logbook, and `three-dots-vertical` after it, as it is a menu); up to 767px wide the navbar
+shows those two (and *Map*, *Help*) as icons only, with their names as tooltips; on narrow screens their names are
+also in its menu (`three-dots-vertical`).
 
 Every change of where something is, a location, a unique item, stock or the contents of a location, is
 called **Move** (German **Bewegen**: „Bewegen“, „Hierher bewegen“, „Inhalt bewegen“), never „verschieben“ or

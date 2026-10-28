@@ -1,0 +1,17 @@
+{% load i18n mytemplatetags %}{% autoescape off %}{# The digest (logbook_notify.send_digest); never who entered or did something. #}{% if entries %}{% trans "New logbook entries" %}
+{% for entry in entries %}
+* {{ entry.unique_item }}: {{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }} – {{ entry }}{% if entry.result %} – {{ entry.get_result_display }}{% endif %}{% if entry.text %}
+  {{ entry.text|markdown_plain|truncatechars:300 }}{% endif %}
+  {{ entry.unique_item.logbook_url }}
+{% endfor %}
+{% endif %}{% for label, points in groups %}
+{{ label }}
+{% for point in points %}
+* {% if point.priority == 2 %}[{% trans "Priority red (high)" %}] {% elif point.priority == 1 %}[{% trans "Priority yellow (medium)" %}] {% endif %}{{ point.unique_item }}: {% if point.kind == "failure" %}{% blocktrans with date=point.date|date:"SHORT_DATE_FORMAT" %}Failure reported on {{ date }}{% endblocktrans %}{% elif point.kind == "defect" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: defect found on {{ date }}{% endblocktrans %}{% elif point.kind == "duty" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: due on {{ date }}{% endblocktrans %}{% else %}{% blocktrans with entry=point.entry date=point.date|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}: {{ entry }}{% endblocktrans %}{% endif %}
+  {{ point.unique_item.logbook_url }}
+{% endfor %}{% endfor %}
+{% trans "Everything that is due:" %} {{ due_url }}
+
+-- 
+{% trans "You get this mail because you are responsible for these unique items, or their locations, in the inventory." %}
+{% endautoescape %}

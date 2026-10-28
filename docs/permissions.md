@@ -23,6 +23,13 @@ location type that cannot be moved, and renders nothing for guests.
 The [cleanup](item-cleanup.md) of items and categories in the admin checks the permissions of each
 change it applies.
 
+In the [logbook](logbook.md#permissions-and-personal-data) of a unique item, the local group enters failures,
+repairs, incidents and notes (`add_logbookentry`); inspections, maintenance and inspection duties need
+`inventory.record_inspection`, deleting entries (admin only) `inventory.delete_logbookentry`, both granted one
+by one. The logbooks of all unique items (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0058` grants to
+`CHANGE_LOG_ACTOR_GROUP`. Embedding images in Markdown texts needs `inventory.add_markdownimage` (local group,
+see [Markdown texts](markdown.md)).
+
 [Maps](maps.md#permissions), when turned on: placing storage units, containers and unique items needs the
 permission to change them; drawing levels, rooms and areas needs `maps.change_building_shape`, floor plans
 `maps.add_floorplan` and `maps.change_floorplan`. The local group gets none of the maps permissions.

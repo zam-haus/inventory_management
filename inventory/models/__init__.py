@@ -16,6 +16,8 @@ from .unique_item import UniqueItem, get_unique_item_upload_path
 from .label_id import LabelId, LabelIdAccess, LabelIdImmutable
 from .change_log import ChangeLog
 from .cleanup import CleanupImport
+from .logbook import LogbookEntry, LogbookFile, add_months
+from .markdown_image import MarkdownImage
 
 __all__ = [
     "BarcodeType", "Category", "Document", "Item", "ItemBarcode", "ItemFile", "ItemImage", "MeasurementUnit",
@@ -26,4 +28,6 @@ __all__ = [
     "LabelId", "LabelIdAccess", "LabelIdImmutable",
     "ChangeLog",
     "CleanupImport",
+    "LogbookEntry", "LogbookFile", "add_months",
+    "MarkdownImage",
 ]

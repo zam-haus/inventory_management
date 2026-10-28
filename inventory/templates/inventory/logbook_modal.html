@@ -1,0 +1,20 @@
+{% load i18n %}
+{# A new logbook entry (logbook_views.LogbookEntryCreateView); the panel's buttons prefill it (logbook.js). #}
+<div class="modal fade" id="logbook-modal" tabindex="-1" aria-labelledby="logbook-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" method="post" action="{% url 'add_logbook_entry' object.pk %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="logbook-modal-title">{% trans "New logbook entry" %}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Cancel' %}"></button>
+            </div>
+            <div class="modal-body">
+                {% include 'inventory/logbook_entry_fields.html' with form=logbook_form %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
+                <button type="submit" class="btn btn-success">{% trans "Enter" %}</button>
+            </div>
+        </form>
+    </div>
+</div>

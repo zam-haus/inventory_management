@@ -1,7 +1,9 @@
+import re
 import uuid
 
 from django.contrib.auth.models import AbstractUser, Group
-from django.core.validators import RegexValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator, validate_email
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -37,11 +39,28 @@ class User(AbstractUser):
         return f"User {repr(self.username)} ({self.get_full_name()})"
 
 
+def email_addresses(text):
+    """The addresses in a list separated by commas, semicolons, spaces or line breaks."""
+    return [address for address in re.split(r"[\s,;]+", text or "") if address]
+
+
+def validate_email_addresses(text):
+    invalid = []
+    for address in email_addresses(text):
+        try:
+            validate_email(address)
+        except ValidationError:
+            invalid.append(address)
+    if invalid:
+        raise ValidationError(_("Not an email address: %(addresses)s"), params={"addresses": ", ".join(invalid)})
+
+
 class Team(models.Model):
     """
     A group that can be named as responsible for things. Membership comes from
     the directory but is only ever added (accounts/auth.py), so a team is a
-    public label, never a basis for permissions or notifications.
+    public label, never a basis for permissions or notifications. The team is
+    notified through its own addresses (`emails`), never through its members.
     """
     group = models.OneToOneField(Group, on_delete=models.CASCADE, verbose_name=_("group"))
     description = models.TextField(_("description"), blank=True)
@@ -60,6 +79,11 @@ class Team(models.Model):
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="subteams",
         verbose_name=_("parent team"),
     )
+    # E.g. the mailing list of a workshop; the logbook notifies the team here (docs/logbook.md).
+    emails = models.TextField(
+        _("email addresses"), blank=True, validators=[validate_email_addresses],
+        help_text=_("Where the team is notified, e.g. its mailing list; several separated by commas or line breaks."),
+    )
 
     class Meta:
         verbose_name = _("team")
@@ -71,6 +95,10 @@ class Team(models.Model):
 
     def __str__(self):
         return self.group.name
+
+    @property
+    def email_list(self):
+        return email_addresses(self.emails)
 
     @property
     def badge_color(self):

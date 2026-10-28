@@ -40,7 +40,7 @@
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
-    <script type="text/javascript" src="{% static 'static_jquery/js/jquery.min.js' %}"></script>
+    {% include 'inventory/jquery.html' %}
     {{ page_media.js }}
 
 <script type="text/javascript" src="{% static 'inventory/autocomplete.js' %}"></script>

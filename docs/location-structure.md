@@ -168,7 +168,8 @@ are in [Standortregeln](standortregeln.md) (German).
 * **Team** got a *code* (shown as a badge, never resolved as an ID; unique when set; any
   characters but spaces, e.g. `⌂`), a *colour*
   (`#rrggbb`) and a *parent team*. `Team.badge_color` falls back to the parent's colour,
-  `Team.badge_text_color` picks black or white by WCAG contrast.
+  `Team.badge_text_color` picks black or white by WCAG contrast. Its *email addresses* (`Team.emails`,
+  e.g. a mailing list) are where the [logbook](logbook.md) tells the team about its unique items.
 
 ### Inheritance
 

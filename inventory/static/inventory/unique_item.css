@@ -44,3 +44,11 @@
 .unique-item-from-item-description h3 { font-size: 1.05rem; }
 .unique-item-from-item-description :is(h4, h5, h6) { font-size: .95rem; }
 .unique-item-from-item-description > :first-child { margin-top: 0; }
+
+/* The unique items page (unique_item_list.html): the filters in a row, each field wide enough for a location. */
+.unique-item-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
+.unique-item-filter-field { flex: 1 1 16rem; min-width: 0; max-width: 24rem; }
+@media (max-width: 575.98px) {
+    .unique-item-filter-field { flex-basis: 100%; max-width: none; }
+}
+#unique-item-results[aria-busy="true"] { opacity: .6; transition: opacity .15s .15s; }

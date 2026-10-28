@@ -716,6 +716,29 @@ class UniqueItemFileInline(DocumentInlineMixin, admin.TabularInline):
     extra = 0
 
 
+class UniqueItemLogbookInline(CappedInlineMixin, admin.TabularInline):
+    """The unique item's logbook, read-only; entries are deleted on their own page (LogbookEntryAdmin)."""
+    model = models.LogbookEntry
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    fields = ("occurred_on", "kind", "topic", "result", "next_due", "follow_up_on")
+    readonly_fields = fields
+
+    def has_view_permission(self, request, obj=None):
+        # A unique item being added has no logbook yet.
+        return obj is not None and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 class UniqueItemImageInline(admin.TabularInline):
     """Photos of this unique item only; general ones are on the item."""
     model = models.ItemImage
@@ -732,7 +755,7 @@ class UniqueItemAdmin(admin.ModelAdmin):
     search_fields = ("item__name", "name", "notes", "owner_first_name")
     autocomplete_fields = ("item", "location", "responsible_user", "owner_user")
     readonly_fields = ("label_code_display",)
-    inlines = [UniqueItemImageInline, UniqueItemFileInline, UniqueItemChangeLogInline]
+    inlines = [UniqueItemImageInline, UniqueItemFileInline, UniqueItemLogbookInline, UniqueItemChangeLogInline]
 
     INTERNAL_FIELDS = ("owner_user", "responsible_user", "owner_contact", "purchase_price")
 
@@ -785,6 +808,71 @@ class UniqueItemAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         # Unique items leave the inventory by being disposed; their history stays.
+        return False
+
+
+class LogbookFileInline(admin.TabularInline):
+    model = models.LogbookFile
+    extra = 0
+    can_delete = False
+    fields = ("file", "description", "internal")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(models.LogbookEntry)
+class LogbookEntryAdmin(admin.ModelAdmin):
+    """Logbook entries are made on the website and never changed; with the permission, they can be deleted here,
+    which the change log records."""
+    list_display = ("occurred_on", "kind", "topic", "unique_item", "result", "next_due", "follow_up_on",
+                    "priority")
+    list_filter = ("kind", "result", "priority", "occurred_on")
+    date_hierarchy = "occurred_on"
+    search_fields = ("topic", "text", "unique_item__item__name", "unique_item__name")
+    fields = ("unique_item", "kind", "occurred_on", "topic", "result", "interval_months", "next_due",
+              "priority", "follow_up_on", "follow_up_of", "text", "performed_by", "performed_by_name",
+              "created_at", "notified_at")
+    readonly_fields = fields
+    inlines = [LogbookFileInline]
+    PERSON_FIELDS = ("performed_by", "performed_by_name")
+
+    def get_fields(self, request, obj=None):
+        # Who did it is shown with the same permission as in the change log.
+        if request.user.has_perm("inventory.view_changelog_actor"):
+            return self.fields
+        return [field for field in self.fields if field not in self.PERSON_FIELDS]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("unique_item__item")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(models.MarkdownImage)
+class MarkdownImageAdmin(admin.ModelAdmin):
+    """Images embedded in Markdown texts; unused ones are removed automatically after a day."""
+    list_display = ("preview", "__str__", "uploaded_by", "created_at")
+    fields = ("preview", "image", "uploaded_by", "created_at")
+    readonly_fields = fields
+    date_hierarchy = "created_at"
+
+    @admin.display(description=_("image"))
+    def preview(self, obj):
+        return format_html('<img src="{}" style="max-width: 160px; max-height: 120px">', obj.image.url)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False
 
 

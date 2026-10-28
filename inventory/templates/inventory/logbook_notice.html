@@ -1,0 +1,14 @@
+{% load i18n icons %}
+{# On the unique item's page while its logbook has a failure or defect open or an inspection duty due. #}
+<div class="unique-item-notice logbook-notice alert alert-warning" role="status">
+    <strong>{% icon "exclamation-triangle" %} {% trans "Check the logbook before using it:" %}</strong>
+    <ul>
+        {% if status.failure %}<li>{% blocktrans with date=status.failure.occurred_on|date:"SHORT_DATE_FORMAT" %}Failure reported on {{ date }}{% endblocktrans %}</li>{% endif %}
+        {% for duty in status.duties %}{% if duty.is_due %}
+        <li>{% include "inventory/logbook_priority.html" with priority=duty.priority %}
+            {% if duty.defect %}{% blocktrans with topic=duty.topic date=duty.due_on|date:"SHORT_DATE_FORMAT" %}{{ topic }}: defect found on {{ date }}{% endblocktrans %}
+            {% else %}{% blocktrans with topic=duty.topic date=duty.due_on|date:"SHORT_DATE_FORMAT" %}{{ topic }}: due since {{ date }}{% endblocktrans %}{% endif %}</li>
+        {% endif %}{% endfor %}
+    </ul>
+    <a href="#logbook">{% trans "To the logbook" %}</a>
+</div>

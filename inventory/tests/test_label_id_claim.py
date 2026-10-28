@@ -48,7 +48,7 @@ class ClaimTests(InventoryFixture, TestCase):
         html = self.client.get(self.url).content.decode()
         self.assertEqual(html.count("select2/select2.full.js"), 1)
         self.assertIn("inventory/category_select.js", html)
-        self.assertLess(html.index("static_jquery/js/jquery.min.js"), html.index("select2/select2.full.js"))
+        self.assertLess(html.index("admin/js/vendor/jquery/jquery.min.js"), html.index("select2/select2.full.js"))
 
     def test_claim_existing_item(self):
         self.client.force_login(self.member)
