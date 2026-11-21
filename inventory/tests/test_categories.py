@@ -10,6 +10,7 @@ from .. import search
 from ..forms import BulkItemForm, NewItemForm, SerializedItemForm
 from ..label_ids.forms import NewItemForm as ClaimNewItemForm
 from ..models import Category, Item, MeasurementUnit
+from .helpers import unapply_maps
 
 tree_migration = importlib.import_module("inventory.migrations.0048_category_tree")
 naming_migration = importlib.import_module("inventory.migrations.0049_cleanup_import")
@@ -159,6 +160,8 @@ class CategoryTreeMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             Category_ = apps.get_model("inventory", "Category")

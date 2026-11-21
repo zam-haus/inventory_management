@@ -22,10 +22,10 @@ class QuickAddView(PermissionRequiredMixin, View):
 
     http_method_names = ["post"]
     form_class = None
-    unique = False
+    asset = False
 
     def get_target(self, pk):
-        if self.unique:
+        if self.asset:
             asset = get_object_or_404(Asset.active.select_related("item"), pk=pk)
             return asset.item, asset, asset.get_absolute_url()
         item = get_object_or_404(Item.active, pk=pk)

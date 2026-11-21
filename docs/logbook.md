@@ -105,7 +105,7 @@ Mails name the assets and what is to be done, with links, but never who entered 
 | Who | Can |
 |---|---|
 | Everyone | see the logbook of an asset, without who did what |
-| Local group (`add_logbookentry`, from migration `inventory.0058`) | enter failures, repairs, incidents and notes |
+| Local group (`add_logbookentry`, from migration `inventory.0060`) | enter failures, repairs, incidents and notes |
 | `inventory.record_inspection` (granted one by one) | also enter inspections, maintenance and inspection duties |
 | `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all assets (to do and history) and who did what |
 | `inventory.view_internal_details` | open internal files |

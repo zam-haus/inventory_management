@@ -200,7 +200,7 @@ class SubtreeTests(TestCase):
         # By category, then by name; the places below named in the row, the deleted shelf left out.
         self.assertEqual(self.rows(response), [("Drill", "S1"), ("Hammer", "ST"), ("Hammer", "a"), ("Saw", "a")])
         self.assertEqual(response.context["item_entries"][0].at, self.shelf)
-        self.assertEqual([entry.obj for entry in response.context["unique_entries"]], [self.lathe])
+        self.assertEqual([entry.obj for entry in response.context["asset_entries"]], [self.lathe])
         self.assertContains(response, self.compartment.get_absolute_url())
         # The hammer's places in the list are not named again as its other places.
         self.assertEqual(response.context["item_entries"][1].places, [])
@@ -243,7 +243,7 @@ class SubtreeTests(TestCase):
         # The box unchecked: the hidden field's depth=0 alone (with the box checked, depth=all comes after it).
         response = self.page(depth="0")
         self.assertEqual(self.rows(response), [("Hammer", "ST")])
-        self.assertEqual(response.context["unique_entries"], [])
+        self.assertEqual(response.context["asset_entries"], [])
         self.assertIsNone(response.context["item_entries"][0].at)
         self.assertEqual(response.context["items_count"], 1)
         self.assertNotContains(response, 'data-off="0" form="location-search-form" checked>')
@@ -272,11 +272,11 @@ class SubtreeTests(TestCase):
         self.assertEqual(self.rows(response), [("Hammer", "ST")])
         response = self.page(q="hammer")
         self.assertEqual(self.rows(response), [("Hammer", "ST"), ("Hammer", "a")])
-        self.assertEqual(response.context["unique_entries"], [])
+        self.assertEqual(response.context["asset_entries"], [])
         self.assertEqual(response.context["child_entries"], [])
         self.assertContains(response, "Nichts gefunden.", count=2)
         response = self.page(q="big lathe")
-        self.assertEqual([entry.obj for entry in response.context["unique_entries"]], [self.lathe])
+        self.assertEqual([entry.obj for entry in response.context["asset_entries"]], [self.lathe])
         response = self.page(q="compartment", depth="all")
         self.assertEqual([entry.obj for entry in response.context["child_entries"]], [self.compartment])
         # Its category's keywords find items and assets here, as no category is a hit.

@@ -1,6 +1,7 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
+from .helpers import unapply_maps
 
 
 class LocationStructureMigrationTests(TransactionTestCase):
@@ -11,6 +12,8 @@ class LocationStructureMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             template = apps.get_model("inventory", "LocationLabelTemplate").objects.create(
@@ -35,6 +38,8 @@ class LocationStructureMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             LocationType, Location = apps.get_model("inventory", "LocationType"), apps.get_model("inventory", "Location")
@@ -65,6 +70,8 @@ class LocationStructureMigrationTests(TransactionTestCase):
                               ("Box", "Kiste 1", "Tisch 23 [Ti23] Tisch 23 Schub a [a] Kiste 1 [K1]"),
                               ("Schub", "Schub b", "Tisch 23 [Ti23] Schub b [b]"),
                               ("Schub", "Lötzeug", "Tisch 23 [Ti23] Lötzeug [c]")])
+            executor = MigrationExecutor(connection)
+            unapply_maps()
             executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps

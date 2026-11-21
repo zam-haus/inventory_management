@@ -34,7 +34,7 @@ KINDS = {
     "location": ("geo-alt", _("Location")),
     "category": ("folder", _("Category")),
     "item": ("boxes", _("Item")),
-    "unique": ("box-star", _("Asset")),
+    "asset": ("box-star", _("Asset")),
 }
 SERIALIZED_ICON = "box-star-stack"  # a serialized item: several assets (docs/icons.md)
 # What the rows show as icons, drawn once per page (templatetags/search_tags.py: result_icon_sprite).
@@ -65,15 +65,15 @@ class Tally:
     text: str
 
 
-def tallies(below=None, items=0, unique=0):
+def tallies(below=None, items=0, assets=0):
     """What is in a location or category, as in the trees: its sub-locations (a Counter by icon_name), then its
     counted items, then its assets; none that are 0."""
     below = below or Counter()
     found = [Tally(icon, below[icon], text(below[icon])) for icon, text in SUB_LOCATIONS if below[icon]]
     if items:
         found.append(Tally(KINDS["item"][0], items, count_text("item", items)))
-    if unique:
-        found.append(Tally(KINDS["unique"][0], unique, count_text("unique", unique)))
+    if assets:
+        found.append(Tally(KINDS["asset"][0], assets, count_text("asset", assets)))
     return found
 
 
@@ -152,7 +152,7 @@ def count_text(kind, count, more=False):
         "location": ngettext("%(count)s location", "%(count)s locations", count),
         "category": ngettext("%(count)s category", "%(count)s categories", count),
         "item": ngettext("%(count)s item", "%(count)s items", count),
-        "unique": ngettext("%(count)s asset", "%(count)s assets", count),
+        "asset": ngettext("%(count)s asset", "%(count)s assets", count),
     }
     return texts[kind] % {"count": f"{count}+" if more else count}
 
@@ -207,11 +207,11 @@ def prepare(kind, objects, here=None, item_photos=True, scope=None):
         pks = [location.pk for location in objects]
         stock = dict(ItemLocation.objects.filter(location__in=pks, item__is_deleted=False).values("location")
                      .annotate(n=Count("pk")).values_list("location", "n"))
-        unique = dict(Asset.active.filter(location__in=pks).values("location").annotate(n=Count("pk"))
+        assets = dict(Asset.active.filter(location__in=pks).values("location").annotate(n=Count("pk"))
                       .values_list("location", "n"))
         below = sub_locations(objects)
         for location in objects:
-            location.entry_counts = tallies(below[location.pk], stock.get(location.pk, 0), unique.get(location.pk, 0))
+            location.entry_counts = tallies(below[location.pk], stock.get(location.pk, 0), assets.get(location.pk, 0))
     elif kind == "item":
         places = ItemLocation.objects.filter(**ACTIVE_PLACE)
         assets = Asset.active.all()
@@ -237,7 +237,7 @@ def prepare(kind, objects, here=None, item_photos=True, scope=None):
         for item in objects:
             item.entry_place_count = counts.get(item.pk, 0)
         prefetch_related_objects(objects, "category")
-    elif kind == "unique":
+    elif kind == "asset":
         prefetch_related_objects(objects, "item__category", "location__type", Prefetch(
             "images", to_attr="entry_images", queryset=ItemImage.objects.order_by("-is_primary", "pk")))
         if item_photos:
@@ -254,13 +254,13 @@ def prepare(kind, objects, here=None, item_photos=True, scope=None):
         # As in the item tree: counted items and assets, those below it included, added up per category.
         bulk = dict(Item.active.filter(category__isnull=False).exclude(kind=Item.Kind.SERIALIZED).values("category")
                     .annotate(n=Count("pk")).values_list("category", "n"))
-        unique = dict(Asset.active.filter(item__is_deleted=False, item__category__isnull=False)
+        assets = dict(Asset.active.filter(item__is_deleted=False, item__category__isnull=False)
                       .values("item__category").annotate(n=Count("pk")).values_list("item__category", "n"))
         paths = dict(Category.objects.values_list("pk", "full_name"))
         for category in objects:
             tree = [pk for pk, path in paths.items() if pk == category.pk or path.startswith(f"{category.full_name}/")]
             category.entry_counts = tallies(items=sum(bulk.get(pk, 0) for pk in tree),
-                                            unique=sum(unique.get(pk, 0) for pk in tree))
+                                            assets=sum(assets.get(pk, 0) for pk in tree))
 
 
 def load(hits):
@@ -270,7 +270,7 @@ def load(hits):
         "location": Location.active.select_related("parent_location", "type"),
         "category": Category.objects.all(),
         "item": Item.active.select_related("category"),
-        "unique": annotate_label_code(Asset.active.select_related("item__category", "location")),
+        "asset": annotate_label_code(Asset.active.select_related("item__category", "location")),
     }
     found = {}
     for kind, queryset in querysets.items():

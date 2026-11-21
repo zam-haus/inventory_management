@@ -59,7 +59,7 @@ class SearchTests(MediaMixin, TestCase):
         cls.label = services.claim(make_id("K7R4X").code, cls.unique, None)
 
     def test_one_list_of_locations_items_and_assets(self):
-        self.assertEqual(found("akku"), [("item", "Akkuschrauber"), ("unique", "Akkuschrauber blau")])
+        self.assertEqual(found("akku"), [("item", "Akkuschrauber"), ("asset", "Akkuschrauber blau")])
         self.assertEqual(found("regal"), [("location", "Regal 3")])
         self.assertIn(("item", "Schraubendreher"), found("schraubendreher"))
 
@@ -70,7 +70,7 @@ class SearchTests(MediaMixin, TestCase):
     def test_words_may_match_where_it_is_but_one_the_entry_itself(self):
         # Matching all words, itself or where it is, comes first; the others follow.
         self.assertEqual(found("schraubendreher holzwerkstatt"), [("item", "Schraubendreher"), ("location", "Holzwerkstatt")])
-        self.assertEqual(found("akkuschrauber blau holzwerkstatt")[0], ("unique", "Akkuschrauber blau"))
+        self.assertEqual(found("akkuschrauber blau holzwerkstatt")[0], ("asset", "Akkuschrauber blau"))
         self.assertEqual(found("werkstatt regal")[0], ("location", "Regal 3"))
         # A room alone finds the room, not everything stored in it.
         self.assertEqual(found("holzwerkstatt"), [("location", "Holzwerkstatt")])
@@ -123,7 +123,7 @@ class SearchTests(MediaMixin, TestCase):
         old.disposed_at, old.location = timezone.now(), None
         old.save()
         self.assertEqual(found("4711"), [])
-        self.assertNotIn(old.pk, [hit.pk for hit in search.search("akkuschrauber alt").hits if hit.kind == "unique"])
+        self.assertNotIn(old.pk, [hit.pk for hit in search.search("akkuschrauber alt").hits if hit.kind == "asset"])
         self.drill.delete()
         self.assertEqual(found("bohrer"), [])
         Location.objects.create(type=self.wood.type, name="Lager", short_name="LG", is_reserved=True)
@@ -172,7 +172,7 @@ class SearchTests(MediaMixin, TestCase):
         for part in ("K7R", "k7r-4", "7R4X"):
             with self.subTest(part=part):
                 hits = search.search(part).hits
-                self.assertEqual([(hit.kind, hit.pk, hit.sources) for hit in hits], [("unique", self.unique.pk, ("label",))])
+                self.assertEqual([(hit.kind, hit.pk, hit.sources) for hit in hits], [("asset", self.unique.pk, ("label",))])
         self.assertEqual(search.search("K7").hits, [])  # from three symbols on
         response = self.client.get(reverse("index"), {"q": "K7R"})
         self.assertContains(response, "Found in ZAMid")
@@ -255,35 +255,35 @@ class SearchTests(MediaMixin, TestCase):
 
     def test_a_summary_by_kind_filters_the_results(self):
         result = search.search("akku")
-        self.assertEqual(result.counts, {"item": 1, "unique": 1})
-        only = search.search("akku", kinds={"unique"})
-        self.assertEqual([hit.kind for hit in only.hits], ["unique"])
+        self.assertEqual(result.counts, {"item": 1, "asset": 1})
+        only = search.search("akku", kinds={"asset"})
+        self.assertEqual([hit.kind for hit in only.hits], ["asset"])
         self.assertEqual(only.counts, result.counts)  # the others are counted, too
         url = reverse("index")
         # None chosen: all shown, and a first click shows only that kind.
         response = self.client.get(url, {"q": "akku"})
         self.assertEqual([(f["kind"], f["text"], f["chosen"], f["url"]) for f in response.context["kind_filters"]], [
             ("item", "1 item", False, f"{url}?q=akku&kinds=item"),
-            ("unique", "1 asset", False, f"{url}?q=akku&kinds=unique")])
+            ("asset", "1 asset", False, f"{url}?q=akku&kinds=asset")])
         self.assertContains(response, f'href="{url}?q=akku&amp;kinds=item" role="button" aria-pressed="false"')
-        response = self.client.get(url, {"q": "akku", "kinds": "unique"})
-        self.assertEqual([entry.kind for entry in response.context["entries"]], ["unique"])
-        self.assertContains(response, '<input type="hidden" name="kinds" value="unique">')
+        response = self.client.get(url, {"q": "akku", "kinds": "asset"})
+        self.assertEqual([entry.kind for entry in response.context["entries"]], ["asset"])
+        self.assertContains(response, '<input type="hidden" name="kinds" value="asset">')
         # Another click adds a kind; a click on the chosen one leaves it out again, none chosen shows all.
         self.assertEqual([(f["kind"], f["chosen"], f["url"]) for f in response.context["kind_filters"]], [
-            ("item", False, f"{url}?q=akku&kinds=item,unique"), ("unique", True, f"{url}?q=akku")])
-        both = self.client.get(url, {"q": "akku", "kinds": "item,unique"})
+            ("item", False, f"{url}?q=akku&kinds=item,asset"), ("asset", True, f"{url}?q=akku")])
+        both = self.client.get(url, {"q": "akku", "kinds": "item,asset"})
         self.assertEqual([(f["kind"], f["chosen"], f["url"]) for f in both.context["kind_filters"]], [
-            ("item", True, f"{url}?q=akku&kinds=unique"), ("unique", True, f"{url}?q=akku&kinds=item")])
+            ("item", True, f"{url}?q=akku&kinds=asset"), ("asset", True, f"{url}?q=akku&kinds=item")])
         # All chosen is the same as none.
-        every = self.client.get(url, {"q": "akku", "kinds": "location,category,item,unique"})
+        every = self.client.get(url, {"q": "akku", "kinds": "location,category,item,asset"})
         self.assertEqual([f["chosen"] for f in every.context["kind_filters"]], [False, False])
         self.assertEqual(len(every.context["entries"]), 2)
         # A chosen kind without hits stays, to leave it out again.
         none = self.client.get(url, {"q": "blau", "kinds": "item"})  # only the asset matches
         self.assertContains(none, "Only kinds not chosen above have results.")
         self.assertEqual([(f["kind"], f["chosen"]) for f in none.context["kind_filters"]],
-                         [("item", True), ("unique", False)])
+                         [("item", True), ("asset", False)])
         # Unknown kinds are ignored; no hits, no summary.
         self.assertEqual(len(self.client.get(url, {"q": "akku", "kinds": "nonsense"}).context["entries"]), 2)
         self.assertEqual(self.client.get(url, {"q": "zzzz"}).context["kind_filters"], [])
@@ -314,7 +314,7 @@ class SearchTests(MediaMixin, TestCase):
         # The item: its own photos first, then those of its assets still in the inventory.
         self.assertEqual([image.name for image, _ in entries["item"].photos], [general.image.name, of_unique.image.name])
         # An asset: its own photos, then those of the item in general.
-        self.assertEqual([image.name for image, _ in entries["unique"].photos], [of_unique.image.name, general.image.name])
+        self.assertEqual([image.name for image, _ in entries["asset"].photos], [of_unique.image.name, general.image.name])
         content = self.client.get(reverse("index"), {"q": "bohrer"}).content.decode()
         self.assertIn('aria-label="Show the photo of Bohrer"', content)
         self.assertIn('data-photos="[{&quot;src&quot;: &quot;/media/', content)
@@ -343,7 +343,7 @@ class SearchTests(MediaMixin, TestCase):
         self.assertEqual(icons, {"Werkbankregal": "bookshelf", "Werkbankkiste": "eurobox-open"})
         icons = {(entry.kind, entry.title): entry.icon for entry in search.render.entries(search.search("akku").hits)}
         # A serialized item: several assets.
-        self.assertEqual(icons, {("item", "Akkuschrauber"): "box-star-stack", ("unique", "Akkuschrauber blau"): "box-star"})
+        self.assertEqual(icons, {("item", "Akkuschrauber"): "box-star-stack", ("asset", "Akkuschrauber blau"): "box-star"})
         self.assertEqual(search.render.entries(search.search("bohrer").hits)[0].icon, "boxes")
         self.assertEqual(search.render.entries(search.search("holzwerkstatt").hits)[0].icon, "geo-alt")
         content = self.client.get(reverse("index"), {"q": "werkbank"}).content.decode()

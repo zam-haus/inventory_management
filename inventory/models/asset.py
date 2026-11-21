@@ -239,12 +239,12 @@ def inherit_responsible_teams(assets):
     """Works out the teams of many assets without one of their own (Asset.effective_responsible_teams)
     once per location instead of once per asset, e.g. for the list on an item's page."""
     by_location = {}
-    for unique in assets:
-        if unique.responsible_team_id or unique.location_id is None:
+    for asset in assets:
+        if asset.responsible_team_id or asset.location_id is None:
             continue
-        if unique.location_id not in by_location:
-            source = unique.location.responsible_teams_source
-            by_location[unique.location_id] = (
+        if asset.location_id not in by_location:
+            source = asset.location.responsible_teams_source
+            by_location[asset.location_id] = (
                 source, list(source.responsible_teams.select_related("group")) if source else [])
-        unique.__dict__["responsible_teams_source"], unique.__dict__["effective_responsible_teams"] = \
-            by_location[unique.location_id]
+        asset.__dict__["responsible_teams_source"], asset.__dict__["effective_responsible_teams"] = \
+            by_location[asset.location_id]

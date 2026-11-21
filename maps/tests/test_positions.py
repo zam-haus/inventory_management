@@ -448,7 +448,7 @@ class ResultMapTests(Building, TestCase):
 
 class LocationSizeMigrationTests(TransactionTestCase):
     def test_own_sizes_on_the_map_become_the_locations_and_back(self):
-        before = [("inventory", "0052_location_dimensions"), ("maps", "0005_asset_shapes")]
+        before = [("inventory", "0052_location_dimensions"), ("maps", "0005_unique_item_shapes")]
         after = [("maps", "0006_location_size_to_location")]
         executor = MigrationExecutor(connection)
         executor.migrate(before)

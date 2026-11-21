@@ -486,7 +486,7 @@ class PhotoForm(ModelForm):
         return super()._get_validation_exclusions() | {"item", "asset"}
 
 
-LEVEL_UNIQUE, LEVEL_GENERAL = "unique", "item"
+LEVEL_ASSET, LEVEL_GENERAL = "asset", "item"
 
 
 class LevelFormMixin:
@@ -501,12 +501,12 @@ class LevelFormMixin:
         super().__init__(*args, **kwargs)
         general = self.instance.pk and self.instance.asset_id is None
         self.fields["level"] = ChoiceField(
-            label=_("Belongs to"), widget=RadioSelect, initial=LEVEL_GENERAL if general else LEVEL_UNIQUE,
-            choices=[(LEVEL_UNIQUE, _("This asset")), (LEVEL_GENERAL, _("The item in general"))],
+            label=_("Belongs to"), widget=RadioSelect, initial=LEVEL_GENERAL if general else LEVEL_ASSET,
+            choices=[(LEVEL_ASSET, _("This asset")), (LEVEL_GENERAL, _("The item in general"))],
         )
 
     def chosen_asset(self):
-        return self.target if self.cleaned_data.get("level") == LEVEL_UNIQUE else None
+        return self.target if self.cleaned_data.get("level") == LEVEL_ASSET else None
 
     def save(self, commit=True):
         self.instance.asset = self.chosen_asset()

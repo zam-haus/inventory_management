@@ -92,7 +92,7 @@ class AssetListView(TemplateView):
         context.update(
             form=form, view=view, has_mine=has_mine, offset=offset,
             count=assets.count() if not offset else None,
-            entries=search.render.listed("unique", objects),
+            entries=search.render.listed("asset", objects),
             next_url=page_url(reverse("assets"), **params, offset=offset + self.PER_PAGE) if more else None,
             row_details=self.ROW_DETAILS, filtered=bool(location or category or filters.get("attention")))
         return context

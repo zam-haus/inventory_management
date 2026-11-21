@@ -29,7 +29,7 @@ page out of `[data-observer-private]`, which the editor's holder is; the editor'
 ## Images
 
 Images pasted, dropped or chosen in the editor are uploaded (`markdown/images/upload`, needs
-`inventory.add_markdownimage`, which migration `inventory.0058` grants to the local group) and embedded with
+`inventory.add_markdownimage`, which migration `inventory.0060` grants to the local group) and embedded with
 their URL. They are stored as `inventory.MarkdownImage` below `MEDIA_ROOT/markdown/<random folder>/`, turned
 upright and scaled down to 2000 pixels at most (animations are kept as they are), and served like photos.
 

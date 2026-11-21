@@ -9,6 +9,14 @@ expensive tools. The serialized item holds what its assets share
 one location and its own [label ID](label-ids.md). An item never has both stock
 entries and assets; its kind can only change while it has neither.
 
+Until migration `inventory.0058` assets were called **unique items** (model `UniqueItem`, field `unique_item`,
+subject type `"uniqueitem"`, search kind `unique`, addresses `/item/unique/…`). The migrations `inventory.0058`/`0059`,
+`maps.0007`/`0008` and `label_printing.0012` renamed the tables, columns, permission codenames, the change history's
+subject type and fields, the subject type, designs and rules of label templates, and the print jobs' subject types.
+The German front end keeps *Einzelobjekt*. The old names are not accepted any more: not in addresses (no redirects),
+search links, label designs, nor public data exports from before the rename. Rolling the database
+back below `inventory.0056` with the maps app installed needs maps unapplied first, in a migrate run of its own.
+
 In code the kind is `Item.Kind.SERIALIZED` (`"serialized"`, `Item.is_serialized`);
 `Asset` and everything named `asset` is the single object. Before
 migration `inventory.0051` the kind was called `"unique"`, which shared its

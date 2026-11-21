@@ -30,7 +30,7 @@ class Node:
     children: list = field(default_factory=list)  # child nodes
     own: int = 0  # items right in a category (the item tree loads their rows when it is opened)
     bulk: int = 0  # counted items: stock here (locations) or counted items in the whole subtree (categories)
-    unique: int = 0  # assets here (locations) or in the whole subtree (categories)
+    assets: int = 0  # assets here (locations) or in the whole subtree (categories)
     descendants: Counter = field(default_factory=Counter)  # sub-locations in the whole subtree, by category icon
 
 
@@ -52,7 +52,7 @@ def pill(icon, count, text):
 def item_pills(node):
     """Counted items, then assets (the last of the counts, after the locations)."""
     return (pill(KINDS["item"][0], node.bulk, count_text("item", node.bulk)) if node.bulk else "",
-            pill(KINDS["unique"][0], node.unique, count_text("unique", node.unique)) if node.unique else "")
+            pill(KINDS["asset"][0], node.assets, count_text("asset", node.assets)) if node.assets else "")
 
 
 def pills(*parts):
@@ -79,13 +79,13 @@ def location_nodes():
     by code (levels by number: WH-1 before WH+0)."""
     stock = ItemLocation.objects.filter(location=OuterRef("pk"), item__is_deleted=False).values("location") \
         .annotate(n=Count("pk")).values("n")
-    unique = Asset.active.filter(location=OuterRef("pk")).values("location").annotate(n=Count("pk")).values("n")
+    assets = Asset.active.filter(location=OuterRef("pk")).values("location").annotate(n=Count("pk")).values("n")
     locations = (Location.active.select_related("type")
                  .only("pk", "name", "short_name", "purpose", "unique_identifier", "parent_location_id",
                        "type__category", "type__icon")
                  .annotate(stock=Coalesce(Subquery(stock, output_field=IntegerField()), Value(0)),
-                           unique=Coalesce(Subquery(unique, output_field=IntegerField()), Value(0))))
-    nodes = {location.pk: Node(location, bulk=location.stock, unique=location.unique) for location in locations}
+                           asset_count=Coalesce(Subquery(assets, output_field=IntegerField()), Value(0))))
+    nodes = {location.pk: Node(location, bulk=location.stock, assets=location.asset_count) for location in locations}
     roots = []
     for node in nodes.values():
         parent = nodes.get(node.obj.parent_location_id)
@@ -156,7 +156,7 @@ def group_html(parent, category, title, nodes, is_open, depth):
 def location_tree():
     """(sprite, the tree's <li>s) for /location/."""
     roots = location_nodes()
-    return sprite({KINDS["item"][0], KINDS["unique"][0], *type_icon_names()}), nodes_html(roots, 0)
+    return sprite({KINDS["item"][0], KINDS["asset"][0], *type_icon_names()}), nodes_html(roots, 0)
 
 
 # Items
@@ -177,15 +177,15 @@ def item_nodes():
         return dict(queryset.values(key).annotate(n=Count("pk")).values_list(key, "n"))
     own = per_category(Item.active.all(), "category")
     bulk = per_category(Item.active.exclude(kind=Item.Kind.SERIALIZED), "category")
-    unique = per_category(Asset.active.filter(item__is_deleted=False), "item__category")
+    assets = per_category(Asset.active.filter(item__is_deleted=False), "item__category")
     for pk, node in [*nodes.items(), (None, none)]:
-        node.own, node.bulk, node.unique = own.get(pk, 0), bulk.get(pk, 0), unique.get(pk, 0)
+        node.own, node.bulk, node.assets = own.get(pk, 0), bulk.get(pk, 0), assets.get(pk, 0)
 
     def count(node):
         for child in node.children:
             count(child)
             node.bulk += child.bulk
-            node.unique += child.unique
+            node.assets += child.assets
     for root in roots:
         count(root)
     return roots, none
@@ -225,4 +225,4 @@ def item_tree():
     if none.own:
         html = format_html("{}{}", html, branch("cat-none", category_row(none, _("Without category")),
                                                 items_html(none, "none", None), False))
-    return sprite({KINDS["category"][0], KINDS["item"][0], KINDS["unique"][0]}), html
+    return sprite({KINDS["category"][0], KINDS["item"][0], KINDS["asset"][0]}), html

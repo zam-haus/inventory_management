@@ -24,7 +24,7 @@ from ..models import (
 from ..label_ids import services
 from ..label_ids.views import label_preview_url
 from ..label_ids.testing import SETTINGS, InventoryFixture, make_id, local_group
-from .helpers import breadcrumbs
+from .helpers import breadcrumbs, unapply_maps
 
 
 def grant(user, *codenames):
@@ -393,7 +393,7 @@ class AssetViewTests(AssetFixture, TestCase):
     def test_files_are_attached(self):
         self.client.force_login(self.member)
         data = {"location": self.location.pk, "files-TOTAL_FORMS": "1", "files-INITIAL_FORMS": "0", "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0",
-                "files-0-description": "Test certificate", "files-0-level": "unique",
+                "files-0-description": "Test certificate", "files-0-level": "asset",
                 "files-0-file": SimpleUploadedFile("certificate.pdf", b"%PDF-1.4", content_type="application/pdf")}
         self.assertEqual(self.client.post(reverse("update_asset", args=[self.asset.pk]), data).status_code, 302)
         self.assertContains(self.client.get(self.asset.get_absolute_url()), "Test certificate")
@@ -412,7 +412,7 @@ class AssetViewTests(AssetFixture, TestCase):
         self.client.force_login(self.insider)
         response = self.client.post(url, {"reason": "scrapped", "note": "empty"})
         self.assertRedirects(response, self.location.get_absolute_url(), fetch_redirect_response=False)
-        self.assertEqual(self.client.get(self.location.get_absolute_url()).context["unique_entries"], [])
+        self.assertEqual(self.client.get(self.location.get_absolute_url()).context["asset_entries"], [])
         # The old label still leads to the asset's page, which explains what happened.
         response = self.client.get(reverse("label_id_resolve", args=[self.lid.code]))
         self.assertRedirects(response, self.asset.get_absolute_url(), fetch_redirect_response=False)
@@ -710,7 +710,9 @@ class AssetAdminTests(AssetFixture, TestCase):
 class ForSaleMigrationTests(TransactionTestCase):
     def test_priced_items_become_for_sale(self):
         before = [("inventory", "0022_zamid_triggers_and_claim")]
-        after = [("inventory", "0023_assets_squashed_0031")]
+        after = [("inventory", "0023_unique_items_squashed_0031")]
+        executor = MigrationExecutor(connection)
+        unapply_maps()
         executor = MigrationExecutor(connection)
         executor.migrate(before)
         try:
@@ -734,6 +736,8 @@ class SerializedKindMigrationTests(TransactionTestCase):
         before = [("inventory", "0050_location_path_index")]
         after = [("inventory", "0051_serialized_kind")]
         executor = MigrationExecutor(connection)
+        unapply_maps()
+        executor = MigrationExecutor(connection)
         executor.migrate(before)
         try:
             apps = executor.loader.project_state(before).apps
@@ -753,6 +757,8 @@ class SerializedKindMigrationTests(TransactionTestCase):
             relabeled = apps.get_model("inventory", "ChangeLog").objects.get(pk=entry.pk).changes
             self.assertEqual([(c["before"], c["after"]) for c in relabeled],
                              [("Mengenartikel", "Einzelartikel"), ("assets", "Saw")])  # only the kind
+            executor = MigrationExecutor(connection)
+            unapply_maps()
             executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps

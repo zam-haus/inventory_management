@@ -17,7 +17,7 @@ from PIL import Image
 from ..icons import icon, type_icon
 from ..location_display import icon_name
 from ..models import ChangeLog, Item, ItemLocation, Location, LocationType, MeasurementUnit
-from .helpers import without_change_log
+from .helpers import without_change_log, unapply_maps
 
 
 def html_elements(element):
@@ -692,6 +692,8 @@ class LocationOverviewMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             kind = apps.get_model("inventory", "LocationType").objects.create(name="Room", unique=True)
@@ -720,6 +722,8 @@ class LocationOverviewMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             kind = apps.get_model("inventory", "LocationType").objects.create(name="Shelf", unique=True)
@@ -738,6 +742,8 @@ class LocationOverviewMigrationTests(TransactionTestCase):
             self.assertEqual([change["field"] for change in
                               apps.get_model("inventory", "ChangeLog").objects.get(pk=entry.pk).changes],
                              ["description", "purpose"])
+            executor = MigrationExecutor(connection)
+            unapply_maps()
             executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps

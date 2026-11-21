@@ -83,7 +83,7 @@ ITEM_SOURCES = [
     Source("label", LabelId, "code", lambda w: label("item", w)),
 ]
 
-UNIQUE_SOURCES = [
+ASSET_SOURCES = [
     Source("name", Item, "name", lambda w: Q(item__name__icontains=w)),
     Source("name", Asset, "name", lambda w: Q(name__icontains=w)),
     Source("category", Category, "full_name", lambda w: Q(item__category__full_name__icontains=w)),
@@ -122,7 +122,7 @@ KINDS = [
     ("location", lambda: Location.active.all(), LOCATION_SOURCES,
      lambda w: Q(descriptive_identifier__icontains=w), F("unique_identifier"), exact_code),  # by code, as in the tree
     ("item", lambda: Item.active.all(), ITEM_SOURCES, item_path, Coalesce("name", Value("")), None),
-    ("unique", lambda: Asset.active.filter(item__is_deleted=False), UNIQUE_SOURCES,
+    ("asset", lambda: Asset.active.filter(item__is_deleted=False), ASSET_SOURCES,
      lambda w: Q(location__descriptive_identifier__icontains=w), F("item__name"), None),
 ]
 
@@ -170,7 +170,7 @@ def find(kind, queryset, sources, path, sort_name, words, limit, exact=None, sco
 
 
 # Within one category (scope): its items and their assets, no locations.
-SCOPES = {"item": "category", "unique": "item__category"}
+SCOPES = {"item": "category", "asset": "item__category"}
 
 
 @dataclass(frozen=True)
@@ -186,7 +186,7 @@ class Below:
         if kind == "item":
             return Exists(ItemLocation.objects.filter(self.location.in_tree("location", self.depth),
                                                       item=OuterRef("pk"), **ACTIVE_LOCATION))
-        if kind == "unique":
+        if kind == "asset":
             return self.location.in_tree("location", self.depth)
         return None
 

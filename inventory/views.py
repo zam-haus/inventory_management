@@ -59,7 +59,7 @@ def page_url(path, **params):
 
 
 def chosen_kinds(request, offered):
-    """The kinds of hits chosen to show (?kinds=item,unique); none chosen means all, and so does all."""
+    """The kinds of hits chosen to show (?kinds=item,asset); none chosen means all, and so does all."""
     return normal_kinds({kind for kind in request.GET.get("kinds", "").split(",") if kind in offered}, offered)
 
 
@@ -200,7 +200,7 @@ class PrintableInventoryView(PermissionRequiredMixin, View):
 # The lists of a location's page, by part: as result rows, with what each row shows beside and below it.
 LOCATION_LISTS = {
     "items": ("item", "inventory/results/rows/stock.html", "inventory/results/rows/item_details.html"),
-    "unique": ("unique", "inventory/results/rows/usage_level.html", "inventory/results/rows/notes.html"),
+    "assets": ("asset", "inventory/results/rows/usage_level.html", "inventory/results/rows/notes.html"),
     "children": ("location", "", ""),
 }
 # How far below a location its items and assets reach (?depth=): all locations below it (the default, the checkbox
@@ -429,8 +429,8 @@ class DetailLocationView(DetailView):
             lists.part("items")
         # Quick-items are listed with the items and counted with them.
         context["items_count"] = context["detailed_count"] + len(context["quick_entries"])
-        context["unique_entries"], context["unique_next_url"], context["unique_count"], context["unique_more"] = \
-            lists.part("unique")
+        context["asset_entries"], context["asset_next_url"], context["asset_count"], context["asset_more"] = \
+            lists.part("assets")
         if not context["edit_denied"]:
             context.setdefault("overview_form", forms.LocationOverviewForm(instance=self.object))
             context.setdefault("description_form", forms.LocationDescriptionForm(instance=self.object))
@@ -688,7 +688,7 @@ class DetailItemView(DetailView):
                 asset.logbook_status = statuses[asset.pk]
             context["logbook_attention"] = sum(status.needs_attention for status in statuses.values())
             # As result rows (results/entries.html); the item's own photos are on this page already.
-            context["unique_entries"] = search.render.listed("unique", context["assets"], item_photos=False)
+            context["asset_entries"] = search.render.listed("asset", context["assets"], item_photos=False)
             return context
         context["entries"] = list(self.object.itemlocation_set.all())
         if self.request.user.is_authenticated:
@@ -741,7 +741,7 @@ class CategoryView(DetailView):
         query = request.GET.get("q", "").strip()
         offset = request_offset(request)
         words, capped, filters = [], False, []
-        offered = ["category", "item", "unique"]  # no locations in a category
+        offered = ["category", "item", "asset"]  # no locations in a category
         chosen = chosen_kinds(request, offered)
         collapsible = False
         if query:

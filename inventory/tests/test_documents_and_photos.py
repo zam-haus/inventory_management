@@ -20,6 +20,7 @@ from ..models import ItemFile, ItemImage, Asset
 from .test_assets import AssetFixture, grant
 from ..label_ids import services
 from ..label_ids.testing import SETTINGS, make_id, local_group
+from .helpers import unapply_maps
 
 
 def png(color="red"):
@@ -98,7 +99,7 @@ class DocumentTests(MediaMixin, AssetFixture, TestCase):
         self.assertNotContains(response, "Invoice")
         data = {"location": self.location.pk, "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0",
                 "files-TOTAL_FORMS": "1", "files-INITIAL_FORMS": "0",
-                "files-0-description": "Receipt", "files-0-internal": "on", "files-0-level": "unique",
+                "files-0-description": "Receipt", "files-0-internal": "on", "files-0-level": "asset",
                 "files-0-file": SimpleUploadedFile("receipt.pdf", b"%PDF-1.4", content_type="application/pdf")}
         self.assertEqual(self.client.post(url, data).status_code, 302)
         receipt = ItemFile.objects.get(description="Receipt")
@@ -118,7 +119,7 @@ class PhotoTests(MediaMixin, AssetFixture, TestCase):
         data = {"location": self.location.pk, "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0",
                 "images-TOTAL_FORMS": str(len(photos)), "images-INITIAL_FORMS": str(sum(1 for p in photos if p.get("id")))}
         for index, photo in enumerate(photos):
-            data.update({f"images-{index}-{key}": value for key, value in {"level": "unique", **photo}.items()})
+            data.update({f"images-{index}-{key}": value for key, value in {"level": "asset", **photo}.items()})
         return {**data, **extra}
 
     def test_one_primary_per_owner(self):
@@ -162,10 +163,12 @@ class PhotoTests(MediaMixin, AssetFixture, TestCase):
 class DocumentMigrationTests(TransactionTestCase):
     def test_existing_files_move_to_document_folders(self):
         before = [("inventory", "0022_zamid_triggers_and_claim")]
-        after = [("inventory", "0023_assets_squashed_0031")]
+        after = [("inventory", "0023_unique_items_squashed_0031")]
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media)
         with override_settings(MEDIA_ROOT=media):
+            executor = MigrationExecutor(connection)
+            unapply_maps()
             executor = MigrationExecutor(connection)
             executor.migrate(before)
             try:
@@ -259,13 +262,13 @@ class LevelTests(MediaMixin, AssetFixture, TestCase):
     def test_level_can_change_on_the_asset_form(self):
         url = reverse("update_asset", args=[self.asset.pk])
         forms = self.client.get(url).context["inlines"]
-        self.assertEqual([form["level"].value() for form in forms[0].forms], ["unique", "unique"])  # Dent, new row
-        self.assertEqual([form["level"].value() for form in forms[1].forms], ["item", "unique"])  # Manual, new row
+        self.assertEqual([form["level"].value() for form in forms[0].forms], ["asset", "asset"])  # Dent, new row
+        self.assertEqual([form["level"].value() for form in forms[1].forms], ["item", "asset"])  # Manual, new row
         data = self.unique_data(**{
             "images-TOTAL_FORMS": "1", "images-INITIAL_FORMS": "1",
             "images-0-id": self.dent.pk, "images-0-description": "Dent", "images-0-level": "item",
             "files-TOTAL_FORMS": "1", "files-INITIAL_FORMS": "1",
-            "files-0-id": self.manual.pk, "files-0-description": "Manual", "files-0-level": "unique",
+            "files-0-id": self.manual.pk, "files-0-description": "Manual", "files-0-level": "asset",
         })
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.dent.refresh_from_db()
@@ -276,9 +279,9 @@ class LevelTests(MediaMixin, AssetFixture, TestCase):
         url = reverse("update_asset", args=[self.asset.pk])
         data = self.unique_data(**{
             "images-TOTAL_FORMS": "3", "images-INITIAL_FORMS": "1",
-            "images-0-id": self.dent.pk, "images-0-description": "Dent", "images-0-level": "unique",
+            "images-0-id": self.dent.pk, "images-0-description": "Dent", "images-0-level": "asset",
             "images-1-image": png("green"), "images-1-description": "Label", "images-1-level": "item", "images-1-is_primary": "on",
-            "images-2-image": png("yellow"), "images-2-description": "Serial plate", "images-2-level": "unique", "images-2-is_primary": "on",
+            "images-2-image": png("yellow"), "images-2-description": "Serial plate", "images-2-level": "asset", "images-2-is_primary": "on",
         })
         self.assertEqual(self.client.post(url, data).status_code, 302)
         label, plate = ItemImage.objects.get(description="Label"), ItemImage.objects.get(description="Serial plate")

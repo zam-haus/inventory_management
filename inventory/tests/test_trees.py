@@ -47,10 +47,10 @@ class TreeTests(TestCase):
         office, workshop = roots
         self.assertEqual(office.children, [])  # the deleted shelf is gone; the reserved box is no root
         rack = workshop.children[0]
-        self.assertEqual((rack.obj, rack.bulk, rack.unique, dict(rack.descendants)),
+        self.assertEqual((rack.obj, rack.bulk, rack.assets, dict(rack.descendants)),
                          (self.rack, 1, 0, {"eurobox-open": 1}))  # one active item
         crate = rack.children[0]
-        self.assertEqual((crate.obj, crate.bulk, crate.unique), (self.crate, 0, 1))  # one asset still in use
+        self.assertEqual((crate.obj, crate.bulk, crate.assets), (self.crate, 0, 1))  # one asset still in use
         self.assertEqual(dict(workshop.descendants), {"bookshelf": 1, "eurobox-open": 1})  # by kind
 
     def test_location_page(self):
@@ -107,7 +107,7 @@ class TreeTests(TestCase):
         names = [node.obj.name for node in roots]  # with those the migrations create
         self.assertLess(names.index("Empty"), names.index("Tools"))
         tools = roots[names.index("Tools")]
-        self.assertEqual((tools.bulk, tools.unique, [node.obj.name for node in tools.children], tools.own),
+        self.assertEqual((tools.bulk, tools.assets, [node.obj.name for node in tools.children], tools.own),
                          (1, 1, ["Hand tools"], 1))
         self.assertEqual(tools.children[0].own, 1)  # the deleted item is gone
         self.assertEqual(none.own, 1)
@@ -153,7 +153,7 @@ class TreeTests(TestCase):
         red = Asset.objects.create(item=self.drill, name="red", location=self.crate)
         roots, _none = trees.item_nodes()
         tools = next(node for node in roots if node.obj.name == "Tools")
-        self.assertEqual((tools.bulk, tools.unique), (1, 2))  # assets, not the items tracked as them
+        self.assertEqual((tools.bulk, tools.assets), (1, 2))  # assets, not the items tracked as them
         # Its row names its assets still in the inventory, as everywhere.
         rows = self.client.get(reverse("item_tree_rows"), {"category": tools.obj.pk}).content.decode()
         self.assertIn(f'href="{first.get_absolute_url()}"', rows)

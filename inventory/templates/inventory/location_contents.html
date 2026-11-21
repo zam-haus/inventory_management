@@ -5,7 +5,7 @@ buttons come with them (templates, location_detail.js), and the quick-items, whi
 go into their slot.
 {% endcomment %}{% with children=object.children.all %}
 <div class="location-layout{% if object.type.no_sublocations and not children and not words %} location-layout-single{% endif %}" data-detailed-count="{{ detailed_count }}"
-     data-status="{% if words %}{% blocktrans count counter=items_count %}{{ counter }} bulk item found{% plural %}{{ counter }} bulk items found{% endblocktrans %}, {% blocktrans count counter=unique_count %}{{ counter }} asset{% plural %}{{ counter }} assets{% endblocktrans %}, {% blocktrans count counter=child_count|default:0 %}{{ counter }} sub-location{% plural %}{{ counter }} sub-locations{% endblocktrans %}{% endif %}">
+     data-status="{% if words %}{% blocktrans count counter=items_count %}{{ counter }} bulk item found{% plural %}{{ counter }} bulk items found{% endblocktrans %}, {% blocktrans count counter=asset_count %}{{ counter }} asset{% plural %}{{ counter }} assets{% endblocktrans %}, {% blocktrans count counter=child_count|default:0 %}{{ counter }} sub-location{% plural %}{{ counter }} sub-locations{% endblocktrans %}{% endif %}">
     <div class="location-main">
         <section class="location-panel location-stored-items" id="location-items" aria-labelledby="location-items-heading">
             <div class="location-panel-heading">
@@ -35,7 +35,7 @@ go into their slot.
         <section class="location-panel location-stored-items" id="location-assets" aria-labelledby="location-assets-heading">
             <div class="location-panel-heading">
                 <div class="location-panel-title-row">
-                    <h2 id="location-assets-heading" class="fs-4">{% icon "box-star" %} {% trans "Assets" %} <span class="location-count">{{ unique_count }}{% if unique_more %}+{% endif %}</span></h2>
+                    <h2 id="location-assets-heading" class="fs-4">{% icon "box-star" %} {% trans "Assets" %} <span class="location-count">{{ asset_count }}{% if asset_more %}+{% endif %}</span></h2>
                     {% if perms.inventory.add_asset and perms.inventory.claim_labelid %}
                     <a class="btn btn-success location-add-item" href="{% url 'create_asset' %}?location={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add an asset at this location' %}" aria-label="{% trans 'Add an asset at this location' %}">{% add_icon "box-star" %}</a>
                     {% else %}
@@ -44,8 +44,8 @@ go into their slot.
                 </div>
             </div>
             <p class="location-muted location-panel-note">{% blocktrans with name=label_id_name %}Single objects with their own {{ name }}, such as machines or fire extinguishers.{% endblocktrans %}</p>
-            {% if unique_entries %}
-                {% include 'inventory/results/list.html' with entries=unique_entries here=object next_url=unique_next_url row_aside="inventory/results/rows/usage_level.html" row_details="inventory/results/rows/notes.html" %}
+            {% if asset_entries %}
+                {% include 'inventory/results/list.html' with entries=asset_entries here=object next_url=asset_next_url row_aside="inventory/results/rows/usage_level.html" row_details="inventory/results/rows/notes.html" %}
             {% else %}
                 <div class="location-empty">
                     <p>{% if words %}{% trans "Nothing found." %}{% else %}{% trans "No assets located here." %}{% endif %}</p>

@@ -28,13 +28,13 @@ def grant_logbook(apps, schema_editor):
                           permission("markdownimage", "add_markdownimage", "Can add embedded image"))
     active, _ = Group.objects.using(alias).get_or_create(name=settings.CHANGE_LOG_ACTOR_GROUP)
     active.permissions.add(permission("logbookentry", "view_logbooks",
-                                      "Can see the logbooks of all unique items: what is to be done and what happened"))
+                                      "Can see the logbooks of all assets: what is to be done and what happened"))
 
 
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("inventory", "0057_split_compartments_and_drawers"),
+        ("inventory", "0059_asset_names_constraints_and_texts"),
         ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
@@ -171,12 +171,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "unique_item",
+                    "asset",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="logbook",
-                        to="inventory.uniqueitem",
-                        verbose_name="unique item",
+                        to="inventory.asset",
+                        verbose_name="asset",
                     ),
                 ),
             ],
@@ -191,7 +191,7 @@ class Migration(migrations.Migration):
                     ),
                     (
                         "view_logbooks",
-                        "Can see the logbooks of all unique items: what is to be done and what happened",
+                        "Can see the logbooks of all assets: what is to be done and what happened",
                     ),
                 ],
                 "default_permissions": ("add", "view", "delete"),
@@ -297,7 +297,7 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name="logbookentry",
             index=models.Index(
-                fields=["unique_item", "-occurred_on"], name="logbook_unique_item_idx"
+                fields=["asset", "-occurred_on"], name="logbook_asset_idx"
             ),
         ),
         migrations.RunPython(grant_logbook, migrations.RunPython.noop),

@@ -26,7 +26,7 @@ change it applies.
 In the [logbook](logbook.md#permissions-and-personal-data) of an asset, the local group enters failures,
 repairs, incidents and notes (`add_logbookentry`); inspections, maintenance and inspection duties need
 `inventory.record_inspection`, deleting entries (admin only) `inventory.delete_logbookentry`, both granted one
-by one. The logbooks of all assets (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0058` grants to
+by one. The logbooks of all assets (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0060` grants to
 `CHANGE_LOG_ACTOR_GROUP`. Embedding images in Markdown texts needs `inventory.add_markdownimage` (local group,
 see [Markdown texts](markdown.md)).
 
