@@ -1,6 +1,6 @@
-"""The print dialog on location, item, unique item and label ID pages: its subjects, options and form.
+"""The print dialog on location, item, asset and label ID pages: its subjects, options and form.
 
-Kinds of dialog (subject_type): "location", "item", "uniqueitem", "labelid", and "items": price tags for the bulk
+Kinds of dialog (subject_type): "location", "item", "asset", "labelid", and "items": price tags for the bulk
 items stored at a location. The dialog has a row per label: one for a single subject, else an overview (a location
 and its sub-locations, the items at a location), each row with the templates meant for its subject
 (selection.py), the best preselected. Each label is printed as a job of its own, those of an overview as a batch.
@@ -20,12 +20,12 @@ from django.utils.safestring import mark_safe
 
 from inventory import location_display
 from inventory.label_ids import naming as label_id_naming
-from inventory.models import Item, LabelId, Location, UniqueItem
+from inventory.models import Item, LabelId, Location, Asset
 from . import editor, label_urls, outcomes, selection
 from .label_urls import ItemAt
 from .models import Printer
 
-SUBJECT_TYPES = ("location", "item", "uniqueitem", "labelid", "items")
+SUBJECT_TYPES = ("location", "item", "asset", "labelid", "items")
 
 
 def label_kind(subject_type):
@@ -34,19 +34,19 @@ def label_kind(subject_type):
 
 
 def subject_object(subject_type, pk):
-    """The location, item, unique item or label ID a dialog prints for (for "items": the location); 404 for
+    """The location, item, asset or label ID a dialog prints for (for "items": the location); 404 for
     anything else."""
     if subject_type == "labelid":
         lid = LabelId.objects.filter(pk=str(pk)).first()
         if lid is None:
             raise Http404
         return lid
-    if subject_type == "uniqueitem":
-        unique_item = (UniqueItem.objects.select_related("item", "location").filter(pk=pk).first()
+    if subject_type == "asset":
+        asset = (Asset.objects.select_related("item", "location").filter(pk=pk).first()
                        if str(pk).isdigit() else None)
-        if unique_item is None or unique_item.is_disposed:
+        if asset is None or asset.is_disposed:
             raise Http404
-        return unique_item
+        return asset
     model = {"location": Location, "item": Item, "items": Location}.get(subject_type)
     if model is None:
         raise Http404
@@ -59,13 +59,13 @@ def subject_object(subject_type, pk):
 def title(subject_type, obj):
     """How the dialog names what it prints, as text."""
     return {"location": lambda: obj.title_with_code, "labelid": lambda: obj.display,
-            "uniqueitem": lambda: str(obj),
+            "asset": lambda: str(obj),
             "items": lambda: gettext("Price tags at %(location)s") % {"location": obj.title_with_code}}.get(
         subject_type, lambda: obj.name)()
 
 
 def title_html(subject_type, obj):
-    """The same for the dialog's heading: locations, items and unique items as everywhere, with their icons
+    """The same for the dialog's heading: locations, items and assets as everywhere, with their icons
     (location_display)."""
     if subject_type == "location":
         return location_display.label_html(obj)
@@ -73,8 +73,8 @@ def title_html(subject_type, obj):
         return mark_safe(escape(gettext("Price tags at %(location)s")) % {"location": location_display.label_html(obj)})
     if subject_type == "item":
         return location_display.item_html(obj)
-    if subject_type == "uniqueitem":
-        return location_display.unique_item_html(obj)
+    if subject_type == "asset":
+        return location_display.asset_html(obj)
     if subject_type == "labelid":
         return label_id_naming.html(obj.display)
     return escape(title(subject_type, obj))
@@ -114,7 +114,7 @@ def subjects(subject_type, obj, children=False):
 
 
 def dialog_outcomes(subject_type):
-    """The outcomes of every kind of template the dialog's subjects may have (unique items: also label IDs)."""
+    """The outcomes of every kind of template the dialog's subjects may have (assets: also label IDs)."""
     return [outcome for kind in selection.KINDS[label_kind(subject_type)] for outcome in outcomes.outcomes(kind)]
 
 
@@ -135,8 +135,8 @@ def subject_html(subject):
         price = label_urls.price_text(subject.item)
         item = location_display.item_html(subject.item)
         return format_html("{} ({})", item, price) if price else item
-    if isinstance(subject, UniqueItem):
-        return location_display.unique_item_html(subject)
+    if isinstance(subject, Asset):
+        return location_display.asset_html(subject)
     return ""
 
 
@@ -341,13 +341,12 @@ class PrintForm(forms.Form):
                 selection.remember_label(subject, outcome.layout.template, label_kind(self.subject_type))
 
     def jobs(self, user):
-        """[(outcome, the subject its template draws, request ID)]: a job per label, in the rows' order. A unique
-        item printed with a label ID template gets its label ID now if it has none yet."""
+        """[(outcome, the subject its template draws, request ID)]: a job per label, in the rows' order. An asset printed with a label ID template gets its label ID now if it has none yet."""
         request_id = self.cleaned_data.get("request_id")
         found = []
         for index, (outcome, subject) in enumerate(self.chosen):
-            if outcome.layout.subject_type == "labelid" and isinstance(subject, UniqueItem):
-                subject = LabelId.objects.get(code=label_urls.unique_item_label_code(subject, user))
+            if outcome.layout.subject_type == "labelid" and isinstance(subject, Asset):
+                subject = LabelId.objects.get(code=label_urls.asset_label_code(subject, user))
             found.append((outcome, subject,
                           uuid.uuid5(request_id, str(index)) if request_id and self.overview else request_id))
         return found

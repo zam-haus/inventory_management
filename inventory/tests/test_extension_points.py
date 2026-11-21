@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .. import slots
-from ..models import Item, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Item, Location, LocationType, MeasurementUnit, Asset
 from ..signals import moved
 
 
@@ -43,10 +43,10 @@ class MovedSignalTests(TestCase):
         cls.pallet = Location.objects.create(type=pallet, name="Palette 1", short_name="P1", parent_location=cls.hall)
         unit = MeasurementUnit.objects.create(name="Piece", short="pc")
         cls.item = Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=unit)
-        cls.saw = UniqueItem.objects.create(item=cls.item, location=cls.hall)
+        cls.saw = Asset.objects.create(item=cls.item, location=cls.hall)
         cls.member = get_user_model().objects.create_user(username="member")
         cls.member.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label="inventory", codename__in=["change_location", "change_uniqueitem"]))
+            content_type__app_label="inventory", codename__in=["change_location", "change_asset"]))
 
     def setUp(self):
         self.calls = []
@@ -68,20 +68,20 @@ class MovedSignalTests(TestCase):
         self.pallet.save()  # the context is used up
         self.assertEqual(len(self.calls), 1)
 
-    def test_a_unique_item_moved_and_disposed(self):
+    def test_a_asset_moved_and_disposed(self):
         self.saw.location = self.store
         self.saw.save()
-        self.saw.dispose(UniqueItem.DisposalReason.SOLD)
-        self.assertEqual(self.calls, [(UniqueItem, self.saw.pk, self.hall.pk, {}),
-                                      (UniqueItem, self.saw.pk, self.store.pk, {})])
+        self.saw.dispose(Asset.DisposalReason.SOLD)
+        self.assertEqual(self.calls, [(Asset, self.saw.pk, self.hall.pk, {}),
+                                      (Asset, self.saw.pk, self.store.pk, {})])
 
     def test_the_move_dialogs_pass_what_they_got(self):
         self.client.force_login(self.member)
         self.client.post(reverse("location_move", args=[self.pallet.pk]),
                          {"parent_location": self.store.pk, "extra": "a"})
-        self.client.post(reverse("move_unique_item", args=[self.saw.pk]), {"location": self.store.pk, "extra": "b"})
+        self.client.post(reverse("move_asset", args=[self.saw.pk]), {"location": self.store.pk, "extra": "b"})
         self.assertEqual([(sender, pk, old, context.get("extra")) for sender, pk, old, context in self.calls],
-                         [(Location, self.pallet.pk, self.hall.pk, "a"), (UniqueItem, self.saw.pk, self.hall.pk, "b")])
+                         [(Location, self.pallet.pk, self.hall.pk, "a"), (Asset, self.saw.pk, self.hall.pk, "b")])
 
 
 class IndependenceTests(TestCase):

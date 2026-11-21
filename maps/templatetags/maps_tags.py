@@ -5,11 +5,11 @@ from django.utils.html import json_script
 from django.utils.translation import gettext as _
 
 from inventory.change_log import stamp
-from inventory.models import Location, UniqueItem
+from inventory.models import Location, Asset
 
 from .. import permissions
 from ..levels import Tree
-from ..models import BackgroundLayer, FloorPlan, LocationShape, UniqueItemPosition
+from ..models import BackgroundLayer, FloorPlan, LocationShape, AssetPosition
 from ..positions import last_set
 
 register = template.Library()
@@ -22,14 +22,14 @@ def map_shape_denied(context, location):
 
 
 @register.simple_tag(takes_context=True)
-def map_item_denied(context, unique_item):
-    return permissions.item_position_denied(context["request"].user, unique_item) or ""
+def map_item_denied(context, asset):
+    return permissions.item_position_denied(context["request"].user, asset) or ""
 
 
 @register.filter
 def map_placeable(obj):
-    """Whether this location (by its type's map settings) or unique item (always) is placed on the map at all."""
-    if isinstance(obj, UniqueItem):
+    """Whether this location (by its type's map settings) or asset (always) is placed on the map at all."""
+    if isinstance(obj, Asset):
         return True
     return permissions.placeable(obj)
 
@@ -49,8 +49,8 @@ class _Index:
     def __init__(self):
         self.tree = Tree()
         self.shaped = set(LocationShape.objects.filter(geometry__isnull=False).values_list("location_id", flat=True))
-        self.items = set(UniqueItemPosition.objects.filter(geometry__isnull=False)
-                         .values_list("unique_item_id", flat=True))
+        self.items = set(AssetPosition.objects.filter(geometry__isnull=False)
+                         .values_list("asset_id", flat=True))
         self.plan_levels = set(FloorPlan.objects.filter(active=True, corners__isnull=False)
                                .values_list("level", flat=True))
 
@@ -86,19 +86,19 @@ def _index(context):
 
 
 def _focus(index, obj):
-    """What the map shows for a location, unique item or item (where it is first): (level number, feature id,
-    location shown for it, or None for a unique item's own position), or None if nothing of it is on the map."""
+    """What the map shows for a location, asset or item (where it is first): (level number, feature id,
+    location shown for it, or None for an asset's own position), or None if nothing of it is on the map."""
 
     def found(shown, feature, location):
         number = index.tree.level_number(shown)
         return (number, feature, location) if number is not None else None
 
     if hasattr(obj, "places") and hasattr(obj, "obj"):  # a result row (inventory/search/render.py Entry)
-        obj = obj.obj if isinstance(obj.obj, (Location, UniqueItem)) else [place.location.pk for place in obj.places]
+        obj = obj.obj if isinstance(obj.obj, (Location, Asset)) else [place.location.pk for place in obj.places]
     if isinstance(obj, Location):
         shown = index.shown_by(obj.pk)
         return found(shown, f"loc:{shown}", shown) if shown else None
-    if isinstance(obj, UniqueItem):
+    if isinstance(obj, Asset):
         if obj.pk in index.items:
             return found(obj.location_id, f"item:{obj.pk}", None)
         shown = index.shown_by(obj.location_id) if obj.location_id else None
@@ -112,7 +112,7 @@ def _focus(index, obj):
 
 @register.simple_tag(takes_context=True)
 def map_focus_url(context, obj):
-    """The map of the level, showing (highlighted, its popup open: ?p=…, map.js) a location, unique item or item
+    """The map of the level, showing (highlighted, its popup open: ?p=…, map.js) a location, asset or item
     (where it is first) or the place it is in, or "" if nothing of it is on the map: links to the map only where there
     is something to show."""
     focus = _focus(_index(context), obj)
@@ -127,7 +127,7 @@ def map_preload(context, entries):
     for entry in entries:
         if isinstance(entry.obj, Location):
             pks.append(entry.obj.pk)
-        elif isinstance(entry.obj, UniqueItem):
+        elif isinstance(entry.obj, Asset):
             pks.append(entry.obj.location_id)
         pks += [place.location.pk for place in entry.places]
     if not pks:
@@ -146,12 +146,12 @@ def map_preload(context, entries):
 
 def _slides(index, entries, user):
     """The maps of result rows after their photos (slots/result_slides.html), as entry.map_slides: one per level, with
-    all of the row there highlighted (a unique item or location, else the places of an item). Each slide: data_url
+    all of the row there highlighted (an asset or location, else the places of an item). Each slide: data_url
     and focus (feature ids, comma separated) for map_mini.js, url (the large map showing the same) and marks, one per
     thing shown: {target, around (the location highlighted instead, without a position of its own), stamp (when the
     position highlighted was set, inventory.change_log.stamp)}. A few queries for all rows."""
     for entry in entries:
-        targets = [entry.obj] if isinstance(entry.obj, (Location, UniqueItem)) else \
+        targets = [entry.obj] if isinstance(entry.obj, (Location, Asset)) else \
             [place.location for place in entry.places]
         slides = {}
         for target in targets:
@@ -185,7 +185,7 @@ def map_slides(context, entry):
     """The maps a result row shows after its photos (see _slides; loaded for the list by map_preload)."""
     if not hasattr(entry, "map_slides"):
         _index(context).tree.load([entry.obj.pk] if isinstance(entry.obj, Location) else
-                                  [entry.obj.location_id] if isinstance(entry.obj, UniqueItem) else
+                                  [entry.obj.location_id] if isinstance(entry.obj, Asset) else
                                   [place.location.pk for place in entry.places])
         _slides(_index(context), [entry], context["request"].user)
     return entry.map_slides
@@ -199,17 +199,17 @@ def map_level_shown(context, number):
 
 @register.simple_tag(takes_context=True)
 def map_place(context, obj):
-    """What the position in the grey box of a location or unique item offers (place_inline.html): shown when there
+    """What the position in the grey box of a location or asset offers (place_inline.html): shown when there
     is something to show or the user may place it; the map when it or the place it is in has a position (has_own: its
     own); editing for whoever may place it, else disabled with the reason (not for guests); another level for whoever
     may also move it (move_url)."""
     user = context["request"].user
     index = _index(context)
-    if isinstance(obj, UniqueItem):
+    if isinstance(obj, Asset):
         denied = permissions.item_position_denied(user, obj)
         placeable = True
         has_own = obj.pk in index.items
-        move_url = reverse("move_unique_item", args=[obj.pk]) if user.has_perm("inventory.change_uniqueitem") else ""
+        move_url = reverse("move_asset", args=[obj.pk]) if user.has_perm("inventory.change_asset") else ""
     else:
         denied = permissions.shape_denied(user, obj)
         placeable = permissions.placeable(obj)
@@ -223,8 +223,8 @@ def map_place(context, obj):
     # When the position highlighted was set, and by whom as in the change log.
     set_at = last_set([focus[1]]).get(focus[1]) if focus else None
     editable = placeable and not denied
-    # Unique items: every shape (their item only gives the usual one).
-    kinds = list(UniqueItemPosition.Kind.values) if isinstance(obj, UniqueItem) else \
+    # Assets: every shape (their item only gives the usual one).
+    kinds = list(AssetPosition.Kind.values) if isinstance(obj, Asset) else \
         permissions.allowed_kinds(obj.type)
     return {"show": bool(focus_url or editable), "focus_url": focus_url, "has_map": bool(focus_url),
             # The map as on the large one with ?p= (map.js focus): the level and what it shows.

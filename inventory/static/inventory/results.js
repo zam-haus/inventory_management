@@ -248,7 +248,7 @@
     }
 
     // Off the first or the last row: whoever holds the list may go on (the item tree, tree.js); else on to the last
-    // or first row of the list before or after it on the page (a location's items, unique items, sub-locations).
+    // or first row of the list before or after it on the page (a location's items, assets, sub-locations).
     function leave(entry, direction) {
         if (!entry.dispatchEvent(new CustomEvent('results:leave', {bubbles: true, cancelable: true, detail: {direction}}))) {
             viewer.close();

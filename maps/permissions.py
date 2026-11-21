@@ -57,12 +57,12 @@ def shape_denied(user, location):
     return None
 
 
-def item_position_denied(user, unique_item):
-    if unique_item.location_id is not None and map_editor(user):
+def item_position_denied(user, asset):
+    if asset.location_id is not None and map_editor(user):
         return None
-    if not user.has_perm("inventory.change_uniqueitem"):
-        return _("You do not have permission to change this unique item.")
-    if unique_item.location_id is None:
+    if not user.has_perm("inventory.change_asset"):
+        return _("You do not have permission to change this asset.")
+    if asset.location_id is None:
         return _("Removed from the inventory.")
     return None
 

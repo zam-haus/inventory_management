@@ -11,10 +11,10 @@ from .models import ChangeLog, LocationType
 
 # Anyone who may create items may manage quick-items while they stay quick-items.
 QUICK_ITEM_PERMISSIONS = ("inventory.add_item", "inventory.add_itemlocation")
-# Every new unique item gets a label ID right away.
-UNIQUE_ITEM_CREATE_PERMISSIONS = ("inventory.add_uniqueitem", "inventory.claim_labelid")
-# A bulk item becomes a serialized item: its stock goes, a unique item comes (unique_item_views.serialize).
-ITEM_CONVERSION_PERMISSIONS = ("inventory.change_item", "inventory.change_stock", *UNIQUE_ITEM_CREATE_PERMISSIONS)
+# Every new asset gets a label ID right away.
+ASSET_CREATE_PERMISSIONS = ("inventory.add_asset", "inventory.claim_labelid")
+# A bulk item becomes a serialized item: its stock goes, an asset comes (asset_views.serialize).
+ITEM_CONVERSION_PERMISSIONS = ("inventory.change_item", "inventory.change_stock", *ASSET_CREATE_PERMISSIONS)
 
 
 def model_permission(model, action):
@@ -41,7 +41,7 @@ def location_edit_denied(user, location):
 
 
 def item_conversion_unavailable(item):
-    """Why the item cannot become a serialized item with one unique item, or None: only one piece at one location
+    """Why the item cannot become a serialized item with one asset, or None: only one piece at one location
     can, or a quick-item (unknown amount, at its one location), not an estimate."""
     if item.is_serialized:
         return _("It is a serialized item already.")
@@ -68,9 +68,9 @@ def location_purpose_denied(user, location):
     return location_edit_denied(user, location)
 
 
-# Who may see contact details (the "active" members) may also say who is responsible for containers and unique items.
+# Who may see contact details (the "active" members) may also say who is responsible for containers and assets.
 INTERNAL_DETAILS_PERMISSION = "inventory.view_internal_details"
-UNIQUE_ITEM_RESPONSIBILITY_PERMISSIONS = ("inventory.change_uniqueitem", INTERNAL_DETAILS_PERMISSION)
+ASSET_RESPONSIBILITY_PERMISSIONS = ("inventory.change_asset", INTERNAL_DETAILS_PERMISSION)
 
 
 def location_responsibility_denied(user, location):
@@ -86,12 +86,12 @@ def location_responsibility_denied(user, location):
     return None
 
 
-def unique_item_responsibility_denied(user, unique_item):
-    """Why `user` may not change the responsible team and person of `unique_item` on its page, or None."""
-    if unique_item.is_disposed:
+def asset_responsibility_denied(user, asset):
+    """Why `user` may not change the responsible team and person of `asset` on its page, or None."""
+    if asset.is_disposed:
         return _("It is no longer in the inventory.")
-    if not user.has_perms(UNIQUE_ITEM_RESPONSIBILITY_PERMISSIONS):
-        return _("Only who may change unique items and see contact details says who is responsible for them.")
+    if not user.has_perms(ASSET_RESPONSIBILITY_PERMISSIONS):
+        return _("Only who may change assets and see contact details says who is responsible for them.")
     return None
 
 

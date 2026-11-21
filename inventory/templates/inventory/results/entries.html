@@ -1,5 +1,5 @@
 {% load i18n locations search_tags slots thumbnail %}{% comment %}
-One row per entry (search/render.py Entry), in every list of locations, categories, items and unique items: the
+One row per entry (search/render.py Entry), in every list of locations, categories, items and assets: the
 search results, a category's items, a location's items and sub-locations, an item's places (docs/search.md).
 results.js opens a row on a click outside its links, moves between rows with the arrow keys and shows the photos
 below a row. Per list: `here` (the location whose lists these are), `row_aside` and `row_details` (templates for each
@@ -26,9 +26,9 @@ and <template data-result-slides> with a <figure> each; maps: the map), also to 
             <span class="result-thumb" aria-hidden="true">{% result_icon entry.icon %}</span>
         {% endif %}
         {# Only the title and the places are links, so that the text can be selected; the row opens the title (results.js). #}
-        {# Codes (a location's chip, a unique item's ZAMid) follow outside the link (docs/design-rules.md). #}
+        {# Codes (a location's chip, an asset's ZAMid) follow outside the link (docs/design-rules.md). #}
         <div class="result-text">
-            <span class="result-heading"><span class="result-kind" aria-hidden="true">{% result_icon entry.icon %}</span><a class="result-link" href="{{ entry.url }}"><span class="visually-hidden">{{ entry.kind_label }}: </span><span class="result-title">{{ entry.title|highlight:words }}</span>{% if entry.subtitle %} <span class="result-subtitle">{{ entry.subtitle|highlight:words }}</span>{% endif %}</a>{% if entry.label %} <span class="zamid">{{ entry.label|highlight:words }}</span>{% elif entry.number %} <span class="unique-item-number">#{{ entry.number }}</span>{% endif %}{% if entry.code %} {% location_code entry.code location=entry.obj %}{% endif %}</span>
+            <span class="result-heading"><span class="result-kind" aria-hidden="true">{% result_icon entry.icon %}</span><a class="result-link" href="{{ entry.url }}"><span class="visually-hidden">{{ entry.kind_label }}: </span><span class="result-title">{{ entry.title|highlight:words }}</span>{% if entry.subtitle %} <span class="result-subtitle">{{ entry.subtitle|highlight:words }}</span>{% endif %}</a>{% if entry.label %} <span class="zamid">{{ entry.label|highlight:words }}</span>{% elif entry.number %} <span class="asset-number">#{{ entry.number }}</span>{% endif %}{% if entry.code %} {% location_code entry.code location=entry.obj %}{% endif %}</span>
             {# Where the row is, in a list that includes the locations below the page's (its items there). #}
             {% if entry.at %}<span class="result-meta result-at">{% result_icon entry.at_icon %} <a class="result-place" href="{{ entry.at.get_absolute_url }}">{{ entry.at.title|highlight:words }}</a> {% location_code entry.at.unique_identifier location=entry.at %}</span>{% endif %}
             {% if entry.above %}<span class="result-meta result-path">{% result_path entry.above words %}</span>{% endif %}

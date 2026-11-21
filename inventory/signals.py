@@ -1,9 +1,9 @@
 """Signals for optional apps (e.g. maps) that follow what happens in the inventory without it knowing them."""
 from django.dispatch import Signal
 
-# A location got another parent, or a unique item another location (also when disposed: then the new one is
+# A location got another parent, or an asset another location (also when disposed: then the new one is
 # None). Sent with sender=the model class, inside the saving transaction, with:
-#   instance:    the saved location or unique item
+#   instance:    the saved location or asset
 #   old_parent:  pk of the location it was in before (None if it was nowhere)
 #   context:     what the view attached as instance.move_context before saving (e.g. request.POST), else {}
 moved = Signal()

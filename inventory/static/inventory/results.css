@@ -1,5 +1,5 @@
 /* Result rows (results/entries.html, results.js): the search results and every other list of locations, categories,
-   items and unique items. A row: the photo (or the icon of its kind), the text, then what the list shows beside it. */
+   items and assets. A row: the photo (or the icon of its kind), the text, then what the list shows beside it. */
 /* The icons of the rows, drawn once per page (results/viewer.html); each row refers to them. */
 .result-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .result-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid #dee2e6; }

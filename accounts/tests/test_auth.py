@@ -31,8 +31,8 @@ class LocalMembershipTests(TestCase):
             content_type__app_label="inventory",
             codename__regex=r"^(add|change)_",
         ).exclude(content_type__model="labelid").values_list("content_type__app_label", "codename"))
-        # Changing a unique item's owner after creation is for admins (inventory/models/unique_item.py).
-        expected.discard(("inventory", "change_uniqueitem_owner"))
+        # Changing an asset's owner after creation is for admins (inventory/models/asset.py).
+        expected.discard(("inventory", "change_asset_owner"))
         # Axes and number ranges belong to the building structure, which admins maintain (docs/location-structure.md).
         expected -= {("inventory", "add_locationaxis"), ("inventory", "change_locationaxis"),
                      ("inventory", "add_locationnumberrange"), ("inventory", "change_locationnumberrange")}

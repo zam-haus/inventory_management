@@ -25,7 +25,7 @@ a .loc-code, a.loc-code, .loc-code a { color: #fff; }
 .loc-code[data-location-info] { cursor: pointer; }
 .loc-code[data-location-info]:hover { background: #46515c; }
 .loc-code[data-location-info]:focus-visible { outline: 2px solid var(--bs-link-color); outline-offset: 1px; }
-/* A link around a label (of a location, or of a unique item: location_display.unique_item_html) underlines the title
+/* A link around a label (of a location, or of an asset: location_display.asset_html) underlines the title
    only, not the space and the code chip or ZAMid after it. */
 a:has(> .loc-label), a:has(> .item-label) { text-decoration: none; }
 a > .loc-label > .loc-title, a > .item-label > .item-title { text-decoration: underline; }

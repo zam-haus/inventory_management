@@ -4,7 +4,7 @@
     <div class="item-panel-heading">
         <h2 id="procurement-heading">{% trans "Procurement" %}</h2>
     </div>
-    <dl class="item-panel-body unique-item-facts">
+    <dl class="item-panel-body asset-facts">
         {% if purchase_date %}<dt>{{ date_label }}</dt><dd>{{ purchase_date|date:"SHORT_DATE_FORMAT" }}</dd>{% endif %}
         {% if purchase_price != None %}
             {# Internal: others see that a price is recorded, not the price. #}

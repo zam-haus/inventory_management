@@ -17,16 +17,16 @@
             </form>
         </div>
     </section>
-    {% if blocking_unique_items %}
-        <section class="alert alert-warning" role="alert" aria-labelledby="blocking-unique-items-heading">
-            <h2 id="blocking-unique-items-heading" class="h5">{% trans "Unique items must be handled one by one first" %}</h2>
-            <p>{% trans "Unique items are never dissolved together with their location. Move each one elsewhere or remove it from the inventory, then dissolve this location." %}</p>
+    {% if blocking_assets %}
+        <section class="alert alert-warning" role="alert" aria-labelledby="blocking-assets-heading">
+            <h2 id="blocking-assets-heading" class="h5">{% trans "Assets must be handled one by one first" %}</h2>
+            <p>{% trans "Assets are never dissolved together with their location. Move each one elsewhere or remove it from the inventory, then dissolve this location." %}</p>
             <ul class="mb-0">
-                {% for unique_item in blocking_unique_items %}
+                {% for asset in blocking_assets %}
                     <li>
-                        {% unique_item_label unique_item url=unique_item.get_absolute_url %}
-                        · {% if perms.inventory.change_uniqueitem %}<a href="{% url 'update_unique_item' unique_item.pk %}">{% trans "Move" %}</a>{% else %}{% disabled_action _("Move") classes="btn btn-link p-0 align-baseline" %}{% endif %}
-                        · {% if perms.inventory.dispose_uniqueitem %}<a href="{% url 'dispose_unique_item' unique_item.pk %}">{% trans "Remove from inventory" %}</a>{% else %}{% disabled_action _("Remove from inventory") classes="btn btn-link p-0 align-baseline" %}{% endif %}
+                        {% asset_label asset url=asset.get_absolute_url %}
+                        · {% if perms.inventory.change_asset %}<a href="{% url 'update_asset' asset.pk %}">{% trans "Move" %}</a>{% else %}{% disabled_action _("Move") classes="btn btn-link p-0 align-baseline" %}{% endif %}
+                        · {% if perms.inventory.dispose_asset %}<a href="{% url 'dispose_asset' asset.pk %}">{% trans "Remove from inventory" %}</a>{% else %}{% disabled_action _("Remove from inventory") classes="btn btn-link p-0 align-baseline" %}{% endif %}
                     </li>
                 {% endfor %}
             </ul>

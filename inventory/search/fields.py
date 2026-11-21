@@ -16,7 +16,7 @@ WANTED = {
     "inventory.itembarcode": ("data",),
     "inventory.itemimage": ("description", "ocr_text"),
     "inventory.itemfile": ("description",),
-    "inventory.uniqueitem": ("name", "notes"),
+    "inventory.asset": ("name", "notes"),
     "inventory.locationformercode": ("code",),
     "inventory.labelid": ("code",),
 }

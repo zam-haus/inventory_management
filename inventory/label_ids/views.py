@@ -14,10 +14,10 @@ from django.views import View
 from django.views.decorators.http import require_safe
 
 
-from ..models import Item, UniqueItem
+from ..models import Item, Asset
 from ..models import LabelId
 from . import access, core, naming, parsing, qr, services
-from .forms import ClaimItemForm, ClaimLocationForm, ClaimUniqueItemForm, NewItemForm, NewUniqueItemForm
+from .forms import ClaimItemForm, ClaimLocationForm, ClaimAssetForm, NewItemForm, NewAssetForm
 from .resolver_views import target_url
 from .targets import RELATED_TARGETS
 
@@ -57,15 +57,15 @@ class InfoView(PermissionRequiredMixin, View):
 class ClaimView(PermissionRequiredMixin, View):
     permission_required = "inventory.claim_labelid"
     forms = {"item": ClaimItemForm, "location": ClaimLocationForm, "new_item": NewItemForm,
-             "new_unique_item": NewUniqueItemForm, "unique_item": ClaimUniqueItemForm}
+             "new_asset": NewAssetForm, "asset": ClaimAssetForm}
     # Creating something new needs the permission to add it.
-    add_permissions = {"new_item": "inventory.add_item", "new_unique_item": "inventory.add_uniqueitem"}
+    add_permissions = {"new_item": "inventory.add_item", "new_asset": "inventory.add_asset"}
 
     def render_page(self, request, lid, bound=None):
         context = {"lid": lid, "can_add_item": request.user.has_perm("inventory.add_item"),
-                   "can_add_uniqueitem": request.user.has_perm("inventory.add_uniqueitem"),
+                   "can_add_asset": request.user.has_perm("inventory.add_asset"),
                    "can_add_location": request.user.is_staff and request.user.has_perm("inventory.add_location"),
-                   "unique_items_without_id": UniqueItem.active.exclude(label_ids__status=LabelId.Status.ASSIGNED).exists()}
+                   "assets_without_id": Asset.active.exclude(label_ids__status=LabelId.Status.ASSIGNED).exists()}
         for kind, form_class in self.forms.items():
             context[f"{kind}_form"] = (bound or {}).get(kind) or form_class(prefix=kind)
         # The scripts and styles of all forms on the page, each once.
@@ -102,8 +102,8 @@ class ClaimView(PermissionRequiredMixin, View):
             "name": naming.name(), "code": lid.display, "target": target})
         if kind == "new_item":
             return redirect("update_item", pk=target.pk)
-        if kind == "new_unique_item":
-            return redirect("update_unique_item", pk=target.pk)
+        if kind == "new_asset":
+            return redirect("update_asset", pk=target.pk)
         return redirect(target)
 
 

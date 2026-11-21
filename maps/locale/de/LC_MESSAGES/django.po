@@ -40,7 +40,7 @@ msgid "map"
 msgstr "Karte"
 
 #: admin.py:87
-msgid "map (unique items)"
+msgid "map (assets)"
 msgstr "Karte (Einzelobjekte)"
 
 #: apps.py:28
@@ -327,7 +327,7 @@ msgid "map settings of items"
 msgstr "Kartenangaben der Sachen"
 
 #: models.py:234
-msgid "unique item"
+msgid "asset"
 msgstr "Einzelobjekt"
 
 #: models.py:235
@@ -343,11 +343,11 @@ msgid "depth (cm)"
 msgstr "Tiefe (cm)"
 
 #: models.py:241
-msgid "unique item position"
+msgid "asset position"
 msgstr "Position eines Einzelobjekts"
 
 #: models.py:242
-msgid "unique item positions"
+msgid "asset positions"
 msgstr "Positionen der Einzelobjekte"
 
 #: models.py:269
@@ -668,7 +668,7 @@ msgid "You do not have permission to change this location."
 msgstr "Du darfst diesen Standort nicht ändern."
 
 #: permissions.py:64
-msgid "You do not have permission to change this unique item."
+msgid "You do not have permission to change this asset."
 msgstr "Du darfst dieses Einzelobjekt nicht ändern."
 
 #: permissions.py:66
@@ -1671,11 +1671,11 @@ msgid "Containers"
 msgstr "Behälter"
 
 #: views.py:193
-msgid "Unique items"
+msgid "Assets"
 msgstr "Einzelobjekte"
 
 #: views.py:193
-msgid "Unique items (points)"
+msgid "Assets (points)"
 msgstr "Einzelobjekte (Punkte)"
 
 #: views.py:194

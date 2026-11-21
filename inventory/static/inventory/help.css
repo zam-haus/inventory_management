@@ -1,5 +1,5 @@
 /* The help page (inventory/help/): one reading column; the category colours mark spaces, storage units,
-   containers and unique items alike in the diagrams, the type cards and the lists. */
+   containers and assets alike in the diagrams, the type cards and the lists. */
 .help-page {
     --help-surface: #f6f7f9;
     --help-muted: #59636e;
@@ -10,7 +10,7 @@
     --help-storage-soft: #e5f2ec;
     --help-container: #a1600a;
     --help-container-soft: #fbf0e0;
-    --help-unique: #6b4fbb;
+    --help-asset: #6b4fbb;
     --help-warn: #8a4b00;
     --help-warn-soft: #fff3db;
     --help-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -48,7 +48,7 @@
 .help-lane-lede { font-size: .93rem; }
 .help-node { display: flex; gap: .5rem; align-items: baseline; padding: .55rem .75rem; background: #fff; border: 1px solid var(--help-border); border-radius: .45rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .help-is-bulk .help-node > .bi { color: var(--bs-link-color); }
-.help-is-unique .help-node > .bi { color: var(--help-unique); }
+.help-is-asset .help-node > .bi { color: var(--help-asset); }
 .help-price { margin-left: auto; padding-left: .5rem; font-size: .85rem; font-weight: 500; color: var(--help-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .help-link-line { display: flex; align-items: center; gap: .4rem; padding-left: 1.05rem; color: var(--help-muted); font-size: .82rem; }
 .help-link-line::before { content: ""; height: 1.3rem; border-left: 2px solid var(--help-border); margin-right: .35rem; }
@@ -56,8 +56,8 @@
 .help-entry { display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; align-items: baseline; padding: .5rem .7rem; background: #fff; border: 1px solid var(--help-border); border-radius: .45rem; min-width: 0; }
 .help-qty { font-weight: 650; font-variant-numeric: tabular-nums; }
 .help-where { grid-column: 1 / -1; font-size: .9rem; color: var(--help-muted); display: flex; flex-wrap: wrap; gap: .3rem; align-items: baseline; }
-.help-entry-unique { border-color: color-mix(in srgb, var(--help-unique) 45%, var(--help-border)); }
-.help-entry-icon { color: var(--help-unique); }
+.help-entry-asset { border-color: color-mix(in srgb, var(--help-asset) 45%, var(--help-border)); }
+.help-entry-icon { color: var(--help-asset); }
 
 .help-term { display: grid; gap: .3rem; padding: .9rem 1rem; border: 1px solid var(--help-border); border-radius: .5rem; }
 .help-term h3 { display: flex; gap: .45rem; align-items: center; }
@@ -69,7 +69,7 @@
 .help-kinds li[data-cat="storage_unit"] :is(.bi, strong) { color: var(--help-storage); }
 .help-kinds li[data-cat="container"] :is(.bi, strong) { color: var(--help-container); }
 
-/* Bulk or unique: comparison table. */
+/* Bulk or assets: comparison table. */
 .help-table-wrap { border: 1px solid var(--help-border); border-radius: .5rem; }
 .help-compare { margin: 0; font-size: .93rem; }
 .help-compare thead th { font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--help-muted); background: var(--help-surface); }
@@ -86,7 +86,7 @@
 .help-zam-dash { width: .5em; height: .13em; background: #111; color: transparent; overflow: hidden; line-height: 0; }
 .help-zam-points { margin: 0; padding: 0; list-style: none; display: grid; gap: .55rem; }
 .help-zam-points li, .help-rules li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .5rem; align-items: start; }
-.help-zam-points li > .bi { margin-top: .25rem; color: var(--help-unique); width: 1.15em; height: 1.15em; }
+.help-zam-points li > .bi { margin-top: .25rem; color: var(--help-asset); width: 1.15em; height: 1.15em; }
 .help-callout { display: grid; grid-template-columns: 1.6rem 1fr; gap: .5rem; padding: .8rem 1rem; background: var(--help-warn-soft); border: 1px solid color-mix(in srgb, var(--help-warn) 40%, transparent); border-radius: .5rem; }
 .help-callout > .bi { margin-top: .2rem; color: var(--help-warn); width: 1.2em; height: 1.2em; }
 .help-callout strong { color: var(--help-warn); }
@@ -109,8 +109,8 @@
 .help-stock-row > span:first-child { display: flex; gap: .4rem; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .help-stock-row .bi { color: var(--bs-link-color); }
 .help-stock-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.help-unique-row .bi { color: var(--help-unique); }
-.help-unique-row b { font-weight: 500; color: var(--help-muted); font-size: .85em; }
+.help-asset-row .bi { color: var(--help-asset); }
+.help-asset-row b { font-weight: 500; color: var(--help-muted); font-size: .85em; }
 
 /* Location types: one group per category, a card per type. */
 .help-cats { display: grid; gap: 1.5rem; }

@@ -15,9 +15,9 @@ dt { color: #59636e; font-weight: 600; }
     font-style: normal;
     font-display: swap;
 }
-/* After a name it stands outside the name's link (UniqueItem.name_html); inline-block, so that a link around it (the
+/* After a name it stands outside the name's link (Asset.name_html); inline-block, so that a link around it (the
    page itself in the breadcrumbs) does not underline it either, as the location code chips. */
 .zamid { display: inline-block; font-family: "Label Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
     monospace; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
-/* A unique item without a ZAMid: its number instead, grey. */
-.unique-item-number { display: inline-block; color: #59636e; }
+/* An asset without a ZAMid: its number instead, grey. */
+.asset-number { display: inline-block; color: #59636e; }

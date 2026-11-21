@@ -1,5 +1,5 @@
 """What result lists show of each entry, loaded from the database in a fixed number of queries: the search results
-and every other list of locations, categories, items and unique items (results/entries.html)."""
+and every other list of locations, categories, items and assets (results/entries.html)."""
 import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -17,12 +17,12 @@ from django.utils.translation import pgettext_lazy
 from ..label_ids.lookup import annotate_label_code
 from .. import location_display
 from ..location_display import CATEGORY_ICONS, icon_name
-from ..models import Category, Item, ItemImage, ItemLocation, Location, UniqueItem
+from ..models import Category, Item, ItemImage, ItemLocation, Location, Asset
 
 SOURCE_LABELS = {
     "description": _("description"),
     "keywords": pgettext_lazy("found in", "keywords"),  # "Found in keywords: Spax"
-    "category_keywords": pgettext_lazy("found in", "keywords of its category"),  # of an item or unique item
+    "category_keywords": pgettext_lazy("found in", "keywords of its category"),  # of an item or asset
     "category": _("category"),
     "barcode": _("barcode"),
     "photo": _("photo description"),
@@ -34,9 +34,9 @@ KINDS = {
     "location": ("geo-alt", _("Location")),
     "category": ("folder", _("Category")),
     "item": ("boxes", _("Item")),
-    "unique": ("box-star", _("Unique item")),
+    "asset": ("box-star", _("Asset")),
 }
-SERIALIZED_ICON = "box-star-stack"  # a serialized item: several unique items (docs/icons.md)
+SERIALIZED_ICON = "box-star-stack"  # a serialized item: several assets (docs/icons.md)
 # What the rows show as icons, drawn once per page (templatetags/search_tags.py: result_icon_sprite).
 ICONS = {*(icon for icon, _label in KINDS.values()), SERIALIZED_ICON, *CATEGORY_ICONS.values()}
 # Sub-locations in the counts, by icon_name: building parts and others, storage units, containers.
@@ -53,7 +53,7 @@ ACTIVE_PLACE = {"location__is_deleted": False, "location__is_reserved": False}
 class Place:
     location: Location
     amount: str = ""  # stock of an item, e.g. "3 pc"
-    label: str = ""  # a unique item of an item, named as everywhere and linked to its page (unique_item_html)
+    label: str = ""  # an asset of an item, named as everywhere and linked to its page (asset_html)
 
 
 @dataclass
@@ -65,15 +65,15 @@ class Tally:
     text: str
 
 
-def tallies(below=None, items=0, unique=0):
+def tallies(below=None, items=0, assets=0):
     """What is in a location or category, as in the trees: its sub-locations (a Counter by icon_name), then its
-    counted items, then its unique items; none that are 0."""
+    counted items, then its assets; none that are 0."""
     below = below or Counter()
     found = [Tally(icon, below[icon], text(below[icon])) for icon, text in SUB_LOCATIONS if below[icon]]
     if items:
         found.append(Tally(KINDS["item"][0], items, count_text("item", items)))
-    if unique:
-        found.append(Tally(KINDS["unique"][0], unique, count_text("unique", unique)))
+    if assets:
+        found.append(Tally(KINDS["asset"][0], assets, count_text("asset", assets)))
     return found
 
 
@@ -84,8 +84,8 @@ class Entry:
     title: str
     subtitle: str = ""
     code: str = ""  # a location's code
-    label: str = ""  # a unique item's label ID, after its name
-    number: int | None = None  # instead, the number of a unique item without one
+    label: str = ""  # an asset's label ID, after its name
+    number: int | None = None  # instead, the number of an asset without one
     where: str = ""  # the path above a category
     above: list = field(default_factory=list)  # the locations above a location, from the top (shown with their icons)
     excerpt: str = ""  # what belongs in a category (Category.summary)
@@ -95,7 +95,7 @@ class Entry:
     more_places: int = 0
     sources: list = field(default_factory=list)  # where else the words were found, with the snippet found there
     snippets: dict = field(default_factory=dict)
-    # The category of an item or unique item, named in the row; not where the list is grouped by it (a heading).
+    # The category of an item or asset, named in the row; not where the list is grouped by it (a heading).
     category: object = None
     # Set by the list showing it: what it shows the entry for (e.g. its ItemLocation, for the amount and the
     # stock button), a heading before it ((title, url), lists by group), the group it belongs to (lists by category:
@@ -152,7 +152,7 @@ def count_text(kind, count, more=False):
         "location": ngettext("%(count)s location", "%(count)s locations", count),
         "category": ngettext("%(count)s category", "%(count)s categories", count),
         "item": ngettext("%(count)s item", "%(count)s items", count),
-        "unique": ngettext("%(count)s unique item", "%(count)s unique items", count),
+        "asset": ngettext("%(count)s asset", "%(count)s assets", count),
     }
     return texts[kind] % {"count": f"{count}+" if more else count}
 
@@ -192,7 +192,7 @@ def count_of(rows):
 def prepare(kind, objects, here=None, item_photos=True, scope=None):
     """Loads what the entries of these objects show, in a fixed number of queries. With `here` (a location),
     places there are left out: the list is that location's; with `scope` (a condition on the place's location,
-    Location.in_tree), those within it. item_photos=False leaves the item's general photos out of its unique items
+    Location.in_tree), those within it. item_photos=False leaves the item's general photos out of its assets
     (on the item's page, which shows them above)."""
     objects = list(objects)
     if not objects:
@@ -203,64 +203,64 @@ def prepare(kind, objects, here=None, item_photos=True, scope=None):
         above = location_display.paths(objects)
         for location in objects:
             location.entry_above = above[location.pk]
-        # As in the location tree: the sub-locations in its whole subtree, the items and unique items right there.
+        # As in the location tree: the sub-locations in its whole subtree, the items and assets right there.
         pks = [location.pk for location in objects]
         stock = dict(ItemLocation.objects.filter(location__in=pks, item__is_deleted=False).values("location")
                      .annotate(n=Count("pk")).values_list("location", "n"))
-        unique = dict(UniqueItem.active.filter(location__in=pks).values("location").annotate(n=Count("pk"))
+        assets = dict(Asset.active.filter(location__in=pks).values("location").annotate(n=Count("pk"))
                       .values_list("location", "n"))
         below = sub_locations(objects)
         for location in objects:
-            location.entry_counts = tallies(below[location.pk], stock.get(location.pk, 0), unique.get(location.pk, 0))
+            location.entry_counts = tallies(below[location.pk], stock.get(location.pk, 0), assets.get(location.pk, 0))
     elif kind == "item":
         places = ItemLocation.objects.filter(**ACTIVE_PLACE)
-        unique_items = UniqueItem.active.all()
+        assets = Asset.active.all()
         if scope is not None:
-            places, unique_items = places.exclude(scope), unique_items.exclude(scope)
+            places, assets = places.exclude(scope), assets.exclude(scope)
         elif here is not None:
-            places, unique_items = places.exclude(location=here), unique_items.exclude(location=here)
+            places, assets = places.exclude(location=here), assets.exclude(location=here)
         # A few places each (items may be in hundreds), and how many there are in all.
         prefetch_related_objects(
             objects,
             Prefetch("itemlocation_set", to_attr="entry_places", queryset=places.select_related(
                 "location__type", "item__measurement_unit").order_by("location__locatable_identifier", "pk")[:MAX_PLACES]),
-            Prefetch("unique_items", to_attr="entry_unique_items", queryset=annotate_label_code(
-                unique_items.select_related("location__type")).order_by("location__locatable_identifier", "pk")[:MAX_PLACES]),
-            # The item's own photos first, then those of its unique items still in the inventory.
+            Prefetch("assets", to_attr="entry_assets", queryset=annotate_label_code(
+                assets.select_related("location__type")).order_by("location__locatable_identifier", "pk")[:MAX_PLACES]),
+            # The item's own photos first, then those of its assets still in the inventory.
             Prefetch("itemimage_set", to_attr="entry_images", queryset=ItemImage.objects.filter(
-                Q(unique_item__isnull=True) | Q(unique_item__disposed_at__isnull=True)).order_by(
-                F("unique_item_id").asc(nulls_first=True), "-is_primary", "pk")),
+                Q(asset__isnull=True) | Q(asset__disposed_at__isnull=True)).order_by(
+                F("asset_id").asc(nulls_first=True), "-is_primary", "pk")),
         )
         counts = dict(Item.objects.filter(pk__in=[item.pk for item in objects]).annotate(
-            n=count_of(places.filter(item=OuterRef("pk"))) + count_of(unique_items.filter(item=OuterRef("pk")))
+            n=count_of(places.filter(item=OuterRef("pk"))) + count_of(assets.filter(item=OuterRef("pk")))
         ).values_list("pk", "n"))
         for item in objects:
             item.entry_place_count = counts.get(item.pk, 0)
         prefetch_related_objects(objects, "category")
-    elif kind == "unique":
+    elif kind == "asset":
         prefetch_related_objects(objects, "item__category", "location__type", Prefetch(
             "images", to_attr="entry_images", queryset=ItemImage.objects.order_by("-is_primary", "pk")))
         if item_photos:
             prefetch_related_objects(objects, Prefetch(
                 "item__itemimage_set", to_attr="entry_general_images",
-                queryset=ItemImage.objects.filter(unique_item__isnull=True).order_by("-is_primary", "pk")))
-        missing = [unique_item for unique_item in objects if "_label_code" not in unique_item.__dict__]
+                queryset=ItemImage.objects.filter(asset__isnull=True).order_by("-is_primary", "pk")))
+        missing = [asset for asset in objects if "_label_code" not in asset.__dict__]
         if missing:
-            codes = dict(annotate_label_code(UniqueItem.objects.filter(pk__in=[u.pk for u in missing]))
+            codes = dict(annotate_label_code(Asset.objects.filter(pk__in=[u.pk for u in missing]))
                          .values_list("pk", "label_code"))
-            for unique_item in missing:
-                unique_item.label_code = codes.get(unique_item.pk)
+            for asset in missing:
+                asset.label_code = codes.get(asset.pk)
     elif kind == "category":
-        # As in the item tree: counted items and unique items, those below it included, added up per category.
+        # As in the item tree: counted items and assets, those below it included, added up per category.
         bulk = dict(Item.active.filter(category__isnull=False).exclude(kind=Item.Kind.SERIALIZED).values("category")
                     .annotate(n=Count("pk")).values_list("category", "n"))
-        unique = dict(UniqueItem.active.filter(item__is_deleted=False, item__category__isnull=False)
+        assets = dict(Asset.active.filter(item__is_deleted=False, item__category__isnull=False)
                       .values("item__category").annotate(n=Count("pk")).values_list("item__category", "n"))
         paths = dict(Category.objects.values_list("pk", "full_name"))
         for category in objects:
             tree = [pk for pk, path in paths.items() if pk == category.pk or path.startswith(f"{category.full_name}/")]
             category.entry_counts = tallies(items=sum(bulk.get(pk, 0) for pk in tree),
-                                            unique=sum(unique.get(pk, 0) for pk in tree))
+                                            assets=sum(assets.get(pk, 0) for pk in tree))
 
 
 def load(hits):
@@ -270,7 +270,7 @@ def load(hits):
         "location": Location.active.select_related("parent_location", "type"),
         "category": Category.objects.all(),
         "item": Item.active.select_related("category"),
-        "unique": annotate_label_code(UniqueItem.active.select_related("item__category", "location")),
+        "asset": annotate_label_code(Asset.active.select_related("item__category", "location")),
     }
     found = {}
     for kind, queryset in querysets.items():
@@ -300,9 +300,9 @@ def entry(kind, obj, hit=None, here=None):
                      excerpt=obj.summary, counts=obj.entry_counts, **common)
     if kind == "item":
         places = [Place(entry.location, amount=entry.amount_text) for entry in obj.entry_places]
-        places += [Place(unique_item.location, label=location_display.unique_item_html(
-                       unique_item, url=unique_item.get_absolute_url(), icon=False))
-                   for unique_item in obj.entry_unique_items]
+        places += [Place(asset.location, label=location_display.asset_html(
+                       asset, url=asset.get_absolute_url(), icon=False))
+                   for asset in obj.entry_assets]
         return Entry(title=str(obj), photos=photos(obj.entry_images), places=places[:MAX_PLACES],
                      more_places=max(0, obj.entry_place_count - MAX_PLACES), category=obj.category, **common)
     images = obj.entry_images + getattr(obj.item, "entry_general_images", [])

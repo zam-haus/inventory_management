@@ -21,7 +21,7 @@ from django.utils.translation import gettext as _
 
 from inventory import change_log
 from inventory.label_ids import services as label_ids
-from inventory.models import Item, LabelId, Location, UniqueItem
+from inventory.models import Item, LabelId, Location, Asset
 from . import drivers, label_urls, messages, selection
 from .devices.io import TcpDevice
 from .devices.run import DONE, FAILED, SENT, Result, query_status, run_job
@@ -220,7 +220,7 @@ def finish(job, result):
     job.printer.remember_status(result.printer_status)
     job.refresh_from_db()
     if job.status in (PrintJob.Status.DONE, PrintJob.Status.SENT):
-        if job.subject_type in ("labelid", "uniqueitem"):
+        if job.subject_type in ("labelid", "asset"):
             label_ids.mark_printed(entry["code"] for entry in job.snapshot if entry.get("code"))
         if finished:  # once, also if a result is reported twice
             change_log.record_print(job, layout_name(job))
@@ -657,8 +657,8 @@ def subject_refs(subjects):
             refs.append({"type": "item", "id": subject.item.pk, "location": getattr(subject.location, "pk", None)})
         elif isinstance(subject, LabelId):
             refs.append({"type": "labelid", "code": subject.code})
-        elif isinstance(subject, UniqueItem):
-            refs.append({"type": "uniqueitem", "id": subject.pk})
+        elif isinstance(subject, Asset):
+            refs.append({"type": "asset", "id": subject.pk})
         else:
             refs.append({"type": "location", "id": subject.pk})
     return refs
@@ -676,8 +676,8 @@ def subjects_of_refs(refs):
             subjects.append(label_urls.ItemAt(item, location))
         elif ref["type"] == "labelid":
             subjects.append(LabelId.objects.get(code=ref["code"]))
-        elif ref["type"] == "uniqueitem":
-            subjects.append(UniqueItem.objects.select_related("item", "location").get(pk=ref["id"]))
+        elif ref["type"] == "asset":
+            subjects.append(Asset.objects.select_related("item", "location").get(pk=ref["id"]))
         else:
             subjects.append(Location.active.get(pk=ref["id"]))
     return subjects

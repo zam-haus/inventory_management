@@ -3,7 +3,7 @@
 Floor plans of the levels on a background map, with the positions of building parts and storage units on them (the
 `maps` app). The map gives orientation when searching (the map after a result's photos), in the location window (a
 location's code chip: a small map with it, or the place it is in, highlighted; Leaflet is loaded only then) and on
-the pages of locations and unique items: their grey box shows a small map of where it is (on the left, the other
+the pages of locations and assets: their grey box shows a small map of where it is (on the left, the other
 fields beside it), with "Show on the map" to the large map. Whoever may place it switches to **Change position** (or
 **Place on the map**) first, so that nothing is moved by accident; the box then grows to the whole width (on phones:
 the whole screen). Those logged in who may not place it see "Place on the map" disabled with the reason; "Change
@@ -79,7 +79,7 @@ coordinates.
   map: the dialog shows them without fields, and a different size is refused. A location without them gets the size
   its rectangle is placed in, in the same change log entry as the position (`positions._location_size`); so does
   every location of a row. Up to migration `maps.0006` the map kept its own size per location shape; that became the
-  location's, where it had none. Unique items keep their own size on the map (else their item's usual one).
+  location's, where it had none. Assets keep their own size on the map (else their item's usual one).
 - **Snapping:** while placing, a corner of the rectangle (or the point) snaps to a corner of the rooms, areas and
   storage units around it within 12 pixels, else onto their edges; turning snaps parallel or at right angles to the
   edges nearby and to the plan's walls, within 4°. Drawing an area snaps its corners to the corners and edges of the
@@ -90,12 +90,12 @@ coordinates.
   containers (pallets, boxes) are not placed, nor the parts of storage units (compartments and drawers), which are
   where their storage unit is. A type without settings follows that rule: levels, rooms, areas and storage units, but
   no type that is another type's sublocation type.
-- **Unique items** can have positions of their own whenever maps are on: a point, a rectangle or an area, each of
+- **Assets** can have positions of their own whenever maps are on: a point, a rectangle or an area, each of
   them, as storage units and rooms are placed. Their item may give the usual shape and the size of a rectangle (admin:
-  the item's page, section *Map (unique items)*); placing starts with them, and each unique item may differ. Unique items that are points have a layer of their own in the layer selection,
-  "Unique items (points)", off at first, also in the edit mode: many points hide the rest. One a link names (`?p=item:…`,
+  the item's page, section *Map (assets)*); placing starts with them, and each asset may differ. Assets that are points have a layer of their own in the layer selection,
+  "Assets (points)", off at first, also in the edit mode: many points hide the rest. One a link names (`?p=item:…`,
   a result's map, "Show on the map") is shown all the same, and so are the link previews (`preview.shown`). Rectangles and
-  areas of unique items are always shown. From zoom 22.5 on they are named: the item (and its own name; a long one
+  areas of assets are always shown. From zoom 22.5 on they are named: the item (and its own name; a long one
   in two lines), the ZAMid below (`#<pk>` without one). Their labels come first; those of the areas around move aside.
   A click on one opens its popup, as for locations, with its ZAMid as the chip.
 - Something without a position of its own is shown by the nearest location above it that has one ("is in HBB.2;
@@ -111,7 +111,7 @@ coordinates.
 ### Edit mode of the map
 
 Map editors (all staff, and whoever has `maps.edit_map`) switch the map page (`/map/`) to **Edit**: a click selects
-a building part, storage unit or unique item. Handles are rings (white, blue, white; turning:
+a building part, storage unit or asset. Handles are rings (white, blue, white; turning:
 pink) under a crosshair cursor, so the exact spot stays visible. Areas: drag the corners (a new one from the small
 handle between two), the area as a whole by its inside; rectangles and rows: the middle handle moves, any of the four
 outer ones turns (one on each side, at least 28 px outside the edge, as one may lie under something), and the small
@@ -122,8 +122,7 @@ highlighted while the edit mode is on, as are "Measure" and "Mark". The box lies
 pane: z-index 660, the labels' 650, popups 700).
 
 Above the selected position, on the map, a box names what it belongs to: a click on it searches another location of
-this level without a position, which then gets the position (`take_from`: the old one's goes in the same step; unique
-items only show theirs). Its X asks, then removes the position at once (saved); the shape stays, to give it to
+this level without a position, which then gets the position (`take_from`: the old one's goes in the same step; assets only show theirs). Its X asks, then removes the position at once (saved); the shape stays, to give it to
 another location, and is saved only once one is chosen ("Stop editing" then offers to assign it or to discard it). On a shape
 that belongs to nothing (new, or after that) the X drops it. A click on the map beside the selection lets it go (with a
 change, asked as for "Stop editing"). A tapped corner (pink ring) gets an X above it, not while it is dragged; tapping it again, Delete or a right
@@ -136,7 +135,7 @@ undone and redone (not the X's removal, which is saved at once):
 with the arrows beside "Stop editing", Ctrl+Z / Ctrl+Y (⌘Z / ⇧⌘Z), or the browser's back and forward, since each step is an
 entry of the browser's history (`map_shape_edit.js`; `map.js` keeps that state when it writes the view into the
 address). Changing the shapes (handles, corners and their X, dragging an area, snapping), the steps and the keys are
-shared with the grey box of a location's or unique item's page (`map_shape_edit.js`), so both behave alike.
+shared with the grey box of a location's or asset's page (`map_shape_edit.js`), so both behave alike.
 The steps belong to the selection: once it is saved, discarded or another one is selected, back and forward pass
 over its entries.
 
@@ -148,7 +147,7 @@ Delete or Backspace (not in a field) removes a chosen corner of an area; with no
 does: asked first, the position is removed, and a new shape not saved yet is dropped.
 
 **Add a position** (below "Stop editing" while nothing is selected) asks first what it is for: the box in the middle of the map
-offers the locations of this level that are placeable but have no position yet and the unique items of this level
+offers the locations of this level that are placeable but have no position yet and the assets of this level
 without one (their location as the chip); its search field has the focus at once, to type. Then the bar names it and
 offers the shapes it can have (`views.unplaced`: `kinds`; a row for locations whose type has rectangles), the usual
 one chosen (`default_kind`: a rectangle when a size is known), only the one being drawn highlighted. A point: a click.
@@ -220,7 +219,7 @@ gaps.
 The links to the map lead to the level with `?p=loc:<pk>` (or `item:`): the map shows that location, or the
 place it is in, highlighted with its popup open (`map.js` focus). Several, separated by commas (a result's map of
 an item's places), are all highlighted and in view, without a popup (`focusAll`); the link preview shows the first. The small maps in the location window and in the grey box
-of a location's or unique item's page highlight it the same way, without a popup (it would cover it there). What lies in the highlighted area (its parts, storage units, unique items) stays above it, to be clicked.
+of a location's or asset's page highlight it the same way, without a popup (it would cover it there). What lies in the highlighted area (its parts, storage units, assets) stays above it, to be clicked.
 Highlighted (what a link names, and what is clicked while its popup is open) means a wide white halo around it, only
 outside its outline (clipped to it, so it covers nothing inside), and its own outline twice as thick, in its own colours, so one still sees what kind of thing it is (`map.js` select).
 One thing at a time on each map: clicking another moves it there. A link's stays when its popup is closed, a clicked
@@ -254,13 +253,13 @@ link of an earlier version pasted into the open page's address applies at once (
 
 ### When things move
 
-- **Placed on the map again:** what is on or in it moves along, turned with it (the boxes on a pallet; unique items
+- **Placed on the map again:** what is on or in it moves along, turned with it (the boxes on a pallet; assets
   with their rectangles and areas too).
 - **Moved to another location** (any move: dialogs, "Move here", the admin): its position, and those of what is on
   or in it, are cleared, unless the move dialog's "Mark the new place on the map" gave a new one. Then the new place
   is set and the things on it move along.
 - **Building parts** keep their areas when they get another parent; that is restructuring.
-- Every change is in the change log of the location or unique item ("Position on the map: changed"), without
+- Every change is in the change log of the location or asset ("Position on the map: changed"), without
   coordinates, sizes or areas: they say nothing to people (`inventory.change_log.SUMMARY_FIELDS`).
 
 The inventory does not know the maps app: it sends `inventory.signals.moved` and renders template slots
@@ -344,7 +343,7 @@ way bypass the change log.
 |---|---|
 | See the map and plans | nothing (public, as location pages) |
 | Place storage units (and other types placed on the map) | `inventory.change_location` |
-| Place unique items | `inventory.change_uniqueitem` |
+| Place assets | `inventory.change_asset` |
 | Draw levels, rooms and areas | `maps.change_building_shape` |
 | Edit mode of the map: edit and move everything placed | `maps.edit_map`, or being staff |
 | Floor plans: upload, crop, place, download source files (`/map/plans/`) | `maps.manage_floorplans` (for now only superusers) |

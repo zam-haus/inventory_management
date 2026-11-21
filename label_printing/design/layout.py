@@ -287,7 +287,7 @@ def name_lines(element, look, name, code, width):
 
 
 def entry_lines(element, look, name, code, note, width):
-    """(name lines, note lines): the note (whose a unique item is) on a line of its own below the name."""
+    """(name lines, note lines): the note (whose an asset is) on a line of its own below the name."""
     return name_lines(element, look, name, code, width), [render.ellipsize(look.font, note, width)] if note else []
 
 

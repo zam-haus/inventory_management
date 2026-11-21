@@ -1,5 +1,5 @@
 {% load i18n icons locations %}{% comment %}The category path, a row of the breadcrumbs (base.html): the items tree, opened at the category, its
-categories down to `category`, then `item` and `unique_item` where given. The last one is the page itself.{% endcomment %}
+categories down to `category`, then `item` and `asset` where given. The last one is the page itself.{% endcomment %}
 <nav aria-label="{% trans 'Category path' %}" class="item-breadcrumb breadcrumb-row">
     <a href="{% url 'index_items' %}#cat-{% if category %}{{ category.pk }}{% else %}none{% endif %}">{% icon "boxes" %} {% trans "Items" %}</a>
     {% if category %}
@@ -12,10 +12,10 @@ categories down to `category`, then `item` and `unique_item` where given. The la
     {% endif %}
     {% if item %}
         <span aria-hidden="true">/</span>
-        <a href="{{ item.get_absolute_url }}"{% if not unique_item %} aria-current="page"{% endif %}>{% if item.is_serialized %}{% icon "box-star-stack" %}{% else %}{% icon "boxes" %}{% endif %} {{ item }}</a>
+        <a href="{{ item.get_absolute_url }}"{% if not asset %} aria-current="page"{% endif %}>{% if item.is_serialized %}{% icon "box-star-stack" %}{% else %}{% icon "boxes" %}{% endif %} {{ item }}</a>
     {% endif %}
-    {% if unique_item %}
+    {% if asset %}
         <span aria-hidden="true">/</span>
-        <a href="{{ unique_item.get_absolute_url }}" aria-current="page">{% icon "box-star" %} <span class="item-label">{% if unique_item.name %}<span class="item-title">{{ unique_item.name }}</span> {% endif %}{{ unique_item.code_html }}</span></a>
+        <a href="{{ asset.get_absolute_url }}" aria-current="page">{% icon "box-star" %} <span class="item-label">{% if asset.name %}<span class="item-title">{{ asset.name }}</span> {% endif %}{{ asset.code_html }}</span></a>
     {% endif %}
 </nav>

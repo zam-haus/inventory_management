@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
 
-from inventory.models import Item, ItemLocation, Location, UniqueItem
+from inventory.models import Item, ItemLocation, Location, Asset
 from inventory.quick_item_views import QuickItemError, hard_delete
 from inventory.actor import acting_as
 
@@ -133,12 +133,12 @@ class ImmutabilityTests(InventoryFixture, TestCase):
         with self.assertRaises(LabelIdImmutable):
             lid.save()
 
-    def test_no_relinking_to_unique_items(self):
-        unique_item = UniqueItem.objects.create(item=Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit),
+    def test_no_relinking_to_assets(self):
+        asset = Asset.objects.create(item=Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit),
                                      location=self.location)
-        self.raw("UPDATE inventory_labelid SET item_id = NULL, unique_item_id = %s WHERE code = %s", [unique_item.pk, self.lid.code])
-        assigned = services.claim(make_id("ABCDE").code, unique_item, None)
-        self.raw("UPDATE inventory_labelid SET unique_item_id = NULL, item_id = %s WHERE code = %s", [self.other_item.pk, assigned.code])
+        self.raw("UPDATE inventory_labelid SET item_id = NULL, asset_id = %s WHERE code = %s", [asset.pk, self.lid.code])
+        assigned = services.claim(make_id("ABCDE").code, asset, None)
+        self.raw("UPDATE inventory_labelid SET asset_id = NULL, item_id = %s WHERE code = %s", [self.other_item.pk, assigned.code])
 
     def test_retired_target_is_frozen(self):
         services.retire(self.lid.code, None)
@@ -215,11 +215,11 @@ class TargetDeletionTests(InventoryFixture, TestCase):
         self.assertEqual(old.retired_at, retired.retired_at)
         self.assertTrue(old.note.startswith("label damaged\n"))
 
-    def test_hard_delete_of_unique_item(self):
-        unique_item = UniqueItem.objects.create(item=Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit),
+    def test_hard_delete_of_asset(self):
+        asset = Asset.objects.create(item=Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit),
                                      location=self.location)
-        lid = services.claim(make_id("ABCDE").code, unique_item, None)
-        unique_item.delete()
+        lid = services.claim(make_id("ABCDE").code, asset, None)
+        asset.delete()
         lid = LabelId.objects.get(pk=lid.pk)
         self.assertEqual((lid.status, lid.target), (LabelId.Status.RETIRED, None))
         self.assertIn("Saw", lid.note)

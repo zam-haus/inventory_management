@@ -8,7 +8,7 @@ from django.shortcuts import resolve_url
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
-from inventory.models import Item, Location, UniqueItem
+from inventory.models import Item, Location, Asset
 
 from inventory.label_ids import services
 from inventory.models import LabelId
@@ -119,55 +119,55 @@ class ClaimTests(InventoryFixture, TestCase):
 
 
 @override_settings(**SETTINGS)
-class UniqueItemClaimTests(InventoryFixture, TestCase):
+class AssetClaimTests(InventoryFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.create_inventory()
         cls.member = get_user_model().objects.create_user(username="member")
-        cls.member.groups.add(local_group())  # add_uniqueitem by inventory/migrations/0024
+        cls.member.groups.add(local_group())  # add_asset by inventory/migrations/0024
         cls.extinguisher = Item.objects.create(name="Fire extinguisher", kind=Item.Kind.SERIALIZED, measurement_unit=cls.unit)
         cls.lid = make_id("K7R4X")
         cls.url = reverse("label_id_claim", args=[cls.lid.code])
 
-    def test_new_unique_item_from_a_scanned_label(self):
+    def test_new_asset_from_a_scanned_label(self):
         self.client.force_login(self.member)
-        self.assertContains(self.client.get(self.url), "Create unique item with this ID")
-        response = self.client.post(self.url, {"kind": "new_unique_item", "new_unique_item-item": self.extinguisher.pk,
-                                               "new_unique_item-location": self.location.pk})
-        unique_item = UniqueItem.objects.get()
-        self.assertRedirects(response, reverse("update_unique_item", args=[unique_item.pk]), fetch_redirect_response=False)
-        self.assertEqual(LabelId.objects.get(pk=self.lid.pk).unique_item, unique_item)
-        self.assertEqual(unique_item.change_log.get(action="created").actor, self.member)
-        self.assertEqual(unique_item.change_log.get(action="label_id").details["event"], "assigned")
-        # The resolver leads to the unique item from now on.
+        self.assertContains(self.client.get(self.url), "Create asset with this ID")
+        response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": self.extinguisher.pk,
+                                               "new_asset-location": self.location.pk})
+        asset = Asset.objects.get()
+        self.assertRedirects(response, reverse("update_asset", args=[asset.pk]), fetch_redirect_response=False)
+        self.assertEqual(LabelId.objects.get(pk=self.lid.pk).asset, asset)
+        self.assertEqual(asset.change_log.get(action="created").actor, self.member)
+        self.assertEqual(asset.change_log.get(action="label_id").details["event"], "assigned")
+        # The resolver leads to the asset from now on.
         response = self.client.get(reverse("label_id_resolve", args=[self.lid.code]))
-        self.assertRedirects(response, unique_item.get_absolute_url(), fetch_redirect_response=False)
+        self.assertRedirects(response, asset.get_absolute_url(), fetch_redirect_response=False)
 
-    def test_new_unique_item_with_a_new_item(self):
+    def test_new_asset_with_a_new_item(self):
         self.client.force_login(self.member)
-        response = self.client.post(self.url, {"kind": "new_unique_item", "new_unique_item-item": "new:Laser cutter",
-                                               "new_unique_item-location": self.location.pk})
+        response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": "new:Laser cutter",
+                                               "new_asset-location": self.location.pk})
         cutter = Item.objects.get(name="Laser cutter")
-        unique_item = cutter.unique_items.get()
-        self.assertRedirects(response, reverse("update_unique_item", args=[unique_item.pk]), fetch_redirect_response=False)
-        self.assertEqual((cutter.kind, LabelId.objects.get(pk=self.lid.pk).unique_item), (Item.Kind.SERIALIZED, unique_item))
+        asset = cutter.assets.get()
+        self.assertRedirects(response, reverse("update_asset", args=[asset.pk]), fetch_redirect_response=False)
+        self.assertEqual((cutter.kind, LabelId.objects.get(pk=self.lid.pk).asset), (Item.Kind.SERIALIZED, asset))
 
-    def test_stock_items_are_not_unique_item_types(self):
+    def test_stock_items_are_not_asset_types(self):
         self.client.force_login(self.member)
-        response = self.client.post(self.url, {"kind": "new_unique_item", "new_unique_item-item": self.item.pk,
-                                               "new_unique_item-location": self.location.pk})
+        response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": self.item.pk,
+                                               "new_asset-location": self.location.pk})
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(UniqueItem.objects.exists())
+        self.assertFalse(Asset.objects.exists())
 
-    def test_replacement_label_only_for_unique_items_without_id(self):
-        unique_item = UniqueItem.objects.create(item=self.extinguisher, location=self.location)
-        old = services.claim(make_id("12345").code, unique_item, None)
+    def test_replacement_label_only_for_assets_without_id(self):
+        asset = Asset.objects.create(item=self.extinguisher, location=self.location)
+        old = services.claim(make_id("12345").code, asset, None)
         self.client.force_login(self.member)
         self.assertNotContains(self.client.get(self.url), "Replacement label")
-        response = self.client.post(self.url, {"kind": "unique_item", "unique_item-unique_item": unique_item.pk})
+        response = self.client.post(self.url, {"kind": "asset", "asset-asset": asset.pk})
         self.assertEqual(LabelId.objects.get(pk=self.lid.pk).status, LabelId.Status.RESERVED)
         services.retire(old.code, None, "label damaged")
         self.assertContains(self.client.get(self.url), "Replacement label")
-        response = self.client.post(self.url, {"kind": "unique_item", "unique_item-unique_item": unique_item.pk})
-        self.assertRedirects(response, unique_item.get_absolute_url(), fetch_redirect_response=False)
-        self.assertEqual(LabelId.objects.get(pk=self.lid.pk).unique_item, unique_item)
+        response = self.client.post(self.url, {"kind": "asset", "asset-asset": asset.pk})
+        self.assertRedirects(response, asset.get_absolute_url(), fetch_redirect_response=False)
+        self.assertEqual(LabelId.objects.get(pk=self.lid.pk).asset, asset)

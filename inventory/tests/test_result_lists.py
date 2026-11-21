@@ -8,7 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from .. import search
-from ..models import Category, Item, ItemImage, ItemLocation, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Category, Item, ItemImage, ItemLocation, Location, LocationType, MeasurementUnit, Asset
 from .test_documents_and_photos import MediaMixin, png
 
 
@@ -29,24 +29,24 @@ class ResultListTests(MediaMixin, TestCase):
         ItemLocation.objects.create(item=cls.glue, location=cls.room, amount=3)
         ItemLocation.objects.create(item=cls.glue, location=cls.other, amount=1)
         cls.drill = Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED, measurement_unit_id=1)
-        cls.blue = UniqueItem.objects.create(item=cls.drill, name="blue", location=cls.room, notes="Spare battery")
-        cls.red = UniqueItem.objects.create(item=cls.drill, name="red", location=cls.other)
+        cls.blue = Asset.objects.create(item=cls.drill, name="blue", location=cls.room, notes="Spare battery")
+        cls.red = Asset.objects.create(item=cls.drill, name="red", location=cls.other)
         cls.member = get_user_model().objects.create_user("member")
         cls.member.user_permissions.add(Permission.objects.get(codename="change_stock"))
 
     def test_the_location_page_lists_result_rows(self):
         self.client.force_login(self.member)
         content = self.client.get(self.room.get_absolute_url()).content.decode()
-        self.assertEqual(content.count("data-result-list"), 3)  # items, unique items, sub-locations
-        items = content[content.index('id="location-items"'):content.index('id="location-unique-items"')]
+        self.assertEqual(content.count("data-result-list"), 3)  # items, assets, sub-locations
+        items = content[content.index('id="location-items"'):content.index('id="location-assets"')]
         # The item's other places, not this one; the amount here and the stock button in the row.
         self.assertIn(f'href="{self.other.get_absolute_url()}">Workshop</a>', items)
         self.assertNotIn(f'class="result-place" href="{self.room.get_absolute_url()}"', items)
         row = items[items.index('data-result-entry'):]
         self.assertLess(row.index("3 pc"), row.index("stock-change-button"))
         self.assertIn("Wood glue", items)
-        unique = content[content.index('id="location-unique-items"'):]
-        self.assertIn(' blue</span></a> <span class="unique-item-number">#', unique)  # its own name in its name, then its number
+        unique = content[content.index('id="location-assets"'):]
+        self.assertIn(' blue</span></a> <span class="asset-number">#', unique)  # its own name in its name, then its number
         self.assertIn("Spare battery", unique)
         self.assertNotIn(f'class="result-place" href="{self.room.get_absolute_url()}"', unique)
         # A sub-location without the path above it: that is this page.
@@ -54,7 +54,7 @@ class ResultListTests(MediaMixin, TestCase):
         self.assertNotIn("bi-geo-alt", shelf[:shelf.index("</li>")])
 
     def test_locations_show_what_is_in_them(self):
-        # As in the location tree: sub-locations by kind in the whole subtree, items and unique items right there.
+        # As in the location tree: sub-locations by kind in the whole subtree, items and assets right there.
         box = LocationType.objects.create(name="Box", moveable=True, category=LocationType.Category.CONTAINER)
         Location.objects.create(type=box, name="Box", short_name="B1", parent_location=self.shelf)
         Location.objects.create(type=box, name="Old box", short_name="B2", parent_location=self.shelf, is_deleted=True)
@@ -62,7 +62,7 @@ class ResultListTests(MediaMixin, TestCase):
         room, shelf = search.render.listed("location", [self.room, self.shelf])
         self.assertEqual([(tally.icon, tally.number, tally.text) for tally in room.counts], [
             ("bookshelf", 1, "1 storage unit"), ("eurobox-open", 1, "1 container"), ("boxes", 1, "1 item"),
-            ("box-star", 1, "1 unique item")])
+            ("box-star", 1, "1 asset")])
         self.assertEqual([(tally.icon, tally.number) for tally in shelf.counts], [("eurobox-open", 1), ("boxes", 1)])
         content = self.client.get(self.room.get_absolute_url()).content.decode()
         row = content[content.index(f'class="result-link" href="{self.shelf.get_absolute_url()}"'):]
@@ -121,8 +121,8 @@ class ResultListTests(MediaMixin, TestCase):
             ItemImage.objects.create(item=item, image=png())
             Location.objects.create(type=self.shelf.type, name=f"Shelf {n + 2}", short_name=f"S{n + 2}",
                                     parent_location=self.room)
-            unique = UniqueItem.objects.create(item=self.drill, location=self.room)
-            ItemImage.objects.create(item=self.drill, unique_item=unique, image=png())
+            unique = Asset.objects.create(item=self.drill, location=self.room)
+            ItemImage.objects.create(item=self.drill, asset=unique, image=png())
             ItemLocation.objects.create(item=self.glue, location=Location.objects.create(
                 type=self.room.type, name=f"Room {n}", short_name=f"R{n}"), amount=1)
 
@@ -154,10 +154,10 @@ class CategoryInRowsTests(MediaMixin, TestCase):
             ItemLocation.objects.create(item=item, location=cls.room, amount=1)
         cls.drill = Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED, measurement_unit_id=1,
                                         category=cls.din)
-        UniqueItem.objects.create(item=cls.drill, location=cls.room)
+        Asset.objects.create(item=cls.drill, location=cls.room)
 
     def items_section(self, content):
-        return content[content.index('id="location-items"'):content.index('id="location-unique-items"')]
+        return content[content.index('id="location-items"'):content.index('id="location-assets"')]
 
     def test_a_locations_items_by_category(self):
         items = self.items_section(self.client.get(self.room.get_absolute_url()).content.decode())
@@ -172,7 +172,7 @@ class CategoryInRowsTests(MediaMixin, TestCase):
 
     def test_other_lists_name_the_category(self):
         unique = self.client.get(self.room.get_absolute_url()).content.decode()
-        unique = unique[unique.index('id="location-unique-items"'):]
+        unique = unique[unique.index('id="location-assets"'):]
         self.assertIn(f'href="{self.din.get_absolute_url()}" title="Fixing › DIN 933 Hex bolts">DIN 933 Hex bolts</a>',
                       unique)
         found = self.client.get(reverse("index"), {"q": "M8x90"}).content.decode()

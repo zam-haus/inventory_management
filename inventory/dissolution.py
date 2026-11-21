@@ -5,7 +5,7 @@ import json
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 
-from .models import ItemLocation, Location, UniqueItem
+from .models import ItemLocation, Location, Asset
 from .label_ids.lookup import annotate_label_code
 
 
@@ -33,17 +33,17 @@ class DissolutionPlan:
         children = [pk for pk in descendants if self.locations[pk].parent_location_id == root.pk]
         scope = {root.pk} | descendants if recursive else {root.pk}
         selected_locations = descendants if recursive else set(children)
-        # Stock and unique items only matter where the plan may delete a location: the root and the rows.
+        # Stock and assets only matter where the plan may delete a location: the root and the rows.
         self._load_entries(scope | selected_locations)
         self.complete |= scope | selected_locations
-        # Unique items are never dissolved with a location; each one is moved or disposed on its own.
-        self.unique_item_locations = dict(UniqueItem.active.filter(
+        # Assets are never dissolved with a location; each one is moved or disposed on its own.
+        self.asset_locations = dict(Asset.active.filter(
             location_id__in=scope | selected_locations).values_list("pk", "location_id"))
-        # Unique items only block deleting the root; they may stay in a location that is kept.
-        self.root_unique_items = annotate_label_code(
-            UniqueItem.active.filter(location_id=root.pk).select_related("item", "location")
+        # Assets only block deleting the root; they may stay in a location that is kept.
+        self.root_assets = annotate_label_code(
+            Asset.active.filter(location_id=root.pk).select_related("item", "location")
         ).order_by("item__name", "pk")
-        self.blocking_unique_items = self.root_unique_items if delete_root else UniqueItem.active.none()
+        self.blocking_assets = self.root_assets if delete_root else Asset.active.none()
         self.rows = [
             {"kind": "item", "object": entry, "key": f"item_{entry.pk}"}
             for entry in sorted(self.entries.values(), key=lambda entry: entry.pk) if entry.location_id in scope
@@ -100,13 +100,13 @@ class DissolutionPlan:
             [(entry.pk, entry.item_id, entry.location_id, str(entry.amount),
               entry.item.name, entry.item.measurement_unit_id, entry.item.is_deleted)
              for entry in sorted(self.entries.values(), key=lambda entry: entry.pk)],
-            sorted(self.unique_item_locations.items()),
+            sorted(self.asset_locations.items()),
         ]
         return hashlib.sha256(json.dumps(state).encode()).hexdigest()
 
     def validate(self, operations):
-        if self.delete_root and self.root.pk in self.unique_item_locations.values():
-            raise ValidationError(_("Unique items are still stored here. Move them or remove them from the inventory first."))
+        if self.delete_root and self.root.pk in self.asset_locations.values():
+            raise ValidationError(_("Assets are still stored here. Move them or remove them from the inventory first."))
         expected = {(row["kind"], row["object"].pk) for row in self.rows}
         if len(operations) != len(expected) or {(op[0], op[1]) for op in operations} != expected:
             raise ValidationError(_("The inventory changed. Review the plan again."))
@@ -140,8 +140,8 @@ class DissolutionPlan:
             else:
                 item_locations[pk] = destination
 
-        if deleted & set(self.unique_item_locations.values()):
-            raise ValidationError(_("A location selected for deletion still contains unique items. Move them or remove them from the inventory first."))
+        if deleted & set(self.asset_locations.values()):
+            raise ValidationError(_("A location selected for deletion still contains assets. Move them or remove them from the inventory first."))
 
         for pk, parent in parents.items():
             if pk in deleted:

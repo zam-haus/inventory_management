@@ -1,7 +1,7 @@
 """
-Unique items: single physical objects of a serialized item (an Item with kind
+Assets: single physical objects of a serialized item (an Item with kind
 "serialized"), such as one particular fire extinguisher. Each one is
-at exactly one location and identified by its label ID. Unique items are never
+at exactly one location and identified by its label ID. Assets are never
 deleted: they leave the inventory by being disposed; the change log keeps their
 history.
 """
@@ -23,12 +23,12 @@ from ..signals import moved, send_moved
 from .item import UsageLevel
 
 
-class ActiveUniqueItemManager(models.Manager):
+class ActiveAssetManager(models.Manager):
     def get_queryset(self):
         return super().get_queryset().filter(disposed_at__isnull=True)
 
 
-class UniqueItem(models.Model):
+class Asset(models.Model):
     class DisposalReason(models.TextChoices):
         SOLD = "sold", _("Sold")
         SCRAPPED = "scrapped", _("Scrapped")
@@ -38,18 +38,18 @@ class UniqueItem(models.Model):
         OTHER = "other", _("Other")
 
     item = models.ForeignKey(
-        "Item", on_delete=models.PROTECT, related_name="unique_items", verbose_name=_("item"),
+        "Item", on_delete=models.PROTECT, related_name="assets", verbose_name=_("item"),
         limit_choices_to={"kind": "serialized"},
     )
-    # Optional, to tell unique items of one item apart; shown between the item and the label ID (__str__).
+    # Optional, to tell assets of one item apart; shown between the item and the label ID (__str__).
     name = models.CharField(
         _("name"), max_length=100, blank=True,
         help_text=_("Optional, to tell it apart from others of the item, e.g. “blue” or “spare for the workshop”. "
                     "It is shown between the item's name and its label ID."),
     )
-    # Empty only once the unique item has been disposed (see the constraint below).
+    # Empty only once the asset has been disposed (see the constraint below).
     location = models.ForeignKey(
-        "Location", on_delete=models.PROTECT, null=True, blank=True, related_name="unique_items",
+        "Location", on_delete=models.PROTECT, null=True, blank=True, related_name="assets",
         verbose_name=_("location"),
     )
     notes = models.TextField(_("notes"), blank=True, help_text=_("Markdown is supported."))
@@ -70,9 +70,9 @@ class UniqueItem(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
         verbose_name=_("responsible person"),
     )
-    # Without an owner the unique item belongs to the ZAM. First names are public;
+    # Without an owner the asset belongs to the ZAM. First names are public;
     # full names and contact details are internal.
-    # PROTECT: deleting the account must not silently turn the unique item into ZAM property.
+    # PROTECT: deleting the account must not silently turn the asset into ZAM property.
     owner_user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
         verbose_name=_("owner (account)"),
@@ -90,20 +90,20 @@ class UniqueItem(models.Model):
     disposal_note = models.TextField(_("disposal note"), blank=True)
 
     objects = models.Manager()
-    active = ActiveUniqueItemManager()
+    active = ActiveAssetManager()
 
     class Meta:
-        verbose_name = _("unique item")
-        verbose_name_plural = _("unique items")
+        verbose_name = _("asset")
+        verbose_name_plural = _("assets")
         ordering = ["item__name", "pk"]
         permissions = [
-            ("dispose_uniqueitem", _("Can remove a unique item from the inventory")),
-            # The owner is set when the unique item is created; changing it later is restricted.
-            ("change_uniqueitem_owner", _("Can change the owner of a unique item after it was created")),
+            ("dispose_asset", _("Can remove an asset from the inventory")),
+            # The owner is set when the asset is created; changing it later is restricted.
+            ("change_asset_owner", _("Can change the owner of an asset after it was created")),
         ]
         constraints = [
             models.CheckConstraint(
-                name="unique_item_located_unless_disposed",
+                name="asset_located_unless_disposed",
                 condition=models.Q(disposed_at__isnull=False) | models.Q(location__isnull=False),
             ),
         ]
@@ -122,16 +122,16 @@ class UniqueItem(models.Model):
         """Its label ID as everywhere (bold mono, label_ids/naming.py), or its number while it has none (grey)."""
         if self.label_code:
             return label_id_naming.html(self.label_display)
-        return format_html('<span class="unique-item-number">#{}</span>', self.pk)
+        return format_html('<span class="asset-number">#{}</span>', self.pk)
 
     @property
     def name_html(self):
         """Like __str__, the way every list names it: its title, then its label ID (or its number). A link to it holds
-        the title only, the code follows outside it (location_display.unique_item_html, docs/design-rules.md)."""
+        the title only, the code follows outside it (location_display.asset_html, docs/design-rules.md)."""
         return format_html("{} {}", self.title, self.code_html)
 
     def get_absolute_url(self):
-        return reverse("view_unique_item", kwargs={"pk": self.pk})
+        return reverse("view_asset", kwargs={"pk": self.pk})
 
     @property
     def label_code(self):
@@ -198,10 +198,10 @@ class UniqueItem(models.Model):
         super().clean()
         errors = {}
         if self.item_id and not self.item.is_serialized:
-            errors["item"] = _("Bulk items cannot have unique items.")
+            errors["item"] = _("Bulk items cannot have assets.")
         if self.disposed_at is None:
             if self.location_id is None:
-                errors["location"] = _("A unique item in the inventory needs a location.")
+                errors["location"] = _("An asset in the inventory needs a location.")
             elif self.location.is_deleted:
                 errors["location"] = _("Deleted locations cannot be used as destinations.")
         if self.owner_user_id and (self.owner_first_name or self.owner_contact):
@@ -222,7 +222,7 @@ class UniqueItem(models.Model):
                 send_moved(self, before)
 
     def dispose(self, reason, note="", actor=None):
-        """Remove the unique item from the inventory. Its label ID stays assigned."""
+        """Remove the asset from the inventory. Its label ID stays assigned."""
         self.disposed_at = timezone.now()
         self.disposal_reason = reason
         self.disposal_note = note
@@ -230,21 +230,21 @@ class UniqueItem(models.Model):
         self.save(actor=actor)
 
 
-def get_unique_item_upload_path(instance, filename):
-    # Only referenced by migrations: unique item photos and files are now ItemImage and ItemFile rows.
-    return f"unique_items/{instance.unique_item.id}/{uuid4().hex}{Path(filename).suffix.lower()}"
+def get_asset_upload_path(instance, filename):
+    # Only referenced by migrations: asset photos and files are now ItemImage and ItemFile rows.
+    return f"assets/{instance.asset.id}/{uuid4().hex}{Path(filename).suffix.lower()}"
 
 
-def inherit_responsible_teams(unique_items):
-    """Works out the teams of many unique items without one of their own (UniqueItem.effective_responsible_teams)
-    once per location instead of once per unique item, e.g. for the list on an item's page."""
+def inherit_responsible_teams(assets):
+    """Works out the teams of many assets without one of their own (Asset.effective_responsible_teams)
+    once per location instead of once per asset, e.g. for the list on an item's page."""
     by_location = {}
-    for unique in unique_items:
-        if unique.responsible_team_id or unique.location_id is None:
+    for asset in assets:
+        if asset.responsible_team_id or asset.location_id is None:
             continue
-        if unique.location_id not in by_location:
-            source = unique.location.responsible_teams_source
-            by_location[unique.location_id] = (
+        if asset.location_id not in by_location:
+            source = asset.location.responsible_teams_source
+            by_location[asset.location_id] = (
                 source, list(source.responsible_teams.select_related("group")) if source else [])
-        unique.__dict__["responsible_teams_source"], unique.__dict__["effective_responsible_teams"] = \
-            by_location[unique.location_id]
+        asset.__dict__["responsible_teams_source"], asset.__dict__["effective_responsible_teams"] = \
+            by_location[asset.location_id]

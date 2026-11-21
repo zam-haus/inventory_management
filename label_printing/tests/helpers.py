@@ -73,7 +73,7 @@ GENERATED = {
     "location": "Ort",
     "item": "Artikel",
     "labelid": "ZAMid",
-    "uniqueitem": "ZAMid, Fremdeigentum",
+    "asset": "ZAMid, Fremdeigentum",
 }
 
 

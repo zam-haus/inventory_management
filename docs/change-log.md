@@ -1,9 +1,9 @@
 # Change log
 
-One log (`inventory.ChangeLog`) records every change of items, unique items, stock and locations,
+One log (`inventory.ChangeLog`) records every change of items, assets, stock and locations,
 whether it was made on the website, in a dialog, in the admin or by a command, and every printed
-label. The item, unique item and location pages show the last entries; the admin shows all of them.
-It replaced the stock change log, the unique item history and the location history; their entries
+label. The item, asset and location pages show the last entries; the admin shows all of them.
+It replaced the stock change log, the asset history and the location history; their entries
 were not carried over (migration `inventory.0046_change_log`).
 
 ## What is recorded
@@ -19,14 +19,14 @@ shows its name.
 
 | Action | When |
 |---|---|
-| Created | an item, unique item or location is created (also a reserved container, in the admin only) |
+| Created | an item, asset or location is created (also a reserved container, in the admin only) |
 | Activated | a reserved container is taken into use; also shown on the page of the location it is in |
 | Changed | fields change, e.g. name, description, price, purpose, responsible teams, owner |
-| Moved | a location gets another parent, a unique item or a stock entry another location |
+| Moved | a location gets another parent, an asset or a stock entry another location |
 | Deleted / restored | an item or location is deleted (also permanently) or restored in the admin |
-| Removed from the inventory | a unique item is disposed, with the reason and note |
+| Removed from the inventory | an asset is disposed, with the reason and note |
 | Stock changed | an amount changes, a stock entry is added or removed (see [Stock changes](stock-changes.md)) |
-| Attachment added / removed | photos, files and barcodes of an item or unique item |
+| Attachment added / removed | photos, files and barcodes of an item or asset |
 | Label ID | a label ID is assigned or retired |
 | Label printed | a print job was printed (done or sent): template, printer, copies |
 
@@ -67,7 +67,7 @@ outside requests. `change_context()` sets the source and, for stock changes, the
 | Local group (`inventory.view_changelog`) | the changes, without who made them |
 | `CHANGE_LOG_ACTOR_GROUP` (default „Aktive“, `inventory.view_changelog_actor`) | also who: „Vorname N. (benutzername)“, and the notes of stock changes, disposals and cleanup imports (free text that may name people) |
 | `inventory.view_internal_details` | also internal values; others see “changed” with an internal chip |
-| Staff in the admin (**Change log**, and on the pages of items, unique items and locations) | everything, including accounts and notes |
+| Staff in the admin (**Change log**, and on the pages of items, assets and locations) | everything, including accounts and notes |
 
 Migration `inventory.0046_change_log` grants `view_changelog` to the local group, both permissions to
 the `CHANGE_LOG_ACTOR_GROUP` group (created if missing; its members come from the SSO groups), and
@@ -86,7 +86,7 @@ values.
 
 ## How old where something is
 
-Where something is says when it was last set, from the log: on a unique item's page beside its location, on the
+Where something is says when it was last set, from the log: on an asset's page beside its location, on the
 page of a location that moves (boxes, pallets) beside the one it is in, and with [maps](maps.md) on, beside the
 positions shown in the grey box and in the results ("zuletzt gesetzt vor 3 Tagen"). Everyone who sees the page
 sees how old it is; who set it („von Vorname N. (benutzername)“) only people who may see both the changes and who

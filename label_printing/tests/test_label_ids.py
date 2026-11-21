@@ -7,7 +7,7 @@ from django.urls import reverse
 from inventory.label_ids import services as label_ids
 from inventory.label_ids.testing import make_id
 from inventory.models import (Item, LabelId, LocationLabelTemplate, Location, LocationType, MeasurementUnit,
-                              UniqueItem)
+                              Asset)
 from .. import selection, services
 from ..design import parse
 from ..layouts import Canvas, get_layout, layouts_for
@@ -67,9 +67,9 @@ class LabelIdPrintingTests(SimulatedPrinters, TestCase):
         cls.zebra, cls.labels, cls.brother, cls.tape = create_printers(cls.zebra_server.port, cls.brother_server.port)
         MeasurementUnit.objects.get_or_create(pk=1, defaults={"name": "Stück", "short": "Stk"})
         room = Location.objects.create(name="Lager", short_name="WH", type=LocationType.objects.create(name="Room", unique=True))
-        cls.unique_item = UniqueItem.objects.create(item=Item.objects.create(name="Bohrmaschine", kind="serialized"),
+        cls.asset = Asset.objects.create(item=Item.objects.create(name="Bohrmaschine", kind="serialized"),
                                                     location=room)
-        cls.lid = label_ids.generate_and_claim(cls.unique_item, None)
+        cls.lid = label_ids.generate_and_claim(cls.asset, None)
         cls.user = create_user("printing", "label_printing.print_label", "inventory.view_labelid")
         cls.zamid = f"design:{generated('labelid', 'tape12').pk}"
 
@@ -101,11 +101,11 @@ class LabelIdPrintingTests(SimulatedPrinters, TestCase):
         self.lid.refresh_from_db()
         self.assertIsNone(self.lid.printed_at)
 
-    def test_unique_item_and_info_pages_offer_printing(self):
-        # The unique item's page prints the unique item (its templates, and label ID templates by its ID) ...
-        response = self.client.get(self.unique_item.get_absolute_url())
-        self.assertContains(response, reverse("print_labels", args=["uniqueitem", self.unique_item.pk]))
-        self.assertContains(response, 'id="label-print-modal-uniqueitem"')
+    def test_asset_and_info_pages_offer_printing(self):
+        # The asset's page prints the asset (its templates, and label ID templates by its ID) ...
+        response = self.client.get(self.asset.get_absolute_url())
+        self.assertContains(response, reverse("print_labels", args=["asset", self.asset.pk]))
+        self.assertContains(response, 'id="label-print-modal-asset"')
         # ... the ID's page the label ID
         response = self.client.get(reverse("label_id_info", args=[self.lid.code]))
         self.assertContains(response, reverse("print_labels", args=["labelid", self.lid.code]))

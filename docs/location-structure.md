@@ -124,9 +124,9 @@ are in [Standortregeln](standortregeln.md) (German).
   * Location pages: the location's path from its top-level location, without a “Locations” root
     (`inventory/location_breadcrumb.html`); on its sub-pages (move, dissolve, adding shelves, containers or
     compartments) the page's name follows the location.
-  * Categories, items and unique items: *Items* (the tree, opened at the category), each category down to its
-    own, then the item, then the unique item (`inventory/category_breadcrumb.html`). A unique item has a second
-    row, the path of where it is, ending in the unique item as well. A unique item's heading links to its item.
+  * Categories, items and assets: *Items* (the tree, opened at the category), each category down to its
+    own, then the item, then the asset (`inventory/category_breadcrumb.html`). An asset has a second
+    row, the path of where it is, ending in the asset as well. An asset's heading links to its item.
   * The trees (`/item/`, `/location/`): the path to the open node at the top of the view while scrolling, each
     crumb leading to its node in the tree (`tree.js`).
 * **Sub-locations** (`LocationType.sublocation_type`, e.g. *Fach* for shelves and cabinets, *Schub* for tables;

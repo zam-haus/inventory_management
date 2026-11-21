@@ -10,8 +10,8 @@ shown as "not a link to this inventory". A product barcode (EAN-13, EAN-8) is se
 for, which finds the items with that barcode. The scanner scripts are loaded on every
 page by `templates/base.html` (`link_scanner.js` for these buttons).
 
-Every location search field outside the admin (moving a location or unique item,
-item locations, destinations when dissolving, a unique item's location) has a QR scan
+Every location search field outside the admin (moving a location or asset,
+item locations, destinations when dissolving, an asset's location) has a QR scan
 button on its right (`inventory.widgets.LocationSelect`, `location_scan.js`): scanning a
 location label or a label ID selects that location. The search itself also finds a
 pasted or scanner-typed label URL or label ID (`views.filter_locations`). Fields with a

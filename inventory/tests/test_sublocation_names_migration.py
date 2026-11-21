@@ -1,6 +1,7 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
+from .helpers import unapply_maps
 
 
 class SublocationNamesMigrationTests(TransactionTestCase):
@@ -9,6 +10,8 @@ class SublocationNamesMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
         try:
+            unapply_maps()
+            executor = MigrationExecutor(connection)
             executor.migrate(before)
             apps = executor.loader.project_state(before).apps
             LocationType = apps.get_model("inventory", "LocationType")
@@ -43,6 +46,8 @@ class SublocationNamesMigrationTests(TransactionTestCase):
                              "Regal 301 [R301] Regal 301 Fach a [a] Kiste 1 [K0001]")
             self.assertEqual(Location.objects.get(pk=custom.pk).name, "Ebene B")
 
+            executor = MigrationExecutor(connection)
+            unapply_maps()
             executor = MigrationExecutor(connection)
             executor.migrate(before)
             Location = executor.loader.project_state(before).apps.get_model("inventory", "Location")

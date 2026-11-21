@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from ..forms import BulkItemForm, NewItemForm, UniqueItemForm, SerializedItemForm
+from ..forms import BulkItemForm, NewItemForm, AssetForm, SerializedItemForm
 from ..widgets import AutocompleteSelect, LocationSelect, MarkdownEditor
 
 
@@ -9,7 +9,7 @@ class MarkdownEditorTests(SimpleTestCase):
 
     def test_markdown_fields_use_the_editor(self):
         for form, name in ((BulkItemForm, "description"), (SerializedItemForm, "description"),
-                           (NewItemForm, "description"), (UniqueItemForm, "notes")):
+                           (NewItemForm, "description"), (AssetForm, "notes")):
             with self.subTest(form=form.__name__):
                 self.assertIsInstance(form.base_fields[name].widget, MarkdownEditor)
 

@@ -42,3 +42,16 @@ def breadcrumbs(response):
     parser = Crumbs()
     parser.feed(response.content.decode())
     return parser.rows
+
+
+def unapply_maps():
+    """Before migrating inventory back below 0056 in a test: the optional maps app goes first, on its own. Since
+    inventory 0058 depends on maps 0006 (whose positions referred to the former UniqueItem), the maps migrations are
+    planned among the old inventory ones; unapplied in the same run, their models would still be in the state when
+    an old inventory migration is reversed (0056 deletes location types, cascading to the gone maps tables)."""
+    from django.apps import apps
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    if apps.is_installed("maps"):
+        MigrationExecutor(connection).migrate([("maps", None)])

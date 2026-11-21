@@ -1,6 +1,6 @@
 // The small maps: in the location window (inventory/location_info.js, maps/slots/location_info_body.html) and after
 // the photos of result rows (inventory/results.js, maps/slots/result_slides.html): the level with what they show
-// highlighted (a location or the place it is in, a unique item, an item's places). Leaflet and the map scripts are
+// highlighted (a location or the place it is in, an asset, an item's places). Leaflet and the map scripts are
 // loaded the first time one is shown (pages with a map have them already); a row's map is drawn once it is in view.
 (function () {
     'use strict';

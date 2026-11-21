@@ -23,7 +23,7 @@ from .location_lookup import scan_prefixes
 from .permissions import location_deletion_denied
 from .models import (
     USAGE_LEVEL_DESCRIPTIONS, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,
-    UniqueItem, UsageLevel, LabelId,
+    Asset, UsageLevel, LabelId,
 )
 from .widgets import (NEW_ITEM_PREFIX, AutocompleteSelect, CategorySelect, ItemOrNewSelect, LabelCodeInput,
                       LocationSelect, MarkdownEditor)
@@ -103,10 +103,10 @@ class LocationDimensionsForm(ModelForm):
         }
 
 
-class UniqueItemNotesForm(ModelForm):
-    """The notes of a unique item, edited in a dialog on its page (UniqueItemNotesUpdateView)."""
+class AssetNotesForm(ModelForm):
+    """The notes of an asset, edited in a dialog on its page (AssetNotesUpdateView)."""
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = ["notes"]
         widgets = {"notes": MarkdownEditor(attrs={"class": "form-control", "rows": 6, "data-modal-focus": ""})}
 
@@ -132,11 +132,11 @@ class LocationResponsibilityForm(ModelForm):
         return [(team, str(team.pk) in chosen) for team in self.fields["responsible_teams"].queryset]
 
 
-class UniqueItemResponsibilityForm(ModelForm):
-    """The responsible team and person of a unique item, edited in a dialog on its page
-    (UniqueItemResponsibilityUpdateView); without a team, those of its location."""
+class AssetResponsibilityForm(ModelForm):
+    """The responsible team and person of an asset, edited in a dialog on its page
+    (AssetResponsibilityUpdateView); without a team, those of its location."""
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = ["responsible_team", "responsible_user"]
         widgets = {"responsible_user": AutocompleteSelect(url="user_autocomplete", attrs={"data-allow-clear": 1})}
 
@@ -272,9 +272,9 @@ class BaseItemForm(ModelForm):
                 for barcode in self.instance.itembarcode_set.select_related("type")
             )
             # The kind can only change while nothing depends on it.
-            if self.instance.itemlocation_set.exists() or self.instance.unique_items.exists():
+            if self.instance.itemlocation_set.exists() or self.instance.assets.exists():
                 self.fields["kind"].disabled = True
-                self.fields["kind"].help_text = _("The kind cannot change while the item has stock entries or unique items.")
+                self.fields["kind"].help_text = _("The kind cannot change while the item has stock entries or assets.")
             # Submissions without a kind keep the current one.
             self.fields["kind"].required = False
         else:
@@ -396,7 +396,7 @@ class BulkItemForm(BaseItemForm):
 
 
 class SerializedItemForm(BaseItemForm):
-    """A serialized item describes them; the single objects are added as unique items."""
+    """A serialized item describes them; the single objects are added as assets."""
 
     item_kind = Item.Kind.SERIALIZED
 
@@ -453,7 +453,7 @@ class NewItemForm(BaseItemForm):
             layout.HTML(format_html(
                 '<p class="text-muted" data-for-kind="bulk">{} {}</p><p class="text-muted" data-for-kind="serialized">{} {}</p>',
                 _("A bulk item is counted per location, such as screws or filament."), help_link("sachen"),
-                _("A serialized item is tracked as unique items: objects one by one, each with its own {name}, such as "
+                _("A serialized item is tracked as assets: objects one by one, each with its own {name}, such as "
                   "fire extinguishers or machines. This item describes them; enter the first one below and add more "
                   "later.").format(
                     name=label_id_naming.name()), help_link("sachen"),
@@ -482,33 +482,33 @@ class PhotoForm(ModelForm):
     def _get_validation_exclusions(self):
         # A newly chosen primary photo may meet the old one still saved; PrimaryPhotoFormSet
         # releases it on saving, and the database constraint still holds.
-        return super()._get_validation_exclusions() | {"item", "unique_item"}
+        return super()._get_validation_exclusions() | {"item", "asset"}
 
 
-LEVEL_UNIQUE, LEVEL_GENERAL = "unique", "item"
+LEVEL_ASSET, LEVEL_GENERAL = "asset", "item"
 
 
 class LevelFormMixin:
     """
-    A photo or file row on a unique item's form: it belongs to this unique item
-    or to the item in general. `target` is the unique item being edited.
+    A photo or file row on an asset's form: it belongs to this asset
+    or to the item in general. `target` is the asset being edited.
     """
 
     target = None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        general = self.instance.pk and self.instance.unique_item_id is None
+        general = self.instance.pk and self.instance.asset_id is None
         self.fields["level"] = ChoiceField(
-            label=_("Belongs to"), widget=RadioSelect, initial=LEVEL_GENERAL if general else LEVEL_UNIQUE,
-            choices=[(LEVEL_UNIQUE, _("This unique item")), (LEVEL_GENERAL, _("The item in general"))],
+            label=_("Belongs to"), widget=RadioSelect, initial=LEVEL_GENERAL if general else LEVEL_ASSET,
+            choices=[(LEVEL_ASSET, _("This asset")), (LEVEL_GENERAL, _("The item in general"))],
         )
 
-    def chosen_unique_item(self):
-        return self.target if self.cleaned_data.get("level") == LEVEL_UNIQUE else None
+    def chosen_asset(self):
+        return self.target if self.cleaned_data.get("level") == LEVEL_ASSET else None
 
     def save(self, commit=True):
-        self.instance.unique_item = self.chosen_unique_item()
+        self.instance.asset = self.chosen_asset()
         return super().save(commit)
 
 
@@ -520,21 +520,21 @@ class LevelFileForm(LevelFormMixin, ModelForm):
     pass
 
 
-def chosen_unique_item(form):
-    """The unique item a submitted photo or file row belongs to; None for the item in general."""
+def chosen_asset(form):
+    """The asset a submitted photo or file row belongs to; None for the item in general."""
     if isinstance(form, LevelFormMixin):
-        return form.chosen_unique_item()
-    if "unique_item" in form.fields:
-        return form.cleaned_data.get("unique_item")
-    return form.instance.unique_item
+        return form.chosen_asset()
+    if "asset" in form.fields:
+        return form.cleaned_data.get("asset")
+    return form.instance.asset
 
 
 class PrimaryPhotoFormSet(BaseInlineFormSet):
-    """One primary photo for the item in general and one per unique item; choosing a new one releases the old."""
+    """One primary photo for the item in general and one per asset; choosing a new one releases the old."""
 
     def clean(self):
         super().clean()
-        scopes = [id(chosen_unique_item(form)) for form in self.forms
+        scopes = [id(chosen_asset(form)) for form in self.forms
                   if getattr(form, "cleaned_data", {}).get("is_primary")]
         if len(scopes) != len(set(scopes)):
             raise ValidationError(_("Choose only one primary photo."))
@@ -543,9 +543,9 @@ class PrimaryPhotoFormSet(BaseInlineFormSet):
         chosen = [form for form in self.forms if form.has_changed() and form.cleaned_data.get("is_primary")]
         if commit:
             for form in chosen:
-                unique_item = chosen_unique_item(form)
+                asset = chosen_asset(form)
                 primaries = self.model.objects.filter(item=self.instance, is_primary=True)
-                primaries = primaries.filter(unique_item=unique_item) if unique_item else primaries.filter(unique_item__isnull=True)
+                primaries = primaries.filter(asset=asset) if asset else primaries.filter(asset__isnull=True)
                 primaries.exclude(pk=form.instance.pk).update(is_primary=False)
         return super().save(commit)
 
@@ -582,35 +582,35 @@ PRIMARY_PHOTO_CHECKBOX = layout.HTML("""
 """)
 
 
-def unique_item_choice_label(unique_item):
-    code = unique_item.label_display or f"#{unique_item.pk}"
-    where = unique_item.location.title_with_code if unique_item.location else _("removed from the inventory")
+def asset_choice_label(asset):
+    code = asset.label_display or f"#{asset.pk}"
+    where = asset.location.title_with_code if asset.location else _("removed from the inventory")
     return f"{code} @ {where}"
 
 
-def offer_unique_items(formset, item):
+def offer_assets(formset, item):
     """
-    On the item form, a row can be assigned to one of the item's unique items.
+    On the item form, a row can be assigned to one of the item's assets.
     Returns whether the choice is offered (serialized items that have some).
     """
-    unique_items = []
+    assets = []
     if item is not None and item.pk and item.is_serialized:
-        unique_items = list(annotate_label_code(item.unique_items.select_related("location")))
+        assets = list(annotate_label_code(item.assets.select_related("location")))
     for form in formset.forms:
-        if not unique_items:
-            form.fields.pop("unique_item", None)
+        if not assets:
+            form.fields.pop("asset", None)
             continue
-        field = form.fields["unique_item"]
-        field.queryset = item.unique_items.all()
+        field = form.fields["asset"]
+        field.queryset = item.assets.all()
         field.empty_label = _("The item in general")
-        codes = {unique_item.pk: unique_item for unique_item in unique_items}
-        field.label_from_instance = lambda unique_item, codes=codes: unique_item_choice_label(codes.get(unique_item.pk, unique_item))
-    return bool(unique_items)
+        codes = {asset.pk: asset for asset in assets}
+        field.label_from_instance = lambda asset, codes=codes: asset_choice_label(codes.get(asset.pk, asset))
+    return bool(assets)
 
 
 class ItemImageInline(InlineFormSetFactory):
     model = ItemImage
-    fields = ["description", "image", "is_primary", "unique_item"]
+    fields = ["description", "image", "is_primary", "asset"]
     description_defaults = ["Price label", "Packaged", "Single item (unpacked)"]
     factory_kwargs = {
         "extra": 1,
@@ -626,7 +626,7 @@ class ItemImageInline(InlineFormSetFactory):
 
     def construct_formset(self):
         formset = super().construct_formset()
-        with_level = offer_unique_items(formset, self.object)
+        with_level = offer_assets(formset, self.object)
         formset.helper = FormHelper()
         formset.helper.form_tag = False
         formset.helper.disable_csrf = True
@@ -637,7 +637,7 @@ class ItemImageInline(InlineFormSetFactory):
                 PHOTO_INFO,
                 FloatingField("description"),
                 layout.Div("image", css_class="input-group"),
-                *([FloatingField("unique_item")] if with_level else []),
+                *([FloatingField("asset")] if with_level else []),
                 PRIMARY_PHOTO_CHECKBOX,
                 DELETE_CHECKBOX,
                 css_class="mb-3 formset-row",
@@ -686,18 +686,18 @@ class FileInline(InlineFormSetFactory):
 
 
 class ItemFileInline(FileInline):
-    fields = ["description", "file", "internal", "unique_item"]
+    fields = ["description", "file", "internal", "asset"]
 
     def construct_formset(self):
         formset = super().construct_formset()
-        with_level = offer_unique_items(formset, self.object)
-        return self.file_fields(formset, ["unique_item"] if with_level else [])
+        with_level = offer_assets(formset, self.object)
+        return self.file_fields(formset, ["asset"] if with_level else [])
 
 
-class UniqueItemLevelInline(InlineFormSetFactory):
+class AssetLevelInline(InlineFormSetFactory):
     """
-    Photos or files edited on a unique item's form. The rows belong to its item;
-    each chooses whether it is about this unique item or the item in general,
+    Photos or files edited on an asset's form. The rows belong to its item;
+    each chooses whether it is about this asset or the item in general,
     and existing ones can change that level.
     """
 
@@ -706,14 +706,14 @@ class UniqueItemLevelInline(InlineFormSetFactory):
 
     def get_formset_kwargs(self):
         kwargs = super().get_formset_kwargs()
-        unique_item = self.object
-        # A new item is saved together with the unique item; the formset then uses it.
+        asset = self.object
+        # A new item is saved together with the asset; the formset then uses it.
         try:
-            kwargs["instance"] = unique_item.item if unique_item is not None else Item()
+            kwargs["instance"] = asset.item if asset is not None else Item()
         except Item.DoesNotExist:
             kwargs["instance"] = Item()
-        if unique_item is not None and unique_item.pk:
-            kwargs["queryset"] = self.inline_model.objects.filter(Q(unique_item=unique_item) | Q(unique_item__isnull=True))
+        if asset is not None and asset.pk:
+            kwargs["queryset"] = self.inline_model.objects.filter(Q(asset=asset) | Q(asset__isnull=True))
         else:
             kwargs["queryset"] = self.inline_model.objects.none()
         return kwargs
@@ -725,7 +725,7 @@ class UniqueItemLevelInline(InlineFormSetFactory):
         return formset
 
 
-class UniqueItemImageInline(UniqueItemLevelInline):
+class AssetImageInline(AssetLevelInline):
     model = ItemImage
     prefix = "images"
     fields = ["description", "image", "is_primary"]
@@ -759,8 +759,8 @@ class UniqueItemImageInline(UniqueItemLevelInline):
         return formset
 
 
-class UniqueItemFileInline(FileInline, UniqueItemLevelInline):
-    # FileInline first: it hides internal files from the queryset UniqueItemLevelInline chooses.
+class AssetFileInline(FileInline, AssetLevelInline):
+    # FileInline first: it hides internal files from the queryset AssetLevelInline chooses.
     prefix = "files"
     factory_kwargs = {**FileInline.factory_kwargs, "form": LevelFileForm}
 
@@ -1098,7 +1098,7 @@ class StockChangeForm(Form):
 class ItemOrNewField(ModelChoiceField):
     """
     A serialized item, or "new:<name>" (offered last by the item
-    search) for a new one that is created only together with the unique item.
+    search) for a new one that is created only together with the asset.
     """
 
     def to_python(self, value):
@@ -1117,7 +1117,7 @@ class ItemOrNewField(ModelChoiceField):
 
 
 class NewItemAlongsideMixin:
-    """A unique item's form whose item may be new; it is created when the unique item is saved."""
+    """An asset's form whose item may be new; it is created when the asset is saved."""
 
     user = None
 
@@ -1134,7 +1134,7 @@ class NewItemAlongsideMixin:
     def _get_validation_exclusions(self):
         exclusions = super()._get_validation_exclusions()
         if self.new_item() is not None:
-            exclusions.add("item")  # saved just before the unique item
+            exclusions.add("item")  # saved just before the asset
         return exclusions
 
     def save(self, commit=True):
@@ -1149,15 +1149,15 @@ def user_label(user):
     return f"{user.get_full_name() or user.username} ({user.username})"
 
 
-class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
-    """Edit a unique item; who owns it and who is responsible is internal beyond first names."""
+class AssetForm(NewItemAlongsideMixin, ModelForm):
+    """Edit an asset; who owns it and who is responsible is internal beyond first names."""
 
     INTERNAL_FIELDS = ("purchase_price", "responsible_user", "owner_user", "owner_contact")
     OWNER_FIELDS = ("owner_user", "owner_first_name", "owner_contact")
-    OWNER_PERMISSION = "inventory.change_uniqueitem_owner"
+    OWNER_PERMISSION = "inventory.change_asset_owner"
 
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = [
             "item", "name", "location", "usage_level", "warranty_until", "notes",
             "responsible_team", "responsible_user", "owner_user", "owner_first_name", "owner_contact",
@@ -1178,7 +1178,7 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
             "procurement_source": Textarea(attrs={"rows": 2}),
         }
 
-    chosen_item = None  # a new unique item's item from step 1 (NewUniqueItemForm): existing, or new (unsaved)
+    chosen_item = None  # a new asset's item from step 1 (NewAssetForm): existing, or new (unsaved)
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -1187,15 +1187,15 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
         self.fields["location"].queryset = Location.active.all()
         self.fields["location"].required = True
         if self.instance.pk:
-            # A unique item stays the kind of thing it is.
+            # An asset stays the kind of thing it is.
             self.fields["item"].disabled = True
         elif self.chosen_item is not None and self.chosen_item.pk:
             self.fields["item"].initial = self.chosen_item
             self.fields["item"].disabled = True
         elif self.chosen_item is not None:
-            del self.fields["item"]  # new: created when the unique item is saved (NewItemAlongsideMixin)
+            del self.fields["item"]  # new: created when the asset is saved (NewItemAlongsideMixin)
         self.fields["usage_level"].choices = usage_level_choices(_("As set for the item"))
-        # Without a team of its own, the teams of its location are responsible (UniqueItem.effective_responsible_teams).
+        # Without a team of its own, the teams of its location are responsible (Asset.effective_responsible_teams).
         inherited = self.instance.location.effective_responsible_teams if self.instance.location_id else []
         self.fields["responsible_team"].empty_label = (
             _("As for its location: %(teams)s") % {"teams": ", ".join(str(team) for team in inherited)}
@@ -1221,15 +1221,15 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
         return [name for name in names if name in self.fields]
 
     def known_item(self):
-        """Its item: the unique item's, or the one chosen in step 1 for a new one; else None (still to be chosen)."""
+        """Its item: the asset's, or the one chosen in step 1 for a new one; else None (still to be chosen)."""
         return self.instance.item if self.instance.pk else self.chosen_item
 
     def from_item(self, part):
-        """What its item says, before the field of the unique item it goes with, once the item is known
-        (unique_item_from_item.html)."""
+        """What its item says, before the field of the asset it goes with, once the item is known
+        (asset_from_item.html)."""
         if self.known_item() is None:
             return []
-        return [layout.HTML('{% include "inventory/unique_item_from_item.html" with part="' + part + '" %}')]
+        return [layout.HTML('{% include "inventory/asset_from_item.html" with part="' + part + '" %}')]
 
     def layout_fields(self):
         return [
@@ -1237,7 +1237,7 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
             *self.from_item("item"),
             "name",
             "location",
-            # What the item says first, then what the unique item may set for itself.
+            # What the item says first, then what the asset may set for itself.
             *self.from_item("usage"),
             "usage_level",
             *self.from_item("description"),
@@ -1248,9 +1248,9 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
             Section(
                 _("Owner"),
                 layout.HTML('<p class="text-muted small">{}</p>'.format(
-                    _("Only admins or people with the permission can change the owner after the unique item was created.")
+                    _("Only admins or people with the permission can change the owner after the asset was created.")
                     if self.owner_locked else
-                    _("Leave empty if the unique item belongs to the ZAM. First names are shown publicly."))),
+                    _("Leave empty if the asset belongs to the ZAM. First names are shown publicly."))),
                 *self.optional("owner_user"), "owner_first_name", *self.optional("owner_contact"),
             ),
             Section(
@@ -1267,12 +1267,12 @@ class UniqueItemForm(NewItemAlongsideMixin, ModelForm):
 
 
 class LabelIdChoiceForm(Form):
-    """Every unique item gets its label ID when it is created: a reserved label or a new one."""
+    """Every asset gets its label ID when it is created: a reserved label or a new one."""
 
     GENERATE, RESERVED = "generate", "reserved"
     label_choice = ChoiceField(
         label=label_id_naming.NAME, initial=GENERATE, widget=RadioSelect,
-        # Nothing is printed here: the new unique item's page offers its label.
+        # Nothing is printed here: the new asset's page offers its label.
         choices=[(GENERATE, _("Generate a new ID")),
                  (RESERVED, _("Use a pre-printed label"))],
     )
@@ -1317,8 +1317,8 @@ class LabelIdChoiceForm(Form):
         return cleaned
 
 
-class NewUniqueItemForm(LabelIdChoiceForm, UniqueItemForm):
-    """Step 2 of a new unique item (CreateUniqueItemView): the unique item itself, its item chosen in step 1
+class NewAssetForm(LabelIdChoiceForm, AssetForm):
+    """Step 2 of a new asset (CreateAssetView): the asset itself, its item chosen in step 1
     (`item`: existing, or new and unsaved, created with it). Without `item` the item field is in the form."""
 
     def __init__(self, *args, item=None, **kwargs):
@@ -1335,10 +1335,10 @@ class NewUniqueItemForm(LabelIdChoiceForm, UniqueItemForm):
         return [layout.Fieldset(_("Label"), self.label_row()), *super().layout_fields()]
 
 
-class UniqueItemItemForm(Form):
-    """Step 1 of a new unique item (CreateUniqueItemView): its item, found in the search, or a new one ("Create new
-    item …" at its end) with what it says for all of its unique items. A new item is not saved here: it is created
-    together with its first unique item in step 2."""
+class AssetItemForm(Form):
+    """Step 1 of a new asset (CreateAssetView): its item, found in the search, or a new one ("Create new
+    item …" at its end) with what it says for all of its assets. A new item is not saved here: it is created
+    together with its first asset in step 2."""
 
     item = ItemOrNewField(
         label=_("Item"), queryset=Item.active.filter(kind=Item.Kind.SERIALIZED),
@@ -1363,7 +1363,7 @@ class UniqueItemItemForm(Form):
         new_part = [layout.Fieldset(
             _("For a new item"),
             layout.HTML('<p class="text-muted small">{}</p>'.format(
-                _("Only for a new item: what it says for all of its unique items. An existing item keeps what it "
+                _("Only for a new item: what it says for all of its assets. An existing item keeps what it "
                   "says; change that on the item."))),
             "category", "description", "usage_level")] if self.new_allowed else []
         self.helper.layout = layout.Layout("item", *new_part)
@@ -1375,7 +1375,7 @@ class UniqueItemItemForm(Form):
         return item
 
     def draft(self):
-        """What step 2 needs of a new item (kept in the session until the unique item is saved), or None for an
+        """What step 2 needs of a new item (kept in the session until the asset is saved), or None for an
         existing one."""
         item = self.cleaned_data["item"]
         if item.pk:
@@ -1386,11 +1386,11 @@ class UniqueItemItemForm(Form):
                 "usage_level": self.cleaned_data.get("usage_level", "")}
 
 
-class FirstUniqueItemForm(LabelIdChoiceForm, ModelForm):
-    """Creating a serialized item includes its first unique item, like stock for a bulk item."""
+class FirstAssetForm(LabelIdChoiceForm, ModelForm):
+    """Creating a serialized item includes its first asset, like stock for a bulk item."""
 
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = ["location"]
         widgets = {"location": LocationSelect(url="location-autocomplete",
                                                   attrs={"data-placeholder": _("Search for a location…")})}
@@ -1405,11 +1405,11 @@ class FirstUniqueItemForm(LabelIdChoiceForm, ModelForm):
         return True
 
 
-class FirstUniqueItemInline(InlineFormSetFactory):
-    model = UniqueItem
-    form_class = FirstUniqueItemForm
+class FirstAssetInline(InlineFormSetFactory):
+    model = Asset
+    form_class = FirstAssetForm
     fields = ["location"]
-    prefix = "first_unique_item"
+    prefix = "first_asset"
     factory_kwargs = {"extra": 0, "min_num": 1, "max_num": 1, "validate_min": True, "validate_max": True,
                       "can_delete": False, "can_order": False}
 
@@ -1424,13 +1424,13 @@ class FirstUniqueItemInline(InlineFormSetFactory):
         formset.helper.form_tag = False
         formset.helper.disable_csrf = True
         formset.helper.include_media = False
-        formset.helper.form_title = _("First unique item")
+        formset.helper.form_title = _("First asset")
         formset.helper.layout = layout.Layout("location", LabelIdChoiceForm.label_row())
         return formset
 
 
-class DisposeUniqueItemForm(Form):
-    reason = ChoiceField(label=_("Reason"), choices=UniqueItem.DisposalReason.choices, widget=RadioSelect)
+class DisposeAssetForm(Form):
+    reason = ChoiceField(label=_("Reason"), choices=Asset.DisposalReason.choices, widget=RadioSelect)
     note = CharField(
         label=_("Note (optional)"), required=False, max_length=2000,
         widget=Textarea(attrs={"class": "form-control", "rows": 3}),
@@ -1449,9 +1449,9 @@ class QuickFileForm(ModelForm):
         fields = ["file", "description", "internal"]
 
 
-class MoveUniqueItemForm(ModelForm):
+class MoveAssetForm(ModelForm):
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = ["location"]
         widgets = {"location": LocationSelect(url="location-autocomplete",
                                                   attrs={"data-placeholder": _("Search for a location…")})}

@@ -1,4 +1,4 @@
-// The editors for one field on a page (a location's purpose, description and responsible teams, a unique item's
+// The editors for one field on a page (a location's purpose, description and responsible teams, an asset's
 // notes and responsibility): each [data-field-editor] section becomes a dialog, opened by
 // [data-field-editor-open="<its id>"]. It submits normally; on errors the page comes back with that dialog open
 // (data-open). With data-field-editor-focus="false" the dialog leaves the focus free: a search field (Select2) opens

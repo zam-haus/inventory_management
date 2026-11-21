@@ -1,6 +1,6 @@
 # Markdown texts
 
-The description of items and the notes of unique items are Markdown, rendered by the `markdown` filter
+The description of items and the notes of assets are Markdown, rendered by the `markdown` filter
 (`inventory/templatetags/mytemplatetags.py`, only the tags in `MARKDOWN_TAGS`). A text is shown in a section with
 its own heading (an h2: "Notes", "About this item"), so its headings go below it: `#` becomes an h3, `##` an h4,
 and so on, at most an h6; they are styled smaller than the section's heading.

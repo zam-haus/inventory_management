@@ -1,12 +1,15 @@
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
+from .helpers import unapply_maps
 
 
 class ItemDeletionMigrationTests(TransactionTestCase):
     def test_existing_zero_stock_items_are_marked_without_removing_rows(self):
         before = [("inventory", "0015_location_is_deleted")]
         after = [("inventory", "0016_item_is_deleted")]
+        executor = MigrationExecutor(connection)
+        unapply_maps()
         executor = MigrationExecutor(connection)
         executor.migrate(before)
         try:

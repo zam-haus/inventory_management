@@ -5,7 +5,7 @@ from . import plans
 from inventory.admin import ItemAdmin, LocationTypeAdmin
 
 from .models import (BackgroundLayer, FloorPlan, ItemMap, LocationShape, LocationTypeMap, SurveyedPoint,
-                     UniqueItemPosition)
+                     AssetPosition)
 
 
 # Plain ModelAdmins: GeoDjango's map widgets load map tiles from third parties. Positions and plans are placed on
@@ -81,13 +81,13 @@ class LocationTypeMapAdmin(admin.ModelAdmin):
 
 
 class ItemMapInline(admin.StackedInline):
-    """On the item's admin page: how its unique items are usually placed on the map (each can differ)."""
+    """On the item's admin page: how its assets are usually placed on the map (each can differ)."""
     model = ItemMap
     can_delete = False
-    verbose_name_plural = _("map (unique items)")
+    verbose_name_plural = _("map (assets)")
     fields = ("default_kind", ("default_width_cm", "default_depth_cm"))
 
-    # Only on the page of an item that has unique items (not when adding one: its kind is not chosen yet).
+    # Only on the page of an item that has assets (not when adding one: its kind is not chosen yet).
     def _shown(self, obj):
         return obj is not None and obj.kind == obj.Kind.SERIALIZED
 
@@ -107,13 +107,13 @@ class ItemMapInline(admin.StackedInline):
 ItemAdmin.inlines = [*ItemAdmin.inlines, ItemMapInline]
 
 
-@admin.register(UniqueItemPosition)
-class UniqueItemPositionAdmin(admin.ModelAdmin):
-    list_display = ("unique_item", "kind", "width_cm", "depth_cm")
+@admin.register(AssetPosition)
+class AssetPositionAdmin(admin.ModelAdmin):
+    list_display = ("asset", "kind", "width_cm", "depth_cm")
     list_filter = ("kind",)
-    autocomplete_fields = ("unique_item",)
+    autocomplete_fields = ("asset",)
     readonly_fields = ("geometry",)
-    fields = ("unique_item", "kind", "geometry", "rotation", "width_cm", "depth_cm")
+    fields = ("asset", "kind", "geometry", "rotation", "width_cm", "depth_cm")
 
     def has_add_permission(self, request):
         return False  # placed on the map

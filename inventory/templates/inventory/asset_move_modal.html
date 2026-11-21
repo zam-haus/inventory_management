@@ -1,8 +1,8 @@
 {% load i18n django_bootstrap5 icons slots locations %}
-{# Move a unique item: search for the new location or scan its label (unique_item_move.js). #}
+{# Move an asset: search for the new location or scan its label (asset_move.js). #}
 <div class="modal fade" id="move-modal" tabindex="-1" aria-labelledby="move-modal-title" aria-hidden="true">
     <div class="modal-dialog">
-        <form class="modal-content" method="post" action="{% url 'move_unique_item' object.pk %}">
+        <form class="modal-content" method="post" action="{% url 'move_asset' object.pk %}">
             {% csrf_token %}
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="move-modal-title">{% trans "Move" %}</h2>
@@ -12,7 +12,7 @@
                 <p class="text-muted">{% location_label object.location subtitle=False info=False as location_label %}{% blocktrans with location=location_label %}Currently at {{ location }}.{% endblocktrans %}</p>
                 {# The field's QR button scans the new location's label (widgets.LocationSelect). #}
                 {% bootstrap_field move_form.location %}
-                {% slot "unique_item_move.extra" %}
+                {% slot "asset_move.extra" %}
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>

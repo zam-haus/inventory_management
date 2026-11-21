@@ -31,9 +31,9 @@ class DissolveLocationView(PermissionRequiredMixin, View):
             "object": plan.root, "recursive": plan.recursive, "delete_root": plan.delete_root,
             # The plan ends with a choice: keep the location or delete it once empty.
             "delete_root_denied": location_deletion_denied(request.user, plan.root) or (
-                _("Unique items are still stored here. Move them or remove them from the inventory first.")
-                if plan.root_unique_items else None),
-            "blocking_unique_items": plan.blocking_unique_items,
+                _("Assets are still stored here. Move them or remove them from the inventory first.")
+                if plan.root_assets else None),
+            "blocking_assets": plan.blocking_assets,
             "form": form if form is not None else DissolveLocationForm(plan=plan, user=request.user),
         })
 

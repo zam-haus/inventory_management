@@ -136,7 +136,7 @@ label ID's Code 128 belongs to, as a label's QR code does.
 
 `list {{ contents }}` lists what is at a location, one entry per line: first the locations in it (a pallet's
 cartons) with their code, then items with their amount right-aligned in a column of its own ("12 Stk", "~5 Stk";
-none for quick items) and unique items with a bullet there and their label ID right after the name in bold monospace and, where the
+none for quick items) and assets with a bullet there and their label ID right after the name in bold monospace and, where the
 owners differ, whose they are if not the ZAM's, on a line of their own below the name ("Fremdeigentum: Erika"; one
 owner: `owner`, said once). It fills what is left of its row or column. **What does not fit goes on on further
 labels:** the whole design is drawn again for the next entries, so a heading with the QR code repeats; `page` and
@@ -195,9 +195,9 @@ objects may be used, also along relations: `{{ location.parent_location.name }}`
 | `location.purpose` | `label_id` its label ID as printed | |
 | `contents` for `list`: what is right at the location (numbers sorted by value) | | |
 | `responsible` the teams responsible for it, also from a location above it | | |
-| `owned` whether anything right at it has an owner (items or unique items, not just locations in it) | | |
+| `owned` whether anything right at it has an owner (items or assets, not just locations in it) | | |
 | `owner` whose it all is, if one owner's other than the ZAM: the first name; empty for the ZAM's | | |
-| `owners_differ` whether it belongs to different owners (then `contents` marks the unique items) | | |
+| `owners_differ` whether it belongs to different owners (then `contents` marks the assets) | | |
 | `qr` the code via the label host | `qr` its label ID and the location's code (`…/K7R4XD/WH-1.R303.A`), leading to the item there | `qr` the ID via the label host |
 
 Locations on labels follow the rule of the pages ([how locations are shown](locations.md#how-locations-are-shown)):
@@ -205,9 +205,9 @@ what it is called first, `location.title`, its code after or below it, inverted 
 (`font mono  bold  invert`, with `width auto` in a column: as wide as the code). A text that comes out as nothing
 at all takes no room and draws nothing, not even its inverted box (e.g. the code of an item stored nowhere).
 
-Templates for **unique items** have `unique_item` (e.g. `unique_item.name`, its own name if it has one;
-`unique_item.owner_first_name_display`, its owner's
-first name if it is not the ZAM's; `unique_item.has_owner`), `item` (what it is), `location`, `label_id` (its
+Templates for **assets** have `asset` (e.g. `asset.name`, its own name if it has one;
+`asset.owner_first_name_display`, its owner's
+first name if it is not the ZAM's; `asset.has_owner`), `item` (what it is), `location`, `label_id` (its
 label ID) and `qr` (the ID via the label host).
 
 All labels also have `label_id_name`, what label IDs are called (ZAMid), and `page` and `pages` (see
@@ -249,7 +249,7 @@ needs nothing of the inventory's templates. Deactivated templates are neither of
 
 Which of them are meant for a subject, and in which order, say the template's **rules**: conditions with the
 same variables as in `{% if %}`, each with a print priority ([label printing](label-printing.md#label-templates-and-images)).
-A unique item is also offered the label ID templates, by its label ID.
+An asset is also offered the label ID templates, by its label ID.
 
 ## Examples
 

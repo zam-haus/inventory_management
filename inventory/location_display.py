@@ -2,9 +2,9 @@
 How locations are shown (docs/locations.md): the icon of its type first (set per type in the admin, else that of its
 category), then what people call it, its purpose, else
 its name (the name small next to a purpose); its code after it, always alike: white monospace on muted grey (class
-loc-code, inventory/locations.css). A path names each location above it so, too. Items and unique items have the
+loc-code, inventory/locations.css). A path names each location above it so, too. Items and assets have the
 icon of their kind before their names (docs/icons.md). Template tags: {% load locations %}{% location_label location %},
-{% location_path location %}, {% location_code code %}, {% item_label item %}, {% unique_item_label unique_item %}.
+{% location_path location %}, {% location_code code %}, {% item_label item %}, {% asset_label asset %}.
 """
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
@@ -110,14 +110,14 @@ def item_html(item, url=None):
     return format_html('<span class="item-label">{} {}</span>', type_icon(item_icon(item)), name)
 
 
-def unique_item_html(unique_item, url=None, icon=True):
-    """A unique item with its icon before its name (UniqueItem.name_html: item and own name, then the label ID). With
+def asset_html(asset, url=None, icon=True):
+    """An asset with its icon before its name (Asset.name_html: item and own name, then the label ID). With
     url, the name is a link and the label ID follows outside it, as a location's code chip (icon=False: where a row
     shows the icon already)."""
-    title = format_html('<span class="item-title">{}</span>', unique_item.title)
+    title = format_html('<span class="item-title">{}</span>', asset.title)
     if url:
         title = format_html('<a href="{}">{}</a>', url, title)
-    name = format_html("{} {}", title, unique_item.code_html)
+    name = format_html("{} {}", title, asset.code_html)
     if icon:
         name = format_html("{} {}", type_icon("box-star"), name)
     return format_html('<span class="item-label">{}</span>', name)
@@ -125,13 +125,13 @@ def unique_item_html(unique_item, url=None, icon=True):
 
 
 def object_html(obj, url=None):
-    """A location, item or unique item, each with its icon (e.g. what a label ID belongs to); anything else as text."""
-    from .models import Item, Location, UniqueItem
+    """A location, item or asset, each with its icon (e.g. what a label ID belongs to); anything else as text."""
+    from .models import Item, Location, Asset
 
     if isinstance(obj, Location):
         return label_html(obj, url=url, subtitle=False)
     if isinstance(obj, Item):
         return item_html(obj, url=url)
-    if isinstance(obj, UniqueItem):
-        return unique_item_html(obj, url=url)
+    if isinstance(obj, Asset):
+        return asset_html(obj, url=url)
     return format_html('<a href="{}">{}</a>', url, obj) if url else format_html("{}", obj)

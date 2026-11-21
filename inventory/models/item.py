@@ -1,8 +1,8 @@
 """Items and what describes them: categories, units, photos, files and barcodes.
 
 An item is either a bulk item, counted per location in ItemLocation, or a
-serialized item, tracked as unique items: single physical objects with their own
-label ID (unique_item.py). Never both."""
+serialized item, tracked as assets: single physical objects with their own
+label ID (asset.py). Never both."""
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -100,19 +100,19 @@ class Item(SoftDeleteModel):
     procurement_source = models.TextField(_("procurement source"), blank=True)
     usage_level = models.CharField(
         _("usage level"), max_length=8, choices=UsageLevel.choices, blank=True,
-        help_text=_("Default for the unique items of this item; each one can override it."),
+        help_text=_("Default for the assets of this item; each one can override it."),
     )
 
     @property
     def general_images(self):
-        """Photos of the item in general, not of one of its unique items (uses prefetched photos)."""
-        return [image for image in self.itemimage_set.all() if image.unique_item_id is None]
+        """Photos of the item in general, not of one of its assets (uses prefetched photos)."""
+        return [image for image in self.itemimage_set.all() if image.asset_id is None]
 
     @property
-    def unique_item_images(self):
-        """Photos of its unique items still in the inventory (uses prefetched photos and unique items)."""
+    def asset_images(self):
+        """Photos of its assets still in the inventory (uses prefetched photos and assets)."""
         return [image for image in self.itemimage_set.all()
-                if image.unique_item_id is not None and image.unique_item.disposed_at is None]
+                if image.asset_id is not None and image.asset.disposed_at is None]
 
     @property
     def is_serialized(self):
@@ -130,9 +130,9 @@ class Item(SoftDeleteModel):
         if self.pk:
             previous = type(self).objects.filter(pk=self.pk).values_list("kind", flat=True).first()
             if previous is not None and previous != self.kind and (
-                self.itemlocation_set.exists() or self.unique_items.exists()
+                self.itemlocation_set.exists() or self.assets.exists()
             ):
-                errors["kind"] = _("The kind can only change while the item has no stock entries and no unique items.")
+                errors["kind"] = _("The kind can only change while the item has no stock entries and no assets.")
         if errors:
             raise ValidationError(errors)
 
@@ -255,8 +255,8 @@ def replaced_file_cleanup(instance, field_name, using, thumbnails=False):
 
 class ItemLevelMixin(models.Model):
     """
-    Photos and files belong to an item; set `unique_item` for those of one
-    unique item only (e.g. its invoice), leave it empty for the item in general
+    Photos and files belong to an item; set `asset` for those of one
+    asset only (e.g. its invoice), leave it empty for the item in general
     (e.g. a manual). The level can be changed later.
     """
 
@@ -265,16 +265,16 @@ class ItemLevelMixin(models.Model):
 
     @property
     def is_general(self):
-        return self.unique_item_id is None
+        return self.asset_id is None
 
     def clean(self):
         super().clean()
-        if self.unique_item_id and self.item_id and self.unique_item.item_id != self.item_id:
-            raise ValidationError({"unique_item": _("This unique item belongs to another item.")})
+        if self.asset_id and self.item_id and self.asset.item_id != self.item_id:
+            raise ValidationError({"asset": _("This asset belongs to another item.")})
 
     def save(self, *args, **kwargs):
-        if self.unique_item_id:
-            self.item_id = self.unique_item.item_id
+        if self.asset_id:
+            self.item_id = self.asset.item_id
         super().save(*args, **kwargs)
 
 
@@ -285,19 +285,19 @@ class ItemImage(ItemLevelMixin, models.Model):
         # The primary photo comes first wherever photos are shown.
         ordering = ["-is_primary", "pk"]
         constraints = [
-            # One primary photo for the item in general and one per unique item.
-            models.UniqueConstraint(fields=["item"], condition=models.Q(is_primary=True, unique_item__isnull=True),
+            # One primary photo for the item in general and one per asset.
+            models.UniqueConstraint(fields=["item"], condition=models.Q(is_primary=True, asset__isnull=True),
                                     name="itemimage_one_general_primary"),
-            models.UniqueConstraint(fields=["unique_item"], condition=models.Q(is_primary=True),
-                                    name="itemimage_one_primary_per_unique_item"),
+            models.UniqueConstraint(fields=["asset"], condition=models.Q(is_primary=True),
+                                    name="itemimage_one_primary_per_asset"),
         ]
 
     image = models.ImageField(_("image"), upload_to=get_item_upload_path)
     description = models.CharField(_("description"), max_length=512, blank=True)
     is_primary = models.BooleanField(_("primary photo"), default=False)
     item = models.ForeignKey("Item", on_delete=models.CASCADE, verbose_name=_("item"))
-    unique_item = models.ForeignKey(
-        "UniqueItem", on_delete=models.CASCADE, null=True, blank=True, related_name="images",
+    asset = models.ForeignKey(
+        "Asset", on_delete=models.CASCADE, null=True, blank=True, related_name="images",
         verbose_name=_("belongs to"),
     )
     ocr_text = models.TextField(_("ocr text"), blank=True, null=True, editable=False)
@@ -342,7 +342,7 @@ def delete_image(sender, instance, using, **kwargs):
 
 
 class Document(models.Model):
-    """A file attached to an item or unique item. Internal documents need inventory.view_internal_details."""
+    """A file attached to an item or asset. Internal documents need inventory.view_internal_details."""
 
     file = models.FileField(_("file"), upload_to=get_document_upload_path, max_length=255)
     description = models.CharField(_("description"), max_length=512, blank=True)
@@ -362,8 +362,8 @@ class Document(models.Model):
 
 class ItemFile(ItemLevelMixin, Document):
     item = models.ForeignKey("Item", on_delete=models.CASCADE, verbose_name=_("item"))
-    unique_item = models.ForeignKey(
-        "UniqueItem", on_delete=models.CASCADE, null=True, blank=True, related_name="files",
+    asset = models.ForeignKey(
+        "Asset", on_delete=models.CASCADE, null=True, blank=True, related_name="files",
         verbose_name=_("belongs to"),
     )
 

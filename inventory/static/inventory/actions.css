@@ -130,7 +130,7 @@
 /* Inline Bootstrap Icons ({% icon %}, inventory/icons.py) sit on the text baseline like a glyph. */
 .bi { vertical-align: -.125em; flex-shrink: 0; }
 
-/* The icon of the kind before the title of a location, item or unique item page (docs/icons.md). */
+/* The icon of the kind before the title of a location, item or asset page (docs/icons.md). */
 .title-kind { margin-right: .4em; color: #59636e; font-size: .85em; }
 .location-title-row .title-kind { margin-right: 0; }
 

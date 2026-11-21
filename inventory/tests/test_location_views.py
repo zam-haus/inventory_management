@@ -391,7 +391,7 @@ class PrintableInventoryTests(TestCase):
 
     def test_query_count_does_not_grow_with_items_or_tree_depth(self):
         # The selection checked, then with its types (their icons), the locations and the paths above them, entries,
-        # images and unique items; recursion adds parent relationships, and the locations above those below. One
+        # images and assets; recursion adds parent relationships, and the locations above those below. One
         # more for the icons the location types choose (icons.type_icon_names), once.
         with self.assertNumQueries(7):
             self.report([self.root])

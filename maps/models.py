@@ -2,7 +2,7 @@
 
 Positions are stored in WGS84 (EPSG:4326); sizes, rotations and plan alignment are computed in the metric
 MAPS_LOCAL_SRID (geo.py). Vertically, a position belongs to the level its location is in (levels.py), so a
-location or unique item never names its level itself.
+location or asset never names its level itself.
 """
 import re
 from pathlib import Path
@@ -209,8 +209,8 @@ class LocationTypeMap(models.Model):
 
 
 class ItemMap(models.Model):
-    """How the unique items of an item are usually placed on the map: the shape the placing dialog starts with, and
-    the size of a rectangle (a workbench: 200 × 80 cm). Each unique item can be placed differently."""
+    """How the assets of an item are usually placed on the map: the shape the placing dialog starts with, and
+    the size of a rectangle (a workbench: 200 × 80 cm). Each asset can be placed differently."""
     item = models.OneToOneField("inventory.Item", on_delete=models.CASCADE, related_name="map_settings",
                                 verbose_name=_("item"))
     default_kind = models.CharField(_("usual shape"), max_length=10, choices=Shape.Kind.choices,
@@ -227,25 +227,25 @@ class ItemMap(models.Model):
         return str(self.item)
 
 
-class UniqueItemPosition(Shape):
-    """Where exactly a unique item is, in addition to its location: a point, a rectangle or an area. Points are not
-    shown on the map at first (its layer "Unique items (points)"), only when a link names one."""
-    unique_item = models.OneToOneField("inventory.UniqueItem", on_delete=models.CASCADE, related_name="map_position",
-                                       verbose_name=_("unique item"))
+class AssetPosition(Shape):
+    """Where exactly an asset is, in addition to its location: a point, a rectangle or an area. Points are not
+    shown on the map at first (its layer "Assets (points)"), only when a link names one."""
+    asset = models.OneToOneField("inventory.Asset", on_delete=models.CASCADE, related_name="map_position",
+                                       verbose_name=_("asset"))
     width_cm = models.PositiveIntegerField(_("width (cm)"), null=True, blank=True,
                                            help_text=_("Empty: the default of the item."))
     depth_cm = models.PositiveIntegerField(_("depth (cm)"), null=True, blank=True,
                                            help_text=_("Empty: the default of the item."))
 
     class Meta:
-        verbose_name = _("unique item position")
-        verbose_name_plural = _("unique item positions")
+        verbose_name = _("asset position")
+        verbose_name_plural = _("asset positions")
 
     def __str__(self):
-        return str(self.unique_item)
+        return str(self.asset)
 
     def usual_size_cm(self):
-        size = getattr(self.unique_item.item, "map_settings", None)
+        size = getattr(self.asset.item, "map_settings", None)
         return (size.default_width_cm, size.default_depth_cm) if size else None
 
 

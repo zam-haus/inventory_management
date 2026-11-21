@@ -72,15 +72,15 @@ def for_item(item):
                    Image.thumbnail(images[0].image, str(item)) if images else None, item.get_absolute_url())
 
 
-def for_unique_item(unique_item, own_images, images):
+def for_asset(asset, own_images, images):
     """Its item's description, not its notes; disposed ones say so, without why."""
-    item = unique_item.item
+    item = asset.item
     description = plain(item.description) or (item.category.full_name if item.category else "")
-    if unique_item.is_disposed:
+    if asset.is_disposed:
         description = Truncator(f"{_('Disposed.')} {description}".strip()).chars(DESCRIPTION_LENGTH)
     photo = (own_images or images or [None])[0]
-    return Preview(str(unique_item), description,
-                   Image.thumbnail(photo.image, str(unique_item)) if photo else None, unique_item.get_absolute_url())
+    return Preview(str(asset), description,
+                   Image.thumbnail(photo.image, str(asset)) if photo else None, asset.get_absolute_url())
 
 
 def for_location(location):

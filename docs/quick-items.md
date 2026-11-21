@@ -23,9 +23,9 @@ overview at the top. They are edited right in the list:
 * **Edit details** (pencil) opens the item's form. Entering an amount there turns the quick-item into
   a regular item, which can no longer return to an unknown amount. Without `inventory.change_item` it is
   disabled and says why.
-* **Convert into a unique item** (the unique item's icon) makes the quick-item a serialized item
-  with one unique item at the location and a label ID, as on a bulk item's page with one piece
-  ([unique items](unique-items.md)); cancelling goes back to the location. It is disabled, with the reason,
+* **Convert into an asset** (the asset's icon) makes the quick-item a serialized item
+  with one asset at the location and a label ID, as on a bulk item's page with one piece
+  ([assets](assets.md)); cancelling goes back to the location. It is disabled, with the reason,
   while the item has another place, and without the permissions.
 
 Quick-items are found by the regular item search. Managing them requires

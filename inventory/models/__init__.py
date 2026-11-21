@@ -12,7 +12,7 @@ from .stock import (
     FEW, MANY, ItemLocation,
     amount_kind, amount_without_zeros, format_amount, stock_change,
 )
-from .unique_item import UniqueItem, get_unique_item_upload_path
+from .asset import Asset, get_asset_upload_path
 from .label_id import LabelId, LabelIdAccess, LabelIdImmutable
 from .change_log import ChangeLog
 from .cleanup import CleanupImport
@@ -22,7 +22,7 @@ __all__ = [
     "UsageLevel", "USAGE_LEVEL_DESCRIPTIONS", "USAGE_LEVEL_ICONS", "get_document_upload_path", "get_item_upload_path",
     "LabelTemplateRule", "Location", "LocationAxis", "LocationFormerCode", "LocationLabelTemplate", "LocationNumberRange", "LocationType", "get_location_overview_upload_path",
     "FEW", "MANY", "ItemLocation", "amount_kind", "amount_without_zeros", "format_amount", "stock_change",
-    "UniqueItem", "get_unique_item_upload_path",
+    "Asset", "get_asset_upload_path",
     "LabelId", "LabelIdAccess", "LabelIdImmutable",
     "ChangeLog",
     "CleanupImport",

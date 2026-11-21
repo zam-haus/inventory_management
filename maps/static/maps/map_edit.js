@@ -1,16 +1,16 @@
 // The edit mode of the map page (maps/map.html, for map editors: all staff, maps.edit_map). A click selects a
-// building part, storage unit or unique item; areas get draggable corners (Leaflet-Geoman) and are dragged as a whole
+// building part, storage unit or asset; areas get draggable corners (Leaflet-Geoman) and are dragged as a whole
 // by their inside, rectangles a middle handle to move and one on each side to turn, points a handle (the box above
 // fades while dragging). A click beside the selection lets it go. Corners snap to the
 // corners and edges around, turning to the edges nearby and the plan's walls (Alt while dragging: no snapping; the
 // first snap says so beside the point). The shapes are changed, steps undone and keys handled as in the grey box of a
-// location's or unique item's page (map_shape_edit.js).
+// location's or asset's page (map_shape_edit.js).
 // Above the selection, on the map, a box says what it belongs to (changeable: take_from), with "Save" while there is a
 // change, and an X: asked first, the position is removed at once and the shape stays for another location; a shape
 // that belongs to nothing goes. A chosen corner gets an X, too. Below "Stop editing": "Save" and "Discard" while there is a
 // change, the "New" buttons while nothing is selected. Saving goes to the same views as the placing dialog
 // (LocationShapeView, ItemPositionView); then the level is drawn anew, the saved one still selected.
-// "Add a position": first what it is for, a location or unique item of this level without a position (views.unplaced),
+// "Add a position": first what it is for, a location or asset of this level without a position (views.unplaced),
 // in the box in the middle of the map; then the bar offers the shapes it can have, the usual one chosen, and it is
 // drawn: a point by a click, an area by its corners, a rectangle by a corner and then its width and depth (Enter) or
 // the opposite corner (clicked, or dragged from one to the other). A location with dimensions (Location.footprint_cm)
@@ -19,7 +19,7 @@
 // next ones without a position of the chosen one's type follow in the order of their codes; saved together
 // (views.LocationShapeRowView). Leaving the page or the edit mode ("Stop editing", Esc) with a change not saved asks first; Esc
 // while drawing a new one drops it instead. A popup open when the edit mode starts selects its building part,
-// storage unit or unique item; so does the pencil in such a popup. Enter or Ctrl+S (⌘S) saves; Delete or Backspace
+// storage unit or asset; so does the pencil in such a popup. Enter or Ctrl+S (⌘S) saves; Delete or Backspace
 // does what the box's X does (a chosen corner of an area goes first). Each step on the
 // selected position can be undone and redone (the arrows beside "Stop editing", the browser's back and forward, Ctrl+Z).
 (function () {
@@ -48,7 +48,7 @@
     var fixedText = bar.querySelector('[data-edit-size-fixed]');
     var ROW_MAX = 50;
     // {pk, code, title, kinds, default_kind, size, size_fixed} of the locations offered for a new position, or to
-    // change to; unique items (item: true, their location's code) only for a new one
+    // change to; assets (item: true, their location's code) only for a new one
     var candidates = [];
     var chosen = null, active = -1, hits = [];
 
@@ -157,7 +157,7 @@
         return t ? window.typeName(t.icon, t.title + (t.code ? ' · ' + t.code : '')) : '';
     }
 
-    // The box above the position: what it belongs to (a button to change it; for unique items only shown), or the
+    // The box above the position: what it belongs to (a button to change it; for assets only shown), or the
     // search while choosing; the X ends what it belongs to, or drops a shape that belongs to nothing yet.
     function showAssignment() {
         if (!selected) {
@@ -188,7 +188,7 @@
     }
 
     // The locations of this level without a position (views.unplaced; with a `kind`: whose type allows it), for a new
-    // one or another; `withItems`: the unique items without one, too (a shape of a location goes to another location
+    // one or another; `withItems`: the assets without one, too (a shape of a location goes to another location
     // only).
     function loadCandidates(kind, withItems) {
         candidates = [];
@@ -216,7 +216,7 @@
     });
 
     // The X: a shape that belongs to nothing (yet) is dropped. Else, asked first, the position is removed and saved at
-    // once; a location's shape stays, as a new one, to give it to another location (a unique item's goes).
+    // once; a location's shape stays, as a new one, to give it to another location (an asset's goes).
     var unassignDialog = document.querySelector('[data-edit-unassign]');
     removeButton.addEventListener('click', function () {
         if (!selected) {
@@ -562,7 +562,7 @@
         }
     });
 
-    // A new position: first what it is for, a location or unique item of this level that has none yet.
+    // A new position: first what it is for, a location or asset of this level that has none yet.
     function startNew() {
         clearSelection();
         selected = {isNew: true, choosing: true, kind: null, rotation: walls() || 0, size: null, count: 0,
@@ -738,7 +738,7 @@
         var pk = !selected.isNew && chosen ? chosen.pk : p.pk;
         var body = new FormData(), url;
         body.append('csrfmiddlewaretoken', bar.querySelector('[name=csrfmiddlewaretoken]').value);
-        if (p.category === 'item') {  // unique items keep their position (only shown in the box)
+        if (p.category === 'item') {  // assets keep their position (only shown in the box)
             url = strings.itemUrl.replace('/0/', '/' + p.pk + '/');
         } else {
             url = strings.shapeUrl.replace('/0/', '/' + pk + '/');
@@ -780,7 +780,7 @@
                 return page.reload();
             })
             .then(function () {
-                var layer = editing && id && ZamMap.reveal(page.drawn, id);  // also a point of a unique item
+                var layer = editing && id && ZamMap.reveal(page.drawn, id);  // also a point of an asset
                 if (layer && map.hasLayer(layer)) {
                     select(layer);
                 }

@@ -93,8 +93,8 @@ EXPORTED_MODELS = {
         "replace": {},
         "filter": {"internal": False},  # internal documents: invoices, anything with personal data
     },
-    "inventory.uniqueitem": {
-        "public": "notes disposal_note",  # shown on the unique item's page
+    "inventory.asset": {
+        "public": "notes disposal_note",  # shown on the asset's page
         "replace": {
             "purchase_price": cleared,  # internal
             "responsible_user": cleared,

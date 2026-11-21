@@ -1,4 +1,4 @@
-// Photos and files of item and unique item forms: a horizontal gallery of what
+// Photos and files of item and asset forms: a horizontal gallery of what
 // is attached, plus an "add" tile. Adding, replacing, editing and deleting
 // happen in a modal that edits the formset row; everything is saved with the
 // form. Without JavaScript the formset rows stay as they are.
@@ -101,7 +101,7 @@
         badges(row, state) {
             const badges = [];
             if (field(row, 'is_primary')?.checked) badges.push(['primary', text.primary, 'star-fill']);
-            const select = field(row, 'unique_item');
+            const select = field(row, 'asset');
             if (select?.value) badges.push(['level', select.selectedOptions[0]?.textContent.trim()]);
             const level = row.querySelector('input[name$="-level"]:checked');
             if (level?.value === 'item') badges.push(['general', text.general]);

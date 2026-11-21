@@ -101,7 +101,7 @@ class QuickItemView(PermissionRequiredMixin, View):
 
 
 def serialize_url(entry):
-    """Making the quick-item a unique item (unique_item_views.SerializeItemView), cancelled back to its location."""
+    """Making the quick-item an asset (asset_views.SerializeItemView), cancelled back to its location."""
     return f'{reverse("serialize_item", args=[entry.item_id])}?{urlencode({"next": entry.location.get_absolute_url()})}'
 
 

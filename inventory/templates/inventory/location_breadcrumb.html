@@ -1,15 +1,15 @@
 {% load i18n icons locations %}{% comment %}The path of `location`, a row of the breadcrumbs (base.html): from its top-level location down, each
-with the icon of its kind; then `unique_item` there, or the `page` of the location this is (as "Move"), where
+with the icon of its kind; then `asset` there, or the `page` of the location this is (as "Move"), where
 given. The last one is the page itself.{% endcomment %}
 <nav aria-label="{% trans 'Location navigation' %}" class="location-breadcrumb breadcrumb-row">
     {% for ancestor in location.ancestors %}
         <a href="{{ ancestor.get_absolute_url }}">{% icon ancestor|icon_name %} {% location_label ancestor code=ancestor.short_name subtitle=False icon=False %}</a>
         <span aria-hidden="true">/</span>
     {% endfor %}
-    <a href="{{ location.get_absolute_url }}"{% if not unique_item and not page %} aria-current="page"{% endif %}>{% icon location|icon_name %} {% location_label location code=location.short_name subtitle=False icon=False %}</a>
-    {% if unique_item %}
+    <a href="{{ location.get_absolute_url }}"{% if not asset and not page %} aria-current="page"{% endif %}>{% icon location|icon_name %} {% location_label location code=location.short_name subtitle=False icon=False %}</a>
+    {% if asset %}
         <span aria-hidden="true">/</span>
-        <a href="{{ unique_item.get_absolute_url }}" aria-current="page">{% icon "box-star" %} {% unique_item_label unique_item icon=False %}</a>
+        <a href="{{ asset.get_absolute_url }}" aria-current="page">{% icon "box-star" %} {% asset_label asset icon=False %}</a>
     {% elif page %}
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ page }}</span>

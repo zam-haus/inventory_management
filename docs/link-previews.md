@@ -9,10 +9,10 @@ preview: the chat fetches the page without a login and reads its OpenGraph tags 
 | Page | Title | Description | Picture |
 |---|---|---|---|
 | Item | its name | its description as plain text (200 characters), else its category | its first photo |
-| Unique item | item, own name, label ID | the item's description; "Disposed." before it if disposed | its own first photo, else the item's |
+| Asset | item, own name, label ID | the item's description; "Disposed." before it if disposed | its own first photo, else the item's |
 | Location | purpose or name · code | the path above it, its description | its overview photo |
 | Category | its name | the first line of its description, else its path | – |
-| Map with a target | the marking's text, the location or the unique item | the room it is in, the level; an area's size | the map around it |
+| Map with a target | the marking's text, the location or the asset | the room it is in, the level; an area's size | the map around it |
 | Map | – (the page's title, "Map, level …") | – | the whole level |
 | Everything else | – (the page's title) | – | – |
 
@@ -22,7 +22,7 @@ Without a title the bots take the page's `<title>`. Without a picture the logo s
 ## Nothing about people
 
 Previews are kept in chats outside the inventory. They show only what guests see anyway, and less: never notes
-of unique items, responsible teams or people, owners, reasons of disposal, procurement sources, prices or text
+of assets, responsible teams or people, owners, reasons of disposal, procurement sources, prices or text
 recognised on photos. Photos are thumbnails (640×480, the gallery's size), never the original file with its name.
 
 ## Addresses
@@ -44,12 +44,12 @@ What a map link shows is in its query, where the server sees it (`?p=loc:<pk>`, 
 at most 60 characters) and draws `/map/level/<n>/preview.png` with the same query: 1200×630, the level's active
 plans from their web images (never the uploaded file, whose PDF may name people in its metadata or notes; SVG
 plans are left out), the positions in the map's colours, room names, and the target highlighted: the location or
-unique item in pink with its name, a pin or the marked area with its text. Of a stacked area only the part the
+asset in pink with its name, a pin or the marked area with its text. Of a stacked area only the part the
 target is in. No background map: the server asks no other server.
 
-Pictures of locations, unique items and whole levels are kept in `MEDIA_ROOT/map_previews/<level>/` named
+Pictures of locations, assets and whole levels are kept in `MEDIA_ROOT/map_previews/<level>/` named
 `<target>-<hash>.png`, the hash taken from everything drawn (plans, positions, styles, the target,
 `RENDER_VERSION`): a change gives a new name, and writing one removes the older ones of the same target. Once a
-day (at the next picture written) the pictures of locations gone or without position and of unique items disposed
+day (at the next picture written) the pictures of locations gone or without position and of assets disposed
 go, and every picture not written for 90 days. Markings (any coordinates) are drawn for each request and not kept.
 Browsers and chats keep a picture for a day (`Cache-Control`).

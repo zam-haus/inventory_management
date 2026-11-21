@@ -534,7 +534,7 @@ msgstr ""
 #: design/variables.py:39
 msgid ""
 "for list: what is right at the location: the locations in it with their "
-"code, its items with their amount and its unique items with their label ID "
+"code, its items with their amount and its assets with their label ID "
 "and whose they are, if not the ZAM's"
 msgstr ""
 "für list: was direkt an dem Ort ist: die Orte darin mit ihrer Kennung, seine "
@@ -558,7 +558,7 @@ msgstr ""
 
 #: design/variables.py:45
 msgid ""
-"whether anything right at it has an owner: items or unique items (not just "
+"whether anything right at it has an owner: items or assets (not just "
 "locations in it)"
 msgstr ""
 "ob direkt dort etwas mit Eigentümer ist: Artikel oder Einzelstücke (nicht "
@@ -567,7 +567,7 @@ msgstr ""
 #: design/variables.py:47
 msgid ""
 "whether what is at it belongs to different owners (then contents marks whose "
-"each unique item is, if not the ZAM's)"
+"each asset is, if not the ZAM's)"
 msgstr ""
 "ob das dort verschiedenen gehört (dann vermerkt contents bei jedem "
 "Einzelstück, wem es gehört, wenn nicht dem ZAM)"
@@ -605,7 +605,7 @@ msgstr ""
 "K7R4XD/WH-1.R303.A); führt zum Artikel dort"
 
 #: design/variables.py:62
-msgid "the unique item, with all its fields and properties, e.g.:"
+msgid "the asset, with all its fields and properties, e.g.:"
 msgstr "das Einzelobjekt mit allen Feldern und Eigenschaften, z. B.:"
 
 #: design/variables.py:63

@@ -15,7 +15,7 @@ from ..change_log import TRACKED
 from ..label_ids import services
 from ..label_ids.testing import SETTINGS, make_id
 from ..models import (Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location,
-                      LocationType, MeasurementUnit, UniqueItem)
+                      LocationType, MeasurementUnit, Asset)
 from ..search.fields import WANTED, searchable
 from .test_documents_and_photos import MediaMixin, png
 
@@ -52,14 +52,14 @@ class SearchTests(MediaMixin, TestCase):
         cls.cordless = Item.objects.create(name="Akkuschrauber", kind=Item.Kind.SERIALIZED, measurement_unit=unit)
         owner = get_user_model().objects.create_user(
             "xylokonto", email="xylo@example.org", first_name="Xylokonto", last_name="Xylokonto")
-        cls.unique = UniqueItem.objects.create(
+        cls.unique = Asset.objects.create(
             item=cls.cordless, location=cls.wood, name="blau", notes="Ersatzakku im Koffer",
             purchase_price=Decimal("99.00"), owner_contact="Xylokontakt", owner_first_name="Xylovorname",
             owner_user=owner, responsible_user=owner)
         cls.label = services.claim(make_id("K7R4X").code, cls.unique, None)
 
-    def test_one_list_of_locations_items_and_unique_items(self):
-        self.assertEqual(found("akku"), [("item", "Akkuschrauber"), ("unique", "Akkuschrauber blau")])
+    def test_one_list_of_locations_items_and_assets(self):
+        self.assertEqual(found("akku"), [("item", "Akkuschrauber"), ("asset", "Akkuschrauber blau")])
         self.assertEqual(found("regal"), [("location", "Regal 3")])
         self.assertIn(("item", "Schraubendreher"), found("schraubendreher"))
 
@@ -70,7 +70,7 @@ class SearchTests(MediaMixin, TestCase):
     def test_words_may_match_where_it_is_but_one_the_entry_itself(self):
         # Matching all words, itself or where it is, comes first; the others follow.
         self.assertEqual(found("schraubendreher holzwerkstatt"), [("item", "Schraubendreher"), ("location", "Holzwerkstatt")])
-        self.assertEqual(found("akkuschrauber blau holzwerkstatt")[0], ("unique", "Akkuschrauber blau"))
+        self.assertEqual(found("akkuschrauber blau holzwerkstatt")[0], ("asset", "Akkuschrauber blau"))
         self.assertEqual(found("werkstatt regal")[0], ("location", "Regal 3"))
         # A room alone finds the room, not everything stored in it.
         self.assertEqual(found("holzwerkstatt"), [("location", "Holzwerkstatt")])
@@ -92,7 +92,7 @@ class SearchTests(MediaMixin, TestCase):
         self.assertContains(response, "Found in text on a photo")
 
     def test_internal_information_is_never_found(self):
-        ItemFile.objects.create(item=self.cordless, unique_item=self.unique, description="Xylorechnung",
+        ItemFile.objects.create(item=self.cordless, asset=self.unique, description="Xylorechnung",
                                 internal=True, file=ContentFile(b"%PDF", name="r.pdf"))
         for secret in (*SECRETS, "12.34", "99.00"):
             with self.subTest(secret=secret):
@@ -118,12 +118,12 @@ class SearchTests(MediaMixin, TestCase):
             self.assertLessEqual(internal, replaced, name)
 
     def test_gone_entries_are_not_found(self):
-        old = UniqueItem.objects.create(item=self.cordless, location=self.metal, name="alt")
-        ItemImage.objects.create(item=self.cordless, unique_item=old, image=png(), ocr_text="Seriennummer 4711")
+        old = Asset.objects.create(item=self.cordless, location=self.metal, name="alt")
+        ItemImage.objects.create(item=self.cordless, asset=old, image=png(), ocr_text="Seriennummer 4711")
         old.disposed_at, old.location = timezone.now(), None
         old.save()
         self.assertEqual(found("4711"), [])
-        self.assertNotIn(old.pk, [hit.pk for hit in search.search("akkuschrauber alt").hits if hit.kind == "unique"])
+        self.assertNotIn(old.pk, [hit.pk for hit in search.search("akkuschrauber alt").hits if hit.kind == "asset"])
         self.drill.delete()
         self.assertEqual(found("bohrer"), [])
         Location.objects.create(type=self.wood.type, name="Lager", short_name="LG", is_reserved=True)
@@ -149,7 +149,7 @@ class SearchTests(MediaMixin, TestCase):
                       f'<a href="{self.wood.get_absolute_url()}"><span class="loc-title">Holzwerkstatt</span></a> '
                       '<span class="loc-code">HW</span></span></span></span>', content)
 
-    def test_unique_items_lead_there_directly(self):
+    def test_assets_lead_there_directly(self):
         content = self.client.get(reverse("index"), {"q": "akkuschrauber"}).content.decode()
         # Named as everywhere: the item and its own name if any as one name, the link; its label ID after it.
         self.assertIn(f'<span class="item-label"><a href="{self.unique.get_absolute_url()}"><span class="item-title">'
@@ -172,7 +172,7 @@ class SearchTests(MediaMixin, TestCase):
         for part in ("K7R", "k7r-4", "7R4X"):
             with self.subTest(part=part):
                 hits = search.search(part).hits
-                self.assertEqual([(hit.kind, hit.pk, hit.sources) for hit in hits], [("unique", self.unique.pk, ("label",))])
+                self.assertEqual([(hit.kind, hit.pk, hit.sources) for hit in hits], [("asset", self.unique.pk, ("label",))])
         self.assertEqual(search.search("K7").hits, [])  # from three symbols on
         response = self.client.get(reverse("index"), {"q": "K7R"})
         self.assertContains(response, "Found in ZAMid")
@@ -255,35 +255,35 @@ class SearchTests(MediaMixin, TestCase):
 
     def test_a_summary_by_kind_filters_the_results(self):
         result = search.search("akku")
-        self.assertEqual(result.counts, {"item": 1, "unique": 1})
-        only = search.search("akku", kinds={"unique"})
-        self.assertEqual([hit.kind for hit in only.hits], ["unique"])
+        self.assertEqual(result.counts, {"item": 1, "asset": 1})
+        only = search.search("akku", kinds={"asset"})
+        self.assertEqual([hit.kind for hit in only.hits], ["asset"])
         self.assertEqual(only.counts, result.counts)  # the others are counted, too
         url = reverse("index")
         # None chosen: all shown, and a first click shows only that kind.
         response = self.client.get(url, {"q": "akku"})
         self.assertEqual([(f["kind"], f["text"], f["chosen"], f["url"]) for f in response.context["kind_filters"]], [
             ("item", "1 item", False, f"{url}?q=akku&kinds=item"),
-            ("unique", "1 unique item", False, f"{url}?q=akku&kinds=unique")])
+            ("asset", "1 asset", False, f"{url}?q=akku&kinds=asset")])
         self.assertContains(response, f'href="{url}?q=akku&amp;kinds=item" role="button" aria-pressed="false"')
-        response = self.client.get(url, {"q": "akku", "kinds": "unique"})
-        self.assertEqual([entry.kind for entry in response.context["entries"]], ["unique"])
-        self.assertContains(response, '<input type="hidden" name="kinds" value="unique">')
+        response = self.client.get(url, {"q": "akku", "kinds": "asset"})
+        self.assertEqual([entry.kind for entry in response.context["entries"]], ["asset"])
+        self.assertContains(response, '<input type="hidden" name="kinds" value="asset">')
         # Another click adds a kind; a click on the chosen one leaves it out again, none chosen shows all.
         self.assertEqual([(f["kind"], f["chosen"], f["url"]) for f in response.context["kind_filters"]], [
-            ("item", False, f"{url}?q=akku&kinds=item,unique"), ("unique", True, f"{url}?q=akku")])
-        both = self.client.get(url, {"q": "akku", "kinds": "item,unique"})
+            ("item", False, f"{url}?q=akku&kinds=item,asset"), ("asset", True, f"{url}?q=akku")])
+        both = self.client.get(url, {"q": "akku", "kinds": "item,asset"})
         self.assertEqual([(f["kind"], f["chosen"], f["url"]) for f in both.context["kind_filters"]], [
-            ("item", True, f"{url}?q=akku&kinds=unique"), ("unique", True, f"{url}?q=akku&kinds=item")])
+            ("item", True, f"{url}?q=akku&kinds=asset"), ("asset", True, f"{url}?q=akku&kinds=item")])
         # All chosen is the same as none.
-        every = self.client.get(url, {"q": "akku", "kinds": "location,category,item,unique"})
+        every = self.client.get(url, {"q": "akku", "kinds": "location,category,item,asset"})
         self.assertEqual([f["chosen"] for f in every.context["kind_filters"]], [False, False])
         self.assertEqual(len(every.context["entries"]), 2)
         # A chosen kind without hits stays, to leave it out again.
-        none = self.client.get(url, {"q": "blau", "kinds": "item"})  # only the unique item matches
+        none = self.client.get(url, {"q": "blau", "kinds": "item"})  # only the asset matches
         self.assertContains(none, "Only kinds not chosen above have results.")
         self.assertEqual([(f["kind"], f["chosen"]) for f in none.context["kind_filters"]],
-                         [("item", True), ("unique", False)])
+                         [("item", True), ("asset", False)])
         # Unknown kinds are ignored; no hits, no summary.
         self.assertEqual(len(self.client.get(url, {"q": "akku", "kinds": "nonsense"}).context["entries"]), 2)
         self.assertEqual(self.client.get(url, {"q": "zzzz"}).context["kind_filters"], [])
@@ -304,17 +304,17 @@ class SearchTests(MediaMixin, TestCase):
 
     def test_photos_of_a_result(self):
         ItemImage.objects.create(item=self.drill, image=png("red"), description="Packung")
-        old = UniqueItem.objects.create(item=self.cordless, location=self.metal, name="alt")
-        of_unique = ItemImage.objects.create(item=self.cordless, unique_item=self.unique, image=png("blue"), is_primary=True)
+        old = Asset.objects.create(item=self.cordless, location=self.metal, name="alt")
+        of_unique = ItemImage.objects.create(item=self.cordless, asset=self.unique, image=png("blue"), is_primary=True)
         general = ItemImage.objects.create(item=self.cordless, image=png("green"))
-        ItemImage.objects.create(item=self.cordless, unique_item=old, image=png("black"))
+        ItemImage.objects.create(item=self.cordless, asset=old, image=png("black"))
         old.disposed_at, old.location = timezone.now(), None
         old.save()
         entries = {entry.kind: entry for entry in search.render.entries(search.search("akkuschrauber").hits)}
-        # The item: its own photos first, then those of its unique items still in the inventory.
+        # The item: its own photos first, then those of its assets still in the inventory.
         self.assertEqual([image.name for image, _ in entries["item"].photos], [general.image.name, of_unique.image.name])
-        # A unique item: its own photos, then those of the item in general.
-        self.assertEqual([image.name for image, _ in entries["unique"].photos], [of_unique.image.name, general.image.name])
+        # An asset: its own photos, then those of the item in general.
+        self.assertEqual([image.name for image, _ in entries["asset"].photos], [of_unique.image.name, general.image.name])
         content = self.client.get(reverse("index"), {"q": "bohrer"}).content.decode()
         self.assertIn('aria-label="Show the photo of Bohrer"', content)
         self.assertIn('data-photos="[{&quot;src&quot;: &quot;/media/', content)
@@ -342,8 +342,8 @@ class SearchTests(MediaMixin, TestCase):
         icons = {entry.title: entry.icon for entry in search.render.entries(search.search("werkbank").hits)}
         self.assertEqual(icons, {"Werkbankregal": "bookshelf", "Werkbankkiste": "eurobox-open"})
         icons = {(entry.kind, entry.title): entry.icon for entry in search.render.entries(search.search("akku").hits)}
-        # A serialized item: several unique items.
-        self.assertEqual(icons, {("item", "Akkuschrauber"): "box-star-stack", ("unique", "Akkuschrauber blau"): "box-star"})
+        # A serialized item: several assets.
+        self.assertEqual(icons, {("item", "Akkuschrauber"): "box-star-stack", ("asset", "Akkuschrauber blau"): "box-star"})
         self.assertEqual(search.render.entries(search.search("bohrer").hits)[0].icon, "boxes")
         self.assertEqual(search.render.entries(search.search("holzwerkstatt").hits)[0].icon, "geo-alt")
         content = self.client.get(reverse("index"), {"q": "werkbank"}).content.decode()
@@ -441,11 +441,11 @@ class CategorySearchTests(TestCase):
                          ("folder", "Holzschrauben", "Befestigung", "Selbstschneidend, für Spanplatten",
                           ["keywords: Spax"], self.screws.get_absolute_url()))
         self.assertEqual([(tally.icon, tally.number, tally.text) for tally in entry.counts], [("boxes", 2, "2 items")])
-        # As in the item tree: counted items and unique items, those below it, too.
+        # As in the item tree: counted items and assets, those below it, too.
         drill = Item.objects.create(name="Akkuschrauber", measurement_unit_id=1, category=self.metric,
                                     kind=Item.Kind.SERIALIZED)
-        UniqueItem.objects.create(item=drill, location=Location.objects.get(short_name="HL"))
-        UniqueItem.objects.create(item=drill, disposed_at=timezone.now())
+        Asset.objects.create(item=drill, location=Location.objects.get(short_name="HL"))
+        Asset.objects.create(item=drill, disposed_at=timezone.now())
         befestigung = search.render.listed("category", [self.fixing])[0]
         self.assertEqual(befestigung.where, "")
         self.assertEqual([(tally.icon, tally.number) for tally in befestigung.counts], [("boxes", 3), ("box-star", 1)])

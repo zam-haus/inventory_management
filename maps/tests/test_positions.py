@@ -5,11 +5,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
-from inventory.models import ChangeLog, Item, Location, LocationType, MeasurementUnit, UniqueItem
+from inventory.models import ChangeLog, Item, Location, LocationType, MeasurementUnit, Asset
 
 from .. import geo, positions
 from ..levels import Tree, effective_shape
-from ..models import ItemMap, LocationShape, LocationTypeMap, UniqueItemPosition
+from ..models import ItemMap, LocationShape, LocationTypeMap, AssetPosition
 from .test_geo import CENTER, local_point
 
 
@@ -39,7 +39,7 @@ class Building:
                                              parent_location=cls.upper)
         cls.box = Location.objects.create(type=box, name="Kiste 1", short_name="K1", parent_location=cls.pallet)
         unit = MeasurementUnit.objects.create(name="Piece", short="pc")
-        cls.saw = UniqueItem.objects.create(
+        cls.saw = Asset.objects.create(
             item=Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED, measurement_unit=unit), location=cls.box)
         LocationShape.objects.create(location=cls.hbb, parts_stacked=True)
 
@@ -108,7 +108,7 @@ class TypeLookTests(Building, TestCase):
         self.assertEqual(LocationTypeMap.objects.get(type__name="Kiste").default_width_cm, 60)
 
 
-# The mechanics with a pallet and a unique item; installations choose what is placed (admin: location types).
+# The mechanics with a pallet and an asset; installations choose what is placed (admin: location types).
 @override_settings(LANGUAGE_CODE="en")
 class PositionTests(Building, TestCase):
     @classmethod
@@ -118,7 +118,7 @@ class PositionTests(Building, TestCase):
         LocationTypeMap.objects.create(type=cls.box_type, placeable=True)
         cls.member = get_user_model().objects.create_user(username="member")
         cls.member.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label="inventory", codename__in=["change_location", "change_uniqueitem"]))
+            content_type__app_label="inventory", codename__in=["change_location", "change_asset"]))
 
     def place_all(self):
         positions.set_location_shape(self.pallet, None, CENTER)
@@ -139,7 +139,7 @@ class PositionTests(Building, TestCase):
     def test_what_is_on_it_moves_along(self):
         self.place_all()
         positions.set_location_shape(self.pallet, None, local_point(10, 0), 90)
-        box, saw = self.shape(self.box).geometry, UniqueItemPosition.objects.get().geometry
+        box, saw = self.shape(self.box).geometry, AssetPosition.objects.get().geometry
         here = geo.local(local_point(10, 0))
         self.assertAlmostEqual(geo.local(box).x - here.x, 0, places=3)
         self.assertAlmostEqual(geo.local(box).y - here.y, -0.3, places=3)  # east turned to south
@@ -153,7 +153,7 @@ class PositionTests(Building, TestCase):
         self.pallet.save()
         self.assertIsNone(self.shape(self.pallet).geometry)
         self.assertIsNone(self.shape(self.box).geometry)
-        self.assertFalse(UniqueItemPosition.objects.exists())
+        self.assertFalse(AssetPosition.objects.exists())
         self.assertIsNotNone(self.shape(self.store).geometry)
         entry = ChangeLog.objects.filter(action=ChangeLog.Action.MOVED, location=self.pallet).get()
         self.assertIn("map_position", [change["field"] for change in entry.changes])
@@ -169,16 +169,16 @@ class PositionTests(Building, TestCase):
         self.assertLess(geo.distance_m(geo.anchor(self.shape(self.pallet).geometry), target), 0.001)
         self.assertLess(geo.distance_m(self.shape(self.box).geometry, local_point(20.3, 0)), 0.001)
 
-    def test_a_unique_item_moved_elsewhere_loses_its_point_unless_the_dialog_gives_one(self):
+    def test_a_asset_moved_elsewhere_loses_its_point_unless_the_dialog_gives_one(self):
         self.place_all()
         self.client.force_login(self.member)
-        self.client.post(reverse("move_unique_item", args=[self.saw.pk]),
+        self.client.post(reverse("move_asset", args=[self.saw.pk]),
                          {"location": self.store.pk, "map_geometry": local_point(21, 0).json})
-        self.assertLess(geo.distance_m(UniqueItemPosition.objects.get().geometry, local_point(21, 0)), 0.001)
-        self.client.post(reverse("move_unique_item", args=[self.saw.pk]), {"location": self.box.pk})
-        self.assertFalse(UniqueItemPosition.objects.exists())
+        self.assertLess(geo.distance_m(AssetPosition.objects.get().geometry, local_point(21, 0)), 0.001)
+        self.client.post(reverse("move_asset", args=[self.saw.pk]), {"location": self.box.pk})
+        self.assertFalse(AssetPosition.objects.exists())
 
-    def test_unique_items_take_every_shape_with_their_items_usual_size(self):
+    def test_assets_take_every_shape_with_their_items_usual_size(self):
         ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)
         position = positions.set_item_position(self.saw, "rectangle", CENTER, 90)
         self.assertEqual((position.kind, position.rotation, position.width_cm), ("rectangle", 90, None))
@@ -192,20 +192,20 @@ class PositionTests(Building, TestCase):
         self.assertEqual(position.kind, "area")
         self.assertIn("area of 2.0 m²", positions.describe(position))  # 1.998 m², rounded
         self.assertIsNone(positions.set_item_position(self.saw, None, None))
-        self.assertFalse(UniqueItemPosition.objects.exists())
+        self.assertFalse(AssetPosition.objects.exists())
 
-    def test_the_unique_items_page_shows_the_change_of_its_position(self):
+    def test_the_assets_page_shows_the_change_of_its_position(self):
         positions.set_item_position(self.saw, None, CENTER)
         self.member.user_permissions.add(Permission.objects.get(codename="view_changelog"))
         self.client.force_login(self.member)
         response = self.client.get(self.saw.get_absolute_url())  # its position's relation has the field's name
         self.assertContains(response, "Position on the map")
 
-    def test_the_area_of_a_unique_item_moves_along(self):
+    def test_the_area_of_a_asset_moves_along(self):
         self.place_all()
         positions.set_item_position(self.saw, "area", geo.rectangle(local_point(0.3, 0), 0.4, 0.2))
         positions.set_location_shape(self.pallet, None, local_point(10, 0))
-        moved = geo.anchor(UniqueItemPosition.objects.get().geometry)
+        moved = geo.anchor(AssetPosition.objects.get().geometry)
         self.assertLess(geo.distance_m(moved, local_point(10.3, 0)), 0.001)
 
     def test_building_parts_keep_their_area_when_restructured(self):
@@ -348,7 +348,7 @@ class ResultMapTests(Building, TestCase):
     def add(self, n):
         box = Location.objects.create(type=self.box_type, name=f"Kiste {n + 10}", short_name=f"K{n + 10}",
                                       parent_location=self.store)
-        UniqueItem.objects.create(item=Item.objects.create(name=f"Hobel {n}", kind=Item.Kind.SERIALIZED,
+        Asset.objects.create(item=Item.objects.create(name=f"Hobel {n}", kind=Item.Kind.SERIALIZED,
                                                            measurement_unit_id=self.saw.item.measurement_unit_id),
                                   location=box)
 
@@ -372,15 +372,15 @@ class ResultMapTests(Building, TestCase):
             self.add(n)
         ten, response = self.queries(reverse("index"), q="hobel")
         page = response.content.decode()
-        self.assertEqual(page.count("data-map-slide "), 20)  # each item and its unique item
+        self.assertEqual(page.count("data-map-slide "), 20)  # each item and its asset
         self.assertEqual(page.count('id="map-config"'), 1)  # once, for map.js
         self.assertNotIn("On the map", page)  # the map's link is on the map now
         self.assertEqual(ten, one)
 
     def test_a_row_without_photos_opens_its_map(self):
         self.add(0)
-        unique_item = UniqueItem.objects.get(item__name="Hobel 0")
-        row = self.row(self.client.get(reverse("index"), {"q": "hobel"}).content.decode(), unique_item)
+        asset = Asset.objects.get(item__name="Hobel 0")
+        row = self.row(self.client.get(reverse("index"), {"q": "hobel"}).content.decode(), asset)
         self.assertIn(" data-result-viewer>", row)
         self.assertIn('aria-label="Show the preview of Hobel 0">', row)
         self.assertIn('<template data-result-slides>', row)
@@ -391,9 +391,9 @@ class ResultMapTests(Building, TestCase):
         self.assertIn("Its own position is not known; it is in", row)
         self.assertIn("last set less than a minute ago</time></span>", row)  # the store's, by nobody named
         # Its own position: exact, no hint.
-        positions.set_item_position(unique_item, None, local_point(20, 0))
-        row = self.row(self.client.get(reverse("index"), {"q": "hobel"}).content.decode(), unique_item)
-        self.assertIn(f'data-focus="item:{unique_item.pk}"', row)
+        positions.set_item_position(asset, None, local_point(20, 0))
+        row = self.row(self.client.get(reverse("index"), {"q": "hobel"}).content.decode(), asset)
+        self.assertIn(f'data-focus="item:{asset.pk}"', row)
         self.assertNotIn("Its own position is not known", row)
 
     def test_an_items_places_on_one_level_share_a_map(self):

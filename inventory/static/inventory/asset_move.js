@@ -1,4 +1,4 @@
-// Move a unique item in a dialog: choose the new location in the search, or scan its label
+// Move an asset in a dialog: choose the new location in the search, or scan its label
 // with the field's QR button (location_scan.js). Without JavaScript, "Move" opens the edit form.
 (() => {
     const modalElement = document.getElementById('move-modal');

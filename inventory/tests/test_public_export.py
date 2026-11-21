@@ -15,7 +15,7 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from .. import public_export
 from ..label_ids.testing import SETTINGS, InventoryFixture, make_id
 from ..actor import acting_as
-from ..models import ChangeLog, Item, ItemFile, LabelId, Location, UniqueItem
+from ..models import ChangeLog, Item, ItemFile, LabelId, Location, Asset
 
 
 class ExportFixture(InventoryFixture):
@@ -28,19 +28,19 @@ class ExportFixture(InventoryFixture):
         self.unique_type = Item.objects.create(name="Fire extinguisher", kind=Item.Kind.SERIALIZED,
                                                measurement_unit=self.unit)
         with acting_as(self.owner):  # logged as who made the changes
-            self.unique_item = UniqueItem.objects.create(
+            self.asset = Asset.objects.create(
                 item=self.unique_type, location=self.location, notes="Checked yearly", owner_first_name="Robin")
-            self.unique_item.owner_first_name = ""
-            self.unique_item.owner_user, self.unique_item.responsible_user = self.owner, self.owner
-            self.unique_item.owner_contact = "+49 170 0000000"
-            self.unique_item.save()
+            self.asset.owner_first_name = ""
+            self.asset.owner_user, self.asset.responsible_user = self.owner, self.owner
+            self.asset.owner_contact = "+49 170 0000000"
+            self.asset.save()
             self.location.purpose = "Drills"
             self.location.save()
             ItemFile.objects.create(item=self.item, description="Manual",
                                     file=ContentFile(b"%PDF-1.4 manual", name="manual.pdf"))
             ItemFile.objects.create(item=self.item, description="Invoice of Robin Private", internal=True,
                                     file=ContentFile(b"%PDF-1.4 invoice", name="invoice.pdf"))
-        self.zam_item = UniqueItem.objects.create(item=self.unique_type, location=self.location)
+        self.zam_item = Asset.objects.create(item=self.unique_type, location=self.location)
         ChangeLog.objects.create(actor=self.owner, actor_name="robinprivate", action=ChangeLog.Action.STOCK,
                                  reason="sale", note="sold to Robin", subject_type="itemlocation",
                                  subject_label="Drill", item=self.item, location=self.location)
@@ -86,7 +86,7 @@ class PublicExportTests(ExportFixture, TestCase):
         self.assertEqual(public_export.EXPORTED_MODELS["inventory.location"], {})
         self.assertFalse(public_export.looks_personal(Item, "description"))
         self.assertFalse(public_export.looks_personal(Item, "last_purchase_price"))  # internal, so replaced anyway
-        for model, name in ((ChangeLog, "actor"), (UniqueItem, "owner_contact"), (LabelId, "created_by")):
+        for model, name in ((ChangeLog, "actor"), (Asset, "owner_contact"), (LabelId, "created_by")):
             self.assertTrue(public_export.looks_personal(model, name), name)
 
     def test_new_model_stops_the_export(self):
@@ -107,10 +107,10 @@ class PublicExportTests(ExportFixture, TestCase):
     def test_owner_and_actor_stay_recognisable(self):
         self.export(str(self.out / "export"))
         rows = {(row["model"], row.get("pk")): row["fields"] for row in self.rows(self.out / "export")}
-        owned = rows[("inventory.uniqueitem", self.unique_item.pk)]
+        owned = rows[("inventory.asset", self.asset.pk)]
         self.assertEqual((owned["owner_first_name"], owned["owner_contact"], owned["owner_user"]),
                          (public_export.REDACTED, "", None))
-        self.assertEqual(rows[("inventory.uniqueitem", self.zam_item.pk)]["owner_first_name"], "")
+        self.assertEqual(rows[("inventory.asset", self.zam_item.pk)]["owner_first_name"], "")
         self.assertEqual(owned["notes"], "Checked yearly")  # public on the website
         log = [fields for (model, _pk), fields in rows.items() if model == "inventory.changelog"]
         self.assertEqual({(fields["actor"], fields["actor_name"], fields["note"]) for fields in log},
@@ -156,7 +156,7 @@ class PublicImportTests(ExportFixture, TransactionTestCase):
         call_command("flush", interactive=False, verbosity=0)
         call_command("import_public_data", str(self.out / "export.tar"), stdout=StringIO(), verbosity=0)
         self.assertEqual(Location.objects.get().name, "Workshop")
-        owned = UniqueItem.objects.get(owner_first_name=public_export.REDACTED)
+        owned = Asset.objects.get(owner_first_name=public_export.REDACTED)
         self.assertTrue(owned.has_owner)
         self.assertFalse(get_user_model().objects.exists())
         self.assertEqual(ItemFile.objects.get().description, "Manual")

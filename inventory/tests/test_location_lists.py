@@ -4,7 +4,7 @@ from django.template import Context, Template
 from django.test import TestCase
 from django.urls import reverse
 
-from ..models import Category, Item, ItemLocation, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Category, Item, ItemLocation, Location, LocationType, MeasurementUnit, Asset
 from ..trees import location_tree
 
 
@@ -26,7 +26,7 @@ class LocationListTests(TestCase):
         icon = lambda name: Template(f'{{% load icons %}}{{% icon "{name}" %}}').render(Context())
         self.assertContains(response, f'<a href="#location-items">{icon("boxes")} <span class="location-contents-count" data-items-count>3</span> Mengenartikel</a>', html=True)
         self.assertContains(response, f'<a href="#location-children">{icon("geo-alt")} <span class="location-contents-count">11</span> Unterstandorte</a>', html=True)
-        for anchor in ("location-items", "location-unique-items", "location-children"):
+        for anchor in ("location-items", "location-assets", "location-children"):
             self.assertContains(response, f'id="{anchor}"')
             # The same section, with the same icon, in the jump buttons for further down the page.
             self.assertContains(response, f'<a class="btn btn-light" href="#{anchor}"', count=1)
@@ -130,7 +130,7 @@ class SubLocationCategoryTests(TestCase):
         page = self.client.get(self.area.get_absolute_url()).content.decode()
         actions = page[page.index("data-action-group"):page.index("location-summary")]
         self.assertEqual(actions.count('class="action-icon action-add-icon"'), 2)
-        # The panels' + buttons, too: what each adds (items, unique items, storage units, containers).
+        # The panels' + buttons, too: what each adds (items, assets, storage units, containers).
         panels = page[page.index("location-summary"):]
         for kind in ("bi-boxes", "bi-box-star", "bi-bookshelf", "bi-eurobox-open"):
             self.assertIn(f'class="bi {kind} action-add-kind"', panels)
@@ -178,7 +178,7 @@ class SubtreeTests(TestCase):
         ItemLocation.objects.create(item=Item.objects.create(name="Glue"), location=cls.other, amount=1)
         ItemLocation.objects.create(item=Item.objects.create(name="Lost drill"), location=cls.gone, amount=1)
         lathe = Item.objects.create(name="Lathe", kind=Item.Kind.SERIALIZED, measurement_unit_id=1)
-        cls.lathe = UniqueItem.objects.create(item=lathe, name="big", location=cls.compartment)
+        cls.lathe = Asset.objects.create(item=lathe, name="big", location=cls.compartment)
 
     def page(self, location=None, **params):
         return self.client.get((location or self.store).get_absolute_url(), params)
@@ -200,7 +200,7 @@ class SubtreeTests(TestCase):
         # By category, then by name; the places below named in the row, the deleted shelf left out.
         self.assertEqual(self.rows(response), [("Drill", "S1"), ("Hammer", "ST"), ("Hammer", "a"), ("Saw", "a")])
         self.assertEqual(response.context["item_entries"][0].at, self.shelf)
-        self.assertEqual([entry.obj for entry in response.context["unique_entries"]], [self.lathe])
+        self.assertEqual([entry.obj for entry in response.context["asset_entries"]], [self.lathe])
         self.assertContains(response, self.compartment.get_absolute_url())
         # The hammer's places in the list are not named again as its other places.
         self.assertEqual(response.context["item_entries"][1].places, [])
@@ -243,7 +243,7 @@ class SubtreeTests(TestCase):
         # The box unchecked: the hidden field's depth=0 alone (with the box checked, depth=all comes after it).
         response = self.page(depth="0")
         self.assertEqual(self.rows(response), [("Hammer", "ST")])
-        self.assertEqual(response.context["unique_entries"], [])
+        self.assertEqual(response.context["asset_entries"], [])
         self.assertIsNone(response.context["item_entries"][0].at)
         self.assertEqual(response.context["items_count"], 1)
         self.assertNotContains(response, 'data-off="0" form="location-search-form" checked>')
@@ -272,14 +272,14 @@ class SubtreeTests(TestCase):
         self.assertEqual(self.rows(response), [("Hammer", "ST")])
         response = self.page(q="hammer")
         self.assertEqual(self.rows(response), [("Hammer", "ST"), ("Hammer", "a")])
-        self.assertEqual(response.context["unique_entries"], [])
+        self.assertEqual(response.context["asset_entries"], [])
         self.assertEqual(response.context["child_entries"], [])
         self.assertContains(response, "Nichts gefunden.", count=2)
         response = self.page(q="big lathe")
-        self.assertEqual([entry.obj for entry in response.context["unique_entries"]], [self.lathe])
+        self.assertEqual([entry.obj for entry in response.context["asset_entries"]], [self.lathe])
         response = self.page(q="compartment", depth="all")
         self.assertEqual([entry.obj for entry in response.context["child_entries"]], [self.compartment])
-        # Its category's keywords find items and unique items here, as no category is a hit.
+        # Its category's keywords find items and assets here, as no category is a hit.
         tools = Category.objects.get(name="Tools")
         tools.keywords = "Werkzeug, Tool"
         tools.save()
@@ -326,9 +326,9 @@ class SubtreeTests(TestCase):
             return len(captured)
         lathe = self.lathe.item
         ItemLocation.objects.create(item=Item.objects.create(name="Part"), location=self.compartment, amount=1)
-        UniqueItem.objects.create(item=lathe, name="part", location=self.shelf)
+        Asset.objects.create(item=lathe, name="part", location=self.shelf)
         before = [queries(depth="all"), queries(depth="all", q="part")]
         for index in range(5):
             ItemLocation.objects.create(item=Item.objects.create(name=f"Part {index}"), location=self.compartment, amount=1)
-            UniqueItem.objects.create(item=lathe, name=f"part {index}", location=self.shelf)
+            Asset.objects.create(item=lathe, name=f"part {index}", location=self.shelf)
         self.assertEqual([queries(depth="all"), queries(depth="all", q="part")], before)

@@ -1,5 +1,5 @@
 """
-One search over locations, categories, items and unique items (docs/search.md). A backend finds the hits
+One search over locations, categories, items and assets (docs/search.md). A backend finds the hits
 (categories.py finds the categories); render.py loads what they show from the database, so a stale search index
 never shows what is no longer there.
 """
@@ -25,7 +25,7 @@ class SearchResult:
 
 
 def search(query, offset=0, limit=PAGE, category=None, kinds=None, location=None, depth=None):
-    """A page of hits: locations, categories, items and unique items mixed, those matching the most words first, then
+    """A page of hits: locations, categories, items and assets mixed, those matching the most words first, then
     hits on the name. Each kind keeps the backend's order, so that pages neither repeat nor skip a hit. With a category, only what is in it or
     below it (its page); with kinds, only those (the others are still counted). With a location, only what is below
     it, at most `depth` levels (None: all; its page, each list on its own): only the kinds asked for are searched,

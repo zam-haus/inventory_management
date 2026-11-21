@@ -7,7 +7,7 @@ what the printer reported: printed, failed (and why) or sent without confirmatio
 
 Every label is drawn by the server as an image, dot for dot at the printer's resolution, from a
 **label template** written in a small language ([label designs](label-designs.md)). Labels are for
-locations, bulk items and unique items (ZAMid); there are templates for each of them on every label
+locations, bulk items and assets (ZAMid); there are templates for each of them on every label
 size in use (see [label templates](#label-templates-and-images)).
 
 A Zebra gets the image as `^GFA` in ZPL, with the label material's darkness and speed and the printer's offset; a
@@ -61,9 +61,9 @@ Brother gets P-touch raster data. The code is in the app `label_printing`.
   price** chooses the rows.
 * **Item pages** (bulk items): the same, with the location the label is for. Item labels show
   name, price per unit (items for sale) and a QR code.
-* **Unique items:** the **Label** button on a unique item's page prints the unique item: with the templates
-  for unique items ("ZAMid, Fremdeigentum" for items of another owner) and the label ID templates by its ID
-  ("ZAMid"). A unique item without a label ID gets one when it is first printed.
+* **Assets:** the **Label** button on an asset's page prints the asset: with the templates
+  for assets ("ZAMid, Fremdeigentum" for items of another owner) and the label ID templates by its ID
+  ("ZAMid"). An asset without a label ID gets one when it is first printed.
 * **Label IDs (ZAMid):** the **Label** button on an ID's info page (`/id/<code>/info/`) prints the ID's
   label. Batches of reserved IDs: the admin action **Print labels** on selected IDs (as above: the label
   decides the printer), or `manage.py label_id_labels --batch NAME --print PRINTER [--tape 12]` (the
@@ -217,13 +217,13 @@ reserving containers works the same way.
 
 ### Label templates and images
 
-**Label templates** (admin → Inventory) are for locations, items, unique items or label IDs (ZAMid):
+**Label templates** (admin → Inventory) are for locations, items, assets or label IDs (ZAMid):
 * Each is written in the label description language: [label designs](label-designs.md).
 * The name says what is on the label; its size comes from the description and is shown beside the
   name.
 * **Rules** (rows below the template) say which subjects it is meant for and how much: a condition as
   in `{% if %}`, with the variables of the labels (`location.type.category == "container"`,
-  `item.kind == "bulk" and item.sale_price is not None`, `unique_item.has_owner`; empty: always), and the
+  `item.kind == "bulk" and item.sale_price is not None`, `asset.has_owner`; empty: always), and the
   **print priority** while it holds. A template is meant for a subject while one of its rules holds; its
   priority is the highest of those. Without rules it is meant for every subject of its kind, on request
   (priority 0). The list of templates shows the rules.
@@ -280,8 +280,8 @@ tape only on white tape, item labels on white only.
   the successor of 105 × 52 mm (large boxes) and 55 × 15 mm (small boxes: QR code and code, the ZAM logo without its
   wordmark and "Eigentum"), which are printed while they last; also on 60 × 30 mm; "Inhalt" for boxes, cartons and pallets (QR code, the code with the title beside it, the
   date below; who is responsible (its teams; responsible persons and rentals once the inventory has them) and whose
-  the contents are, once if one owner's, else marked at each unique item not the ZAM's; then what is right at the
-  location: the locations in it, items, unique items with a bullet; on further labels if it does not fit) on
+  the contents are, once if one owner's, else marked at each asset not the ZAM's; then what is right at the
+  location: the locations in it, items, assets with a bullet; on further labels if it does not fit) on
   100 × 150 mm labels, permanent or removable paper (the permanent 4 × 6 in roll on hand takes it: Zebra labels
   up to 2.5 mm larger take a template),
   also across ("Inhalt, quer": the information left, the list right of it; turned by 90°); "Karton" (QR code, title
@@ -322,7 +322,7 @@ tape only on white tape, item labels on white only.
   Dönges (2015).
 * label IDs on tape: "ZAMid, ZAM-Eigentum" (the ZAMid design, "Eigentum" and the ZAM logo upright, centred) on 12 and
   18 mm tape, for the ZAM's things (extra strong tape: TZe-S631, TZe-S641), the successor of 55 × 15 mm;
-* unique items: "ZAMid, Fremdeigentum" (the ZAMid design, "Fremdeigentum" and the owner's first name; a long name in
+* assets: "ZAMid, Fremdeigentum" (the ZAMid design, "Fremdeigentum" and the owner's first name; a long name in
   two lines; on 55 × 15 mm and 12 and 18 mm tape "Fremdeigentum" smaller above the name in two lines, in a
   column of fixed width on tape, so a long name does not make the label long).
 
@@ -355,7 +355,7 @@ Their rules:
 | Kabel, Wickel … | always | 1 |
 | Kabel, Fahne … | always | 0 |
 | ZAMid, ZAM-Eigentum (12 and 18 mm tape) | always | 3 |
-| ZAMid, Fremdeigentum | `unique_item.has_owner` (55 × 15 mm, 12 and 18 mm tape: 4) | 3 / 4 |
+| ZAMid, Fremdeigentum | `asset.has_owner` (55 × 15 mm, 12 and 18 mm tape: 4) | 3 / 4 |
 
 Templates for the successor of a label material get the same priority as those for the labels they replace:
 among equals the dialog prefers what can be printed now, then labels on hand, then labels no printer has. So

@@ -22,7 +22,7 @@ from ..change_log import actor_label
 from ..templatetags.change_log import field_label
 from ..label_ids import services as label_ids
 from ..label_ids.testing import SETTINGS, make_id
-from ..models import ChangeLog, Item, ItemFile, ItemImage, ItemLocation, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import ChangeLog, Item, ItemFile, ItemImage, ItemLocation, Location, LocationType, MeasurementUnit, Asset
 
 
 def grant(user, *codenames):
@@ -150,12 +150,12 @@ class ChangeLogTests(TestCase):
         self.assertEqual([(change["field"], change["after"]) for change in changed.changes],
                          [("purpose", "Wood tools"), ("responsible_teams", "Woodworking")])
 
-    def test_unique_items_and_label_ids(self):
+    def test_assets_and_label_ids(self):
         drill = Item.objects.create(name="Saw", kind=Item.Kind.SERIALIZED)
-        saw = UniqueItem.objects.create(item=drill, location=self.workshop)
+        saw = Asset.objects.create(item=drill, location=self.workshop)
         lid = label_ids.claim(make_id("K7R4X").code, saw, self.member)
         label_ids.retire(lid.code, self.member)
-        events = [entry.details["event"] for entry in self.entries(unique_item=saw, action="label_id")]
+        events = [entry.details["event"] for entry in self.entries(asset=saw, action="label_id")]
         self.assertEqual(events, ["assigned", "retired"])
         content = self.panel(self.viewer, saw.get_absolute_url()).content.decode()
         self.assertIn("K7R-4XD retired", content)
@@ -252,7 +252,7 @@ class ChangeStampTests(TestCase):
         User = get_user_model()
         # Invented people only.
         cls.member = User.objects.create_user(username="alex", first_name="Alex", last_name="Example")
-        grant(cls.member, "change_location", "change_uniqueitem")
+        grant(cls.member, "change_location", "change_asset")
         cls.viewer = User.objects.create_user(username="viewer")
         grant(cls.viewer, "view_changelog")
         cls.actor_only = User.objects.create_user(username="actor-only")
@@ -273,8 +273,8 @@ class ChangeStampTests(TestCase):
             with self.subTest(text=text):
                 self.assertEqual(ago(now - delta), text)
 
-    def test_the_last_move_of_a_unique_item(self):
-        drill = UniqueItem.objects.create(item=Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED),
+    def test_the_last_move_of_a_asset(self):
+        drill = Asset.objects.create(item=Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED),
                                           location=self.workshop)
         created = change_log.last_placed(drill)
         self.assertEqual(created.action, "created")
@@ -296,7 +296,7 @@ class ChangeStampTests(TestCase):
         self.assertIn("last set less than a minute ago</time> by Alex E. (alex)</span>",
                       self.client.get(drill.get_absolute_url()).content.decode())
         # Changed before the log began: nothing to tell.
-        ChangeLog.objects.filter(unique_item=drill).delete()
+        ChangeLog.objects.filter(asset=drill).delete()
         self.assertNotIn("change-stamp", self.client.get(drill.get_absolute_url()).content.decode())
 
     def test_where_a_moveable_location_is_since_when(self):

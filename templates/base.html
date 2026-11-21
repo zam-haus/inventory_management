@@ -28,7 +28,7 @@
 {% endblock %}
 
 {% block bootstrap5_content %}
-    {# The icons before the names of locations, items and unique items, referred to everywhere (icons.type_icon). #}
+    {# The icons before the names of locations, items and assets, referred to everywhere (icons.type_icon). #}
     {% load icons %}{% type_icon_sprite %}
     {% block pre_container %}{% endblock %}
     {# Sticks to the top, slides away while scrolling down and comes back on scrolling up (navbar.js). #}
@@ -47,7 +47,7 @@
         </div>
         <ul class="navbar-nav app-nav">
           {# The section the page belongs to is marked (in_section, by address). #}
-          {% in_section "/item/" "/category/" "/quick-items/" as in_items %}{% in_section "/location/" as in_locations %}
+          {% in_section "/item/" "/asset/" "/category/" "/quick-items/" as in_items %}{% in_section "/location/" as in_locations %}
           <li class="nav-item"><a class="nav-link{% if in_items %} active{% endif %}" href="{% url 'index_items' %}" title="{% trans 'Items' %}"{% if in_items %} aria-current="true"{% endif %}>{% icon "boxes" %}<span class="app-nav-label">{% trans 'Items' %}</span></a></li>
           <li class="nav-item"><a class="nav-link{% if in_locations %} active{% endif %}" href="{% url 'index_locations' %}" title="{% trans 'Locations' %}"{% if in_locations %} aria-current="true"{% endif %}>{% icon "geo-alt" %}<span class="app-nav-label">{% trans 'Locations' %}</span></a></li>
           {% slot "navbar.items" %}

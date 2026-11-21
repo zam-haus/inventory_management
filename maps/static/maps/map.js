@@ -1,5 +1,5 @@
 // The map of a level (maps/views.py level_payload): its floor plans, and the positions of building parts, storage
-// units, containers and unique items, with a switch for stacked areas (HBB: .1 / .2). ZamMap is shared with the
+// units, containers and assets, with a switch for stacked areas (HBB: .1 / .2). ZamMap is shared with the
 // placing dialog (map_place.js) and the plan alignment (map_align.js); the map page itself is set up at the end.
 (function () {
     'use strict';
@@ -8,7 +8,7 @@
         space: {color: '#1f2937', weight: 2, fillColor: '#9ca3af', fillOpacity: 0.12},
         storage_unit: {color: '#b35c00', weight: 1.5, fillColor: '#fd7e14', fillOpacity: 0.45},
         container: {color: '#0b5ed7', weight: 1.5, fillColor: '#6ea8fe', fillOpacity: 0.45},
-        // Unique items in petrol, a colour of their own that does not shout: rectangles and polygons lightly filled,
+        // Assets in petrol, a colour of their own that does not shout: rectangles and polygons lightly filled,
         // as storage units; points solid with a white rim, visible on aerial photos too (ITEM_POINT).
         item: {color: '#0f766e', weight: 1.5, fillColor: '#2dd4bf', fillOpacity: 0.35}
     };
@@ -16,7 +16,7 @@
     // What is clicked on the map (while its popup is open) and what a link names: a wide white halo under it, its own
     // outline twice as thick (select). It keeps its colours, so one still sees what kind of thing it is.
     var HALO_PIXELS = 8;
-    // Unique items that are points have a layer of their own, off at first (draw: showPoints): many of them hide the
+    // Assets that are points have a layer of their own, off at first (draw: showPoints): many of them hide the
     // rest. One a link names is shown all the same (reveal).
     var POINTS = 'item_point';
 
@@ -144,7 +144,7 @@
     }
 
     // The label (maps/views.py _label): the icon of its type and its purpose or name, the code chip in the line below;
-    // null for none. A unique item's name and its own one in a line, or in two when that would be long.
+    // null for none. An asset's name and its own one in a line, or in two when that would be long.
     var LABEL_LINE = 24;
 
     function label(feature) {
@@ -194,11 +194,11 @@
         var link = L.DomUtil.create('a', 'map-popup-title', heading);
         link.href = p.url;
         link.textContent = p.title;
-        // A unique item's own code is its ZAMid (its `code` is its location's), bold mono as everywhere, not a chip
+        // An asset's own code is its ZAMid (its `code` is its location's), bold mono as everywhere, not a chip
         // (docs/design-rules.md); "#12" while it has none.
         var code = p.category === 'item' ? p.lid : p.code;
         if (code) {
-            var codeClass = p.category !== 'item' ? 'loc-code' : code.charAt(0) === '#' ? 'unique-item-number' : 'zamid';
+            var codeClass = p.category !== 'item' ? 'loc-code' : code.charAt(0) === '#' ? 'asset-number' : 'zamid';
             L.DomUtil.create('span', codeClass, box).textContent = code;
         }
         return box;
@@ -232,7 +232,7 @@
         return group;
     }
 
-    // Draws a level's data; returns {plans, layers: {category: L.LayerGroup}, byId, stacks, bounds}. The unique items
+    // Draws a level's data; returns {plans, layers: {category: L.LayerGroup}, byId, stacks, bounds}. The assets
     // that are points only with `showPoints` (their layer, POINTS).
     function draw(map, data, options) {
         options = options || {};
@@ -412,7 +412,7 @@
                     return L.point(latlng.lng * Math.cos(latlng.lat * Math.PI / 180), latlng.lat);
                 })) : 0});
         });
-        // The same order at every zoom: unique items first (close up, their names count most; the areas' labels move
+        // The same order at every zoom: assets first (close up, their names count most; the areas' labels move
         // aside), then parents before their parts (they push them out), then the smaller first.
         function rank(item) {
             return item.layer.feature.properties.category === 'item' ? 0 : 1;
@@ -538,7 +538,7 @@
         return control;
     }
 
-    // Shows a unique item that is a point while their layer is off: it goes to the layer of unique items.
+    // Shows an asset that is a point while their layer is off: it goes to the layer of assets.
     function reveal(drawn, id) {
         var layer = drawn.byId[id];
         if (!layer || layer._group !== POINTS || drawn.map.hasLayer(drawn.layers[POINTS])) {
@@ -561,7 +561,7 @@
         return layer;
     }
 
-    // Over the rest, but not over what lies in it (its parts, storage units, unique items: deeper in the tree): they
+    // Over the rest, but not over what lies in it (its parts, storage units, assets: deeper in the tree): they
     // stay to be clicked, in the order they were drawn. `under`: a layer that goes right below it (the halo).
     function raise(drawn, layer, under) {
         if (!layer.bringToFront) {
@@ -770,7 +770,7 @@
         return layer;
     }
 
-    // What a link names (?p=, the "On the map" links) and what the small maps of a location or unique item show
+    // What a link names (?p=, the "On the map" links) and what the small maps of a location or asset show
     // (map_mini.js, map_place.js): highlighted and in view (`fit`: false to leave the view), as on the large map.
     function focus(drawn, id, fit) {
         var layer = highlight(drawn, id);
@@ -1135,7 +1135,7 @@
             }
             var old = [], showPoints = false, revealed = {};
             if (page.drawn) {  // what was drawn before, and its switches; plans that were switched on stay so
-                // as do the unique items that are points, and those shown of them (in the edit mode: the one saved)
+                // as do the assets that are points, and those shown of them (in the edit mode: the one saved)
                 showPoints = map.hasLayer(page.drawn.layers[POINTS]);
                 revealed = page.drawn.revealed;
                 page.drawn.off();

@@ -23,7 +23,7 @@
     {% else %}
         {% icon "camera" as camera_icon %}{% disabled_action camera_icon label=_("Add a photo") classes="btn btn-warning location-quick-photo-button" %}
     {% endif %}
-    {# Its form, where an amount makes it a regular item; there it can also become a unique item. In the row with #}
+    {# Its form, where an amount makes it a regular item; there it can also become an asset. In the row with #}
     {# its words or as a pencil where there is room, an entry in the menu as well or else (location_quick_items.js). #}
     {% if perms.inventory.change_item %}<a class="btn btn-warning location-quick-details location-quick-pen{% if not entry %} disabled{% endif %}" data-quick-details{% if entry %} href="{% url 'update_item' entry.item_id %}" aria-label="{% blocktrans with name=entry.item.name %}Edit details of “{{ name }}”{% endblocktrans %}"{% else %} aria-disabled="true"{% endif %} title="{% trans 'Edit details' %}">{% icon "pencil" %} <span class="action-label">{% trans "Edit details" %}</span></a>
     {% else %}{% icon "pencil" as edit_icon %}{% disabled_action edit_icon label=_("Edit details") classes="btn btn-warning location-quick-details location-quick-pen" %}{% endif %}
