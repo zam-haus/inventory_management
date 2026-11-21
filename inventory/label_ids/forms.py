@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 from ..forms import ItemOrNewField, NewItemAlongsideMixin
-from ..models import Item, Location, UniqueItem
+from ..models import Item, Location, Asset
 from ..widgets import AutocompleteSelect, CategorySelect, ItemOrNewSelect, LocationSelect
 from .services import MAX_BATCH
 
@@ -27,19 +27,19 @@ class ClaimLocationForm(forms.Form):
     )
 
 
-class ClaimUniqueItemForm(forms.Form):
-    """Only unique items whose ID was retired can get a new label."""
-    unique_item = forms.ModelChoiceField(
-        label=_("Unique item without an ID"), queryset=UniqueItem.active.all(),
-        widget=_select2("unique_item_without_id_autocomplete", _("Search for a unique item…")),
+class ClaimAssetForm(forms.Form):
+    """Only assets whose ID was retired can get a new label."""
+    asset = forms.ModelChoiceField(
+        label=_("Asset without an ID"), queryset=Asset.active.all(),
+        widget=_select2("asset_without_id_autocomplete", _("Search for an asset…")),
     )
 
 
-class NewUniqueItemForm(NewItemAlongsideMixin, forms.ModelForm):
-    """The item can also be a new one, created together with the unique item."""
+class NewAssetForm(NewItemAlongsideMixin, forms.ModelForm):
+    """The item can also be a new one, created together with the asset."""
 
     class Meta:
-        model = UniqueItem
+        model = Asset
         fields = ["item", "location"]
         field_classes = {"item": ItemOrNewField}
         widgets = {

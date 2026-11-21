@@ -1,4 +1,4 @@
-/* The logbook of a unique item (logbook_panel.html) and its new entries (logbook_entry_fields.html). */
+/* The logbook of an asset (logbook_panel.html) and its new entries (logbook_entry_fields.html). */
 .logbook-todo { list-style: none; margin: 0; padding: 0 1.2rem 1rem; display: grid; gap: .5rem; }
 .logbook-todo-item {
     display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem;
@@ -7,7 +7,7 @@
 .logbook-todo-what { font-weight: 600; }
 .logbook-todo-when { color: #59636e; font-size: .875rem; }
 .logbook-todo-action { margin-left: auto; }
-/* In brief (logbook_brief.html, the unique items page): a chip per open point, coloured like those (below). */
+/* In brief (logbook_brief.html, the assets page): a chip per open point, coloured like those (below). */
 .logbook-brief { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; margin: .35rem 0 0; padding: 0; }
 .logbook-chip { border-radius: .35rem; border-left: .25rem solid #adb5bd; background: #f8f9fa; font-size: .875rem; }
 .logbook-brief .logbook-chip { padding: .1rem .5rem; border-top: 0; }  /* also inside lists that space their items */

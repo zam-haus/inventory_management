@@ -1,4 +1,4 @@
-// Quick add of a photo or file on item and unique item pages. Without
+// Quick add of a photo or file on item and asset pages. Without
 // JavaScript the "+" buttons lead to the edit form instead.
 (() => {
     if (typeof bootstrap === 'undefined') return;

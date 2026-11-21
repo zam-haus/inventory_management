@@ -19,7 +19,7 @@ from ..actor import current_actor
 from ..label_ids import core
 from ..label_ids.fields import LabelIdField
 from ..label_ids.targets import FK_TARGET_FIELDS, TARGET_FIELDS
-from .unique_item import UniqueItem
+from .asset import Asset
 from .item import Item
 from .location import Location
 
@@ -68,8 +68,8 @@ class LabelId(models.Model):
                              related_name="label_ids", verbose_name=_("item"))
     location = models.ForeignKey("Location", on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name="label_ids", verbose_name=_("location"))
-    unique_item = models.ForeignKey("UniqueItem", on_delete=models.SET_NULL, null=True, blank=True,
-                              related_name="label_ids", verbose_name=_("unique item"))
+    asset = models.ForeignKey("Asset", on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="label_ids", verbose_name=_("asset"))
     url = models.URLField(_("URL"), max_length=2000, null=True, blank=True)
     batch = models.CharField(_("batch"), max_length=64, blank=True, db_index=True,
                              help_text=_("Label batch or print run."))
@@ -93,7 +93,7 @@ class LabelId(models.Model):
         ordering = ["-created_at", "code"]
         default_permissions = ("view", "change")
         permissions = [
-            ("claim_labelid", _("Can claim a label ID for an item, location or unique item")),
+            ("claim_labelid", _("Can claim a label ID for an item, location or asset")),
             ("generate_labelid", _("Can generate label IDs")),
             ("retire_labelid", _("Can retire label IDs")),
             ("assign_url_labelid", _("Can link a label ID to an arbitrary URL")),
@@ -239,7 +239,7 @@ class LabelIdAccess(models.Model):
 
 @receiver(pre_delete, sender=Item)
 @receiver(pre_delete, sender=Location)
-@receiver(pre_delete, sender=UniqueItem)
+@receiver(pre_delete, sender=Asset)
 def retire_ids_of_deleted_target(sender, instance, using, **kwargs):
     # Soft deletion sends no signal: the ID stays assigned and resolves to a "deleted" page.
     LabelId.release_deleted_target(instance, using)

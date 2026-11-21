@@ -1,7 +1,7 @@
 """
 Writes the change log (models.ChangeLog, docs/change-log.md).
 
-Signal handlers log every save and deletion of items, unique items, stock entries,
+Signal handlers log every save and deletion of items, assets, stock entries,
 locations, photos, files, barcodes and logbook entries, whatever saves them: forms, dialogs, the
 admin, dissolutions. Soft deletions (soft_delete.soft_deleted), label IDs
 (label_ids.services), printed labels (record_print) and the stock dialog
@@ -74,11 +74,11 @@ def _source():
     return ChangeLog.Source.ADMIN if request.path.startswith(reverse("admin:index")) else ChangeLog.Source.WEB
 
 
-def record(action, subject, *, label=None, item=None, unique_item=None, location=None, other_location=None,
+def record(action, subject, *, label=None, item=None, asset=None, location=None, other_location=None,
            changes=(), reason="", details=None, sale_value=None, note="", request_id=None, actor=None,
            source=None, using=None, force=False):
     """One log entry about `subject` (an instance, or a (model name, pk) pair), shown on the pages of the
-    given item, unique item and locations."""
+    given item, asset and locations."""
     from .models import ChangeLog
     if not force and not current_context().get("log", True):
         return None
@@ -92,7 +92,7 @@ def record(action, subject, *, label=None, item=None, unique_item=None, location
         source=source or _source(), action=action,
         subject_type=subject_type, subject_id=subject_id,
         subject_label=(label if label is not None else subject_label(subject))[:512],
-        item=item, unique_item=unique_item, location=location, other_location=other_location,
+        item=item, asset=asset, location=location, other_location=other_location,
         changes=list(changes), reason=reason, details=details or {}, sale_value=sale_value,
         note=note or current_context().get("note", ""), request_id=request_id,
     )
@@ -101,8 +101,8 @@ def record(action, subject, *, label=None, item=None, unique_item=None, location
 def subject_label(subject):
     if isinstance(subject, tuple):
         return ""
-    if subject._meta.model_name == "uniqueitem":
-        # Without caching the label ID on the instance: a new unique item gets its ID after saving.
+    if subject._meta.model_name == "asset":
+        # Without caching the label ID on the instance: a new asset gets its ID after saving.
         cached = "_label_code" in subject.__dict__
         label = str(subject)
         if not cached:
@@ -126,7 +126,7 @@ TRACKED = {
     "item": (("name", "description", "category", "kind", "measurement_unit", "sale_price", "for_sale",
               "last_purchase_date", "last_purchase_price", "procurement_source", "usage_level", "is_deleted"),
              {"last_purchase_price"}),
-    "uniqueitem": (("item", "name", "location", "usage_level", "warranty_until", "notes", "responsible_team",
+    "asset": (("item", "name", "location", "usage_level", "warranty_until", "notes", "responsible_team",
                     "responsible_user", "owner_user", "owner_first_name", "owner_contact", "purchase_date",
                     "purchase_price", "procurement_source", "disposed_at", "disposal_reason", "disposal_note"),
                    {"responsible_user", "owner_user", "owner_contact", "purchase_price"}),
@@ -134,8 +134,8 @@ TRACKED = {
                   "parent_location", "axis", "fire_load_free", "outdoor", "width_cm", "depth_cm", "height_cm",
                   "is_deleted", "is_reserved"), set()),
     "itemlocation": (("item", "location", "amount"), set()),
-    "itemimage": (("image", "description", "is_primary", "unique_item"), set()),
-    "itemfile": (("file", "description", "internal", "unique_item"), set()),
+    "itemimage": (("image", "description", "is_primary", "asset"), set()),
+    "itemfile": (("file", "description", "internal", "asset"), set()),
     "itembarcode": (("data", "type"), set()),
     # Without who did it (shown in the logbook only with view_changelog_actor) and when it was notified.
     "logbookentry": (("kind", "topic", "result", "occurred_on", "interval_months", "next_due", "priority",
@@ -258,8 +258,8 @@ def _saved(sender, instance, created, raw=False, using=None, **kwargs):
     links = _links(instance)
     if name == "location":
         return _location_saved(instance, before, after, links, using)
-    if name == "uniqueitem":
-        return _unique_item_saved(instance, before, after, links, using)
+    if name == "asset":
+        return _asset_saved(instance, before, after, links, using)
     changes = _changes(sender, before, after)
     if name == "item" and before["is_deleted"] != after["is_deleted"]:
         from .models import ChangeLog
@@ -275,13 +275,13 @@ def _links(instance):
     name = instance._meta.model_name
     if name == "item":
         return {"item": instance}
-    if name == "uniqueitem":
-        return {"unique_item": instance}
+    if name == "asset":
+        return {"asset": instance}
     if name == "location":
         return {"location": instance}
-    # Photos, files and barcodes: on the page of the item or the unique item they belong to.
-    if getattr(instance, "unique_item_id", None):
-        return {"unique_item": instance.unique_item}
+    # Photos, files and barcodes: on the page of the item or the asset they belong to.
+    if getattr(instance, "asset_id", None):
+        return {"asset": instance.asset}
     return {"item": instance.item}
 
 
@@ -299,7 +299,7 @@ def _created(instance, using):
             ChangeLog.Action.CREATED, instance, other_location=_location(instance.parent_location_id, using),
             using=using, **links)
         return instance._change_log_entry
-    if name == "uniqueitem":
+    if name == "asset":
         return record(ChangeLog.Action.CREATED, instance, location=_location(instance.location_id, using),
                       using=using, **links)
     if name in ("itemimage", "itemfile", "itembarcode"):
@@ -340,7 +340,7 @@ def _location_saved(instance, before, after, links, using):
         instance._change_log_entry = record(ChangeLog.Action.CHANGED, instance, changes=changes, using=using, **links)
 
 
-def _unique_item_saved(instance, before, after, links, using):
+def _asset_saved(instance, before, after, links, using):
     from .models import ChangeLog
     if before["disposed_at"] is None and after["disposed_at"] is not None:
         changes = _changes(type(instance), before, after, skip={"location"})
@@ -427,7 +427,7 @@ def _deletes(origin, model):
 
 def _deleted(sender, instance, using, origin=None, **kwargs):
     """A record removed for good: soft-deleted items and locations, quick-items, stock entries, attachments."""
-    from .models import ChangeLog, Item, Location, UniqueItem, stock_change
+    from .models import ChangeLog, Item, Location, Asset, stock_change
     if not current_context().get("log", True):
         return
     name = sender._meta.model_name
@@ -448,7 +448,7 @@ def _deleted(sender, instance, using, origin=None, **kwargs):
                                "unit": item.measurement_unit.short})
     if name in ("itemimage", "itemfile", "itembarcode"):
         # Removed along with their item: the item's deletion is logged.
-        if not keep_item or _deletes(origin, UniqueItem):
+        if not keep_item or _deletes(origin, Asset):
             return
         return record(ChangeLog.Action.DETACHED, instance, details=_attachment_details(instance), using=using,
                       **_links(instance))
@@ -506,7 +506,7 @@ def record_label_id(lid, event):
 
 def record_print(job, layout_name):
     """A finished print job: one entry per label, on the pages of what it is for. Whoever printed it acted."""
-    from .models import ChangeLog, Item, LabelId, Location, UniqueItem
+    from .models import ChangeLog, Item, LabelId, Location, Asset
     details = {"template": layout_name, "printer": str(job.printer) if job.printer_id else "",
                "medium": str(job.medium) if job.medium_id else "", "copies": job.copies, "job": job.pk}
     existing = lambda model, pk: model.objects.filter(pk=pk).first() if pk else None
@@ -517,8 +517,8 @@ def record_print(job, layout_name):
             links["location"] = existing(Location, label.get("id"))
         elif kind == "item":
             links.update(item=existing(Item, label.get("id")), location=existing(Location, label.get("location_id")))
-        elif kind == "uniqueitem":
-            links["unique_item"] = existing(UniqueItem, label.get("id"))
+        elif kind == "asset":
+            links["asset"] = existing(Asset, label.get("id"))
         elif kind == "labelid":
             lid = LabelId.objects.filter(pk=label.get("code")).first()
             target = lid.target if lid else None
@@ -554,12 +554,12 @@ def actor_label(user):
     return f"{name} ({user.get_username()})" if name else user.get_username()
 
 
-# What put a location into the one it is in, or a unique item where it is (last_placed).
+# What put a location into the one it is in, or an asset where it is (last_placed).
 PLACED_ACTIONS = ("created", "moved", "restored", "activated")
 
 
 def latest(subject_type, pks, condition=None, match=None):
-    """The latest entry about each of these locations or unique items (subject_type "location" or "uniqueitem") with
+    """The latest entry about each of these locations or assets (subject_type "location" or "asset") with
     `condition` (a Q) and `match` (a test of each entry, for what a query cannot ask on every database, e.g. a field
     in its changes): {pk: entry}, without those that have none (changed before the log began, docs/change-log.md)."""
     from .models import ChangeLog
@@ -567,7 +567,7 @@ def latest(subject_type, pks, condition=None, match=None):
     if not pks:
         return {}
     # By the indexed link to the page that shows the entry; for its own entries that is the subject.
-    entries = ChangeLog.objects.filter(**{f"{'unique_item' if subject_type == 'uniqueitem' else 'location'}__in": pks},
+    entries = ChangeLog.objects.filter(**{f"{'asset' if subject_type == 'asset' else 'location'}__in": pks},
                                        subject_type=subject_type, subject_id__in=pks)
     if condition is not None:
         entries = entries.filter(condition)
@@ -581,7 +581,7 @@ def latest(subject_type, pks, condition=None, match=None):
 
 
 def last_placed(obj):
-    """The entry of when a location was last moved into the one it is in (or created there), or a unique item put
+    """The entry of when a location was last moved into the one it is in (or created there), or an asset put
     where it is; None if the log does not tell."""
     return latest(obj._meta.model_name, [obj.pk], models.Q(action__in=PLACED_ACTIONS)).get(obj.pk)
 

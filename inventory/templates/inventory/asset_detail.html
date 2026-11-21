@@ -5,7 +5,7 @@
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'inventory/photo_lightbox.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
-    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/asset.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/change_log.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
@@ -18,30 +18,30 @@
 
 {# Its item's category path, and below it the path of where it is, as on the location page. #}
 {% block breadcrumbs %}
-    {% include "inventory/category_breadcrumb.html" with category=object.item.category item=object.item unique_item=object %}
-    {% if object.location %}{% include "inventory/location_breadcrumb.html" with location=object.location unique_item=object %}{% endif %}
+    {% include "inventory/category_breadcrumb.html" with category=object.item.category item=object.item asset=object %}
+    {% if object.location %}{% include "inventory/location_breadcrumb.html" with location=object.location asset=object %}{% endif %}
 {% endblock %}
 
 {% block page_header %}
     <header class="item-header">
         <div class="item-heading" data-action-row>
             <div class="item-heading-text">
-                <p class="item-eyebrow">{% trans "Unique item" %}</p>
+                <p class="item-eyebrow">{% trans "Asset" %}</p>
                 <h1><span class="title-kind" aria-hidden="true">{% icon "box-star" %}</span>{{ object.name_html }}</h1>
             </div>
             {% if not object.is_disposed %}
             <div class="item-actions gap-2" data-action-group>
-                {% if perms.inventory.change_uniqueitem %}
-                <a class="btn btn-warning" href="{% url 'update_unique_item' object.pk %}" data-move-open data-action-primary>{% icon "arrows-move" %} <span class="action-label">{% trans "Move" %}</span></a>
-                <a class="btn btn-warning" href="{% url 'update_unique_item' object.pk %}">{% icon "pencil" %} <span class="action-label">{% trans "Edit" %}</span></a>
+                {% if perms.inventory.change_asset %}
+                <a class="btn btn-warning" href="{% url 'update_asset' object.pk %}" data-move-open data-action-primary>{% icon "arrows-move" %} <span class="action-label">{% trans "Move" %}</span></a>
+                <a class="btn btn-warning" href="{% url 'update_asset' object.pk %}">{% icon "pencil" %} <span class="action-label">{% trans "Edit" %}</span></a>
                 {% else %}
                 {% icon "arrows-move" as move_icon %}{% disabled_action move_icon label=_("Move") classes="btn btn-warning" %}
                 {% icon "pencil" as edit_icon %}{% disabled_action edit_icon label=_("Edit") classes="btn btn-warning" %}
                 {% endif %}
-                {% slot "unique_item_detail.actions" %}
-                {% if not object.is_disposed %}{% label_print_button object "uniqueitem" %}{% endif %}
-                {% if perms.inventory.dispose_uniqueitem %}
-                <a class="btn btn-danger item-icon-action" href="{% url 'dispose_unique_item' object.pk %}">{% icon "archive" %} <span class="action-label">{% trans "Remove from inventory" %}</span></a>
+                {% slot "asset_detail.actions" %}
+                {% if not object.is_disposed %}{% label_print_button object "asset" %}{% endif %}
+                {% if perms.inventory.dispose_asset %}
+                <a class="btn btn-danger item-icon-action" href="{% url 'dispose_asset' object.pk %}">{% icon "archive" %} <span class="action-label">{% trans "Remove from inventory" %}</span></a>
                 {% else %}
                 {% icon "archive" as remove_icon %}{% disabled_action remove_icon label=_("Remove from inventory") classes="btn btn-danger item-icon-action" %}
                 {% endif %}
@@ -54,14 +54,14 @@
 {% block content %}
     <div class="item-detail">
         {% if object.is_disposed %}
-            <div class="unique-item-notice alert alert-secondary" role="status">
+            <div class="asset-notice alert alert-secondary" role="status">
                 <strong>{% blocktrans with date=object.disposed_at|date:"SHORT_DATE_FORMAT" %}Removed from the inventory on {{ date }}.{% endblocktrans %}</strong>
                 {% trans "Reason" %}: {{ object.get_disposal_reason_display }}{% if object.disposal_note %} – {{ object.disposal_note }}{% endif %}
             </div>
         {% elif not lid %}
-            <div class="unique-item-notice alert alert-warning" role="status">
-                {% blocktrans with name=label_id_name %}This unique item has no active {{ name }}.{% endblocktrans %}
-                {% if perms.inventory.claim_labelid %}{% trans "Scan a new label and attach it to this unique item." %}{% endif %}
+            <div class="asset-notice alert alert-warning" role="status">
+                {% blocktrans with name=label_id_name %}This asset has no active {{ name }}.{% endblocktrans %}
+                {% if perms.inventory.claim_labelid %}{% trans "Scan a new label and attach it to this asset." %}{% endif %}
                 {% help_link "zamid" %}
             </div>
         {% endif %}
@@ -91,7 +91,7 @@
             {% if teams or object.responsible_user or responsibility_form %}
             <div>
                 <dt>{% trans "Responsible" %}
-                    {% if responsibility_form %}<a href="#unique-item-responsibility-editor" class="btn btn-sm btn-warning item-edit-responsibility" data-field-editor-open="unique-item-responsibility-editor" data-bs-toggle="tooltip" title="{% trans 'Edit responsibility' %}" aria-label="{% trans 'Edit responsibility' %}">{% icon "pencil" %}</a>{% endif %}</dt>
+                    {% if responsibility_form %}<a href="#asset-responsibility-editor" class="btn btn-sm btn-warning item-edit-responsibility" data-field-editor-open="asset-responsibility-editor" data-bs-toggle="tooltip" title="{% trans 'Edit responsibility' %}" aria-label="{% trans 'Edit responsibility' %}">{% icon "pencil" %}</a>{% endif %}</dt>
                 <dd>
                     {# The teams as on the location page: code in its colour, then name. Without a team of its own, those of its location. #}
                     {% for team in teams %}<span class="item-team">{% include "inventory/team_badge.html" %} {{ team.group.name }}</span>{% endfor %}
@@ -120,15 +120,15 @@
                 </dd>
             </div>
             {% endif %}
-            {% if not object.is_disposed %}{% slot "unique_item_detail.overview" %}{% endif %}
+            {% if not object.is_disposed %}{% slot "asset_detail.overview" %}{% endif %}
         </dl>
 
         <div class="item-layout">
             <div class="item-main">
-                {# What the item says first, then this unique item's notes, photos and files (photos above files). #}
-                <section class="item-panel" aria-labelledby="unique-item-about-heading">
+                {# What the item says first, then this asset's notes, photos and files (photos above files). #}
+                <section class="item-panel" aria-labelledby="asset-about-heading">
                     <div class="item-panel-heading">
-                        <h2 id="unique-item-about-heading">{% trans "About this item" %}</h2>
+                        <h2 id="asset-about-heading">{% trans "About this item" %}</h2>
                     </div>
                     <div class="item-panel-body item-description">
                         {% if object.item.description %}{{ object.item.description|markdown }}{% else %}<p class="item-muted">{% trans "No description provided." %}</p>{% endif %}
@@ -136,32 +136,32 @@
                 </section>
 
                 {% if object.notes or notes_form %}
-                <section class="item-panel" aria-labelledby="unique-item-notes-heading">
+                <section class="item-panel" aria-labelledby="asset-notes-heading">
                     <div class="item-panel-heading item-panel-title-row">
-                        <h2 id="unique-item-notes-heading">{% trans "Notes" %}</h2>
-                        {# Like the pencils of a location's fields: only for whoever may change it (a dialog, unique_item_notes_editor.html). #}
-                        {% if notes_form %}<a class="btn btn-warning item-panel-add" href="#unique-item-notes-editor" data-field-editor-open="unique-item-notes-editor" data-bs-toggle="tooltip" title="{% trans 'Edit notes' %}" aria-label="{% trans 'Edit notes' %}">{% icon "pencil" %}</a>{% endif %}
+                        <h2 id="asset-notes-heading">{% trans "Notes" %}</h2>
+                        {# Like the pencils of a location's fields: only for whoever may change it (a dialog, asset_notes_editor.html). #}
+                        {% if notes_form %}<a class="btn btn-warning item-panel-add" href="#asset-notes-editor" data-field-editor-open="asset-notes-editor" data-bs-toggle="tooltip" title="{% trans 'Edit notes' %}" aria-label="{% trans 'Edit notes' %}">{% icon "pencil" %}</a>{% endif %}
                     </div>
                     <div class="item-panel-body item-description markdown">{% if object.notes %}{{ object.notes|markdown }}{% else %}<p class="item-muted">{% trans "No notes yet." %}</p>{% endif %}</div>
                 </section>
                 {% endif %}
 
                 {% if own_images or images or not object.is_disposed and user.is_authenticated %}
-                <section class="item-panel" aria-labelledby="unique-item-photos-heading">
+                <section class="item-panel" aria-labelledby="asset-photos-heading">
                     <div class="item-panel-heading item-panel-title-row">
-                        <h2 id="unique-item-photos-heading">{% trans "Photos" %} <span class="item-count">{{ own_images|length|add:item_images_count }}</span></h2>
-                        {% if perms.inventory.add_itemimage and not object.is_disposed %}<a class="btn btn-success item-panel-add" href="{% url 'update_unique_item' object.pk %}" data-quick-open="quick-photo-modal" data-bs-toggle="tooltip" title="{% trans 'Add photo' %}" aria-label="{% trans 'Add photo' %}">{% add_icon "camera" %}</a>{% elif not object.is_disposed %}{% add_icon "camera" as plus_icon %}{% disabled_action plus_icon name=_("Add photo") classes="btn btn-success item-panel-add" %}{% endif %}
+                        <h2 id="asset-photos-heading">{% trans "Photos" %} <span class="item-count">{{ own_images|length|add:item_images_count }}</span></h2>
+                        {% if perms.inventory.add_itemimage and not object.is_disposed %}<a class="btn btn-success item-panel-add" href="{% url 'update_asset' object.pk %}" data-quick-open="quick-photo-modal" data-bs-toggle="tooltip" title="{% trans 'Add photo' %}" aria-label="{% trans 'Add photo' %}">{% add_icon "camera" %}</a>{% elif not object.is_disposed %}{% add_icon "camera" as plus_icon %}{% disabled_action plus_icon name=_("Add photo") classes="btn btn-success item-panel-add" %}{% endif %}
                     </div>
                     {% if not own_images and not images %}<p class="item-empty item-muted">{% trans "No images" %}</p>{% endif %}
                     <div class="item-gallery" data-gallery-label="{% trans 'Photos' %}" data-close-label="{% trans 'Close photo' %}" data-previous-label="{% trans 'Previous photo' %}" data-next-label="{% trans 'Next photo' %}" data-error-message="{% trans 'Image could not be loaded.' %}" data-retry-label="{% trans 'Try again' %}" data-loading-label="{% trans 'Loading photo…' %}">
                         {# This object's own photos come before those of its item. #}
-                        {% for image in own_images %}{% include 'inventory/unique_item_photo.html' %}{% endfor %}
-                        {% for image in images %}{% include 'inventory/unique_item_photo.html' with general=True %}{% endfor %}
+                        {% for image in own_images %}{% include 'inventory/asset_photo.html' %}{% endfor %}
+                        {% for image in images %}{% include 'inventory/asset_photo.html' with general=True %}{% endfor %}
                     </div>
                 </section>
                 {% endif %}
 
-                {% url 'update_unique_item' object.pk as edit_url %}
+                {% url 'update_asset' object.pk as edit_url %}
                 {% if not object.is_disposed %}{% firstof perms.inventory.add_itemfile '' as can_add_file %}{% endif %}
                 {% include 'inventory/files_panel.html' with file_count=files|length|add:general_files_count show_add=object.is_disposed|yesno:",True" can_add=can_add_file add_fallback=edit_url %}
 
@@ -175,15 +175,15 @@
         </div>
     </div>
     {% if not object.is_disposed %}
-        {% if perms.inventory.add_itemimage %}{% url 'quick_unique_item_photo' object.pk as photo_url %}{% endif %}
-        {% if perms.inventory.add_itemfile %}{% url 'quick_unique_item_file' object.pk as file_url %}{% endif %}
-        {% include 'inventory/quick_add_modals.html' with level=_("It belongs to this unique item; you can change that in the edit form.") %}
-        {% if move_form %}{% include 'inventory/unique_item_move_modal.html' %}{% endif %}
+        {% if perms.inventory.add_itemimage %}{% url 'quick_asset_photo' object.pk as photo_url %}{% endif %}
+        {% if perms.inventory.add_itemfile %}{% url 'quick_asset_file' object.pk as file_url %}{% endif %}
+        {% include 'inventory/quick_add_modals.html' with level=_("It belongs to this asset; you can change that in the edit form.") %}
+        {% if move_form %}{% include 'inventory/asset_move_modal.html' %}{% endif %}
         {% if logbook_form %}{% include 'inventory/logbook_modal.html' %}{% endif %}
     {% endif %}
-    {% if not object.is_disposed %}{% label_print_dialog object "uniqueitem" %}{% slot "unique_item_detail.dialogs" %}{% endif %}
-    {% if notes_form %}{% include 'inventory/unique_item_notes_editor.html' %}{% endif %}
-    {% if responsibility_form %}{% include 'inventory/unique_item_responsibility_editor.html' %}{% endif %}
+    {% if not object.is_disposed %}{% label_print_dialog object "asset" %}{% slot "asset_detail.dialogs" %}{% endif %}
+    {% if notes_form %}{% include 'inventory/asset_notes_editor.html' %}{% endif %}
+    {% if responsibility_form %}{% include 'inventory/asset_responsibility_editor.html' %}{% endif %}
 {% endblock %}
 
 {% block bootstrap5_extra_script %}
@@ -196,7 +196,7 @@
     {% if move_form %}
         {% include 'inventory/jquery.html' %}
         {{ move_form.media.js }}
-        <script src="{% static 'inventory/unique_item_move.js' %}"></script>
+        <script src="{% static 'inventory/asset_move.js' %}"></script>
     {% endif %}
     {# The responsibility's person search comes with the move dialog's scripts (the same permission). #}
     {% if notes_form %}{{ notes_form.media.js }}{% endif %}
@@ -205,5 +205,5 @@
         {{ logbook_form.media.js }}
         <script src="{% static 'inventory/logbook.js' %}"></script>
     {% endif %}
-    {% if not object.is_disposed %}{% slot "unique_item_detail.scripts" %}{% endif %}
+    {% if not object.is_disposed %}{% slot "asset_detail.scripts" %}{% endif %}
 {% endblock %}

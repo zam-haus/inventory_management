@@ -1792,11 +1792,11 @@ msgid "Moved to %(location)s."
 msgstr "Bewegt nach %(location)s."
 
 #: dissolution.py:65 models/location.py:344
-msgid "Unique items are still stored here. Move them or remove them from the inventory first."
+msgid "Assets are still stored here. Move them or remove them from the inventory first."
 msgstr "Hier befinden sich noch Einzelobjekte. Bewege sie oder entferne sie zuerst aus dem Inventar."
 
 #: dissolution.py:95
-msgid "A location selected for deletion still contains unique items. Move them or remove them from the inventory first."
+msgid "A location selected for deletion still contains assets. Move them or remove them from the inventory first."
 msgstr "Ein zum Löschen ausgewählter Standort enthält noch Einzelobjekte. Bewege sie oder entferne sie zuerst aus dem Inventar."
 
 #: forms.py:104
@@ -1820,7 +1820,7 @@ msgid "Barcodes"
 msgstr "Barcodes"
 
 #: forms.py:165
-msgid "The kind cannot change while the item has stock entries or unique items."
+msgid "The kind cannot change while the item has stock entries or assets."
 msgstr "Die Art kann nicht geändert werden, solange die Sache Bestandseinträge oder Einzelobjekte hat."
 
 #: forms.py:177
@@ -1833,7 +1833,7 @@ msgstr "Ein Mengenartikel wird pro Standort gezählt, etwa Schrauben oder Filame
 
 #: forms.py:342
 #, python-brace-format
-msgid "A serialized item is tracked as unique items: objects one by one, each with its own {name}, such as fire extinguishers or machines. This item describes them; enter the first one below and add more later."
+msgid "A serialized item is tracked as assets: objects one by one, each with its own {name}, such as fire extinguishers or machines. This item describes them; enter the first one below and add more later."
 msgstr "Ein Einzelartikel wird in Einzelobjekten erfasst: Stück für Stück, jedes mit eigener {name}, etwa Feuerlöscher oder Maschinen. Der Einzelartikel beschreibt sie; erfasse unten das erste Einzelobjekt und füge weitere später hinzu."
 
 #: forms.py:387
@@ -1841,7 +1841,7 @@ msgid "Belongs to"
 msgstr "Gehört zu"
 
 #: forms.py:388
-msgid "This unique item"
+msgid "This asset"
 msgstr "diesem Einzelobjekt"
 
 #: forms.py:388 forms.py:489
@@ -1886,11 +1886,11 @@ msgid "As set for the item"
 msgstr "Wie bei der Sache"
 
 #: forms.py:1041
-msgid "Only admins or people with the permission can change the owner after the unique item was created."
+msgid "Only admins or people with the permission can change the owner after the asset was created."
 msgstr "Nach dem Anlegen können nur Admins oder Personen mit der entsprechenden Berechtigung die Eigentümer*in ändern."
 
 #: forms.py:1043
-msgid "Leave empty if the unique item belongs to the ZAM. First names are shown publicly."
+msgid "Leave empty if the asset belongs to the ZAM. First names are shown publicly."
 msgstr "Leer lassen, wenn das Einzelobjekt dem ZAM gehört. Vornamen werden öffentlich angezeigt."
 
 #: forms.py:1065
@@ -1919,7 +1919,7 @@ msgid "The %(name)s %(code)s is already in use or retired."
 msgstr "Die %(name)s %(code)s ist bereits vergeben oder stillgelegt."
 
 #: forms.py:1149
-msgid "First unique item"
+msgid "First asset"
 msgstr "Erstes Einzelobjekt"
 
 #: models/item.py:27
@@ -1955,7 +1955,7 @@ msgid "serialized item"
 msgstr "Einzelartikel"
 
 #: models/unique_item.py:86
-msgid "unique items"
+msgid "assets"
 msgstr "Einzelobjekte"
 
 #: models/item.py:50
@@ -1987,7 +1987,7 @@ msgid "usage level"
 msgstr "Einweisungspflicht"
 
 #: models/item.py:100
-msgid "Default for the unique items of this item; each one can override it."
+msgid "Default for the assets of this item; each one can override it."
 msgstr "Gilt für die Einzelobjekte dieser Sache; jedes kann davon abweichen."
 
 #: models/item.py:122
@@ -2003,11 +2003,11 @@ msgid "Items that are not for sale have no sale price."
 msgstr "Sachen, die nicht verkauft werden, haben keinen Verkaufspreis."
 
 #: models/item.py:132
-msgid "The kind can only change while the item has no stock entries and no unique items."
+msgid "The kind can only change while the item has no stock entries and no assets."
 msgstr "Die Art kann nur geändert werden, solange die Sache keine Bestandseinträge und keine Einzelobjekte hat."
 
 #: models/item.py:237
-msgid "This unique item belongs to another item."
+msgid "This asset belongs to another item."
 msgstr "Dieses Einzelobjekt gehört zu einer anderen Sache."
 
 #: models/item.py:247
@@ -2119,7 +2119,7 @@ msgid "stock entries"
 msgstr "Bestandseinträge"
 
 #: models/stock.py:101
-msgid "This is a serialized item; add unique items instead of stock."
+msgid "This is a serialized item; add assets instead of stock."
 msgstr "Dies ist ein Einzelartikel; füge statt Bestand Einzelobjekte hinzu."
 
 #: models/unique_item.py:29
@@ -2207,23 +2207,23 @@ msgid "disposal note"
 msgstr "Notiz zur Entfernung"
 
 #: models/unique_item.py:85 models/unique_item.py:220 models/label_id.py:72
-msgid "unique item"
+msgid "asset"
 msgstr "Einzelobjekt"
 
 #: models/unique_item.py:89
-msgid "Can remove a unique item from the inventory"
+msgid "Can remove an asset from the inventory"
 msgstr "Kann ein Einzelobjekt aus dem Inventar entfernen"
 
 #: models/unique_item.py:91
-msgid "Can change the owner of a unique item after it was created"
+msgid "Can change the owner of an asset after it was created"
 msgstr "Kann die Eigentümer*in eines Einzelobjekts nach dem Anlegen ändern"
 
 #: models/unique_item.py:156
-msgid "Bulk items cannot have unique items."
+msgid "Bulk items cannot have assets."
 msgstr "Mengenartikel können keine Einzelobjekte haben."
 
 #: models/unique_item.py:159
-msgid "A unique item in the inventory needs a location."
+msgid "An asset in the inventory needs a location."
 msgstr "Ein Einzelobjekt im Inventar braucht einen Standort."
 
 #: models/unique_item.py:163
@@ -2251,15 +2251,15 @@ msgid "to"
 msgstr "nach"
 
 #: models/unique_item.py:236
-msgid "unique item event"
+msgid "asset event"
 msgstr "Einzelobjekt-Ereignis"
 
 #: models/unique_item.py:237
-msgid "unique item events"
+msgid "asset events"
 msgstr "Einzelobjekt-Ereignisse"
 
 #: models/label_id.py:96
-msgid "Can claim a label ID for an item, location or unique item"
+msgid "Can claim a label ID for an item, location or asset"
 msgstr "Kann eine Label-ID einer Sache, einem Standort oder einem Einzelobjekt zuordnen"
 
 #: templates/inventory/file_entry.html:8 templates/inventory/media_modal.html:5
@@ -2291,7 +2291,7 @@ msgstr "intern"
 #: templates/inventory/item_detail.html:47
 #: templates/inventory/item_detail.html:140
 #: templates/inventory/location_detail.html:165
-msgid "Unique items"
+msgid "Assets"
 msgstr "Einzelobjekte"
 
 #: templates/inventory/inventory_print.html:124
@@ -2338,18 +2338,18 @@ msgid "Last purchase price"
 msgstr "Letzter Kaufpreis"
 
 #: templates/inventory/item_detail.html:142
-msgid "Add unique item"
+msgid "Add asset"
 msgstr "Einzelobjekt hinzufügen"
 
 #: templates/inventory/item_detail.html:145
 #, python-format
-msgid "Each unique item is a single object with its own %(name)s."
+msgid "Each asset is a single object with its own %(name)s."
 msgstr "Jedes Einzelobjekt ist ein einzelner Gegenstand mit eigener %(name)s."
 
 #: templates/inventory/item_detail.html:145
 #, python-format
-msgid "%(counter)s unique item has been removed from the inventory."
-msgid_plural "%(counter)s unique items have been removed from the inventory."
+msgid "%(counter)s asset has been removed from the inventory."
+msgid_plural "%(counter)s assets have been removed from the inventory."
 msgstr[0] "%(counter)s Einzelobjekt wurde aus dem Inventar entfernt."
 msgstr[1] "%(counter)s Einzelobjekte wurden aus dem Inventar entfernt."
 
@@ -2362,7 +2362,7 @@ msgid "Responsible team"
 msgstr "Verantwortliches Team"
 
 #: templates/inventory/item_detail.html:161
-msgid "None of its unique items are in the inventory."
+msgid "None of its assets are in the inventory."
 msgstr "Keines ihrer Einzelobjekte ist im Inventar."
 
 #: templates/inventory/item_detail.html:203
@@ -2405,7 +2405,7 @@ msgid "last"
 msgstr "letzte"
 
 #: templates/inventory/location_detail.html:167
-msgid "Add a unique item at this location"
+msgid "Add an asset at this location"
 msgstr "Einzelobjekt an diesem Standort hinzufügen"
 
 #: templates/inventory/location_detail.html:170
@@ -2415,19 +2415,19 @@ msgstr "Einzelne Gegenstände mit eigener %(name)s, etwa Maschinen oder Feuerlö
 
 #: templates/inventory/location_detail.html:174
 #: templates/inventory/unique_item_detail.html:27
-msgid "Unique item"
+msgid "Asset"
 msgstr "Einzelobjekt"
 
 #: templates/inventory/location_detail.html:209
-msgid "No unique items located here."
+msgid "No assets located here."
 msgstr "Hier befinden sich keine Einzelobjekte."
 
 #: templates/inventory/location_dissolve.html:21
-msgid "Unique items must be handled one by one first"
+msgid "Assets must be handled one by one first"
 msgstr "Einzelobjekte müssen zuerst einzeln bearbeitet werden"
 
 #: templates/inventory/location_dissolve.html:22
-msgid "Unique items are never dissolved together with their location. Move each one elsewhere or remove it from the inventory, then dissolve this location."
+msgid "Assets are never dissolved together with their location. Move each one elsewhere or remove it from the inventory, then dissolve this location."
 msgstr "Einzelobjekte werden nie zusammen mit ihrem Standort aufgelöst. Bewege jedes an einen anderen Ort oder entferne es aus dem Inventar und löse dann diesen Standort auf."
 
 #: templates/inventory/location_dissolve.html:28
@@ -2521,7 +2521,7 @@ msgid "Procurement source"
 msgstr "Bezugsquelle"
 
 #: templates/inventory/unique_item_detail.html:18
-msgid "Unique item navigation"
+msgid "Asset navigation"
 msgstr "Einzelobjekt-Navigation"
 
 #: templates/inventory/unique_item_detail.html:34
@@ -2535,11 +2535,11 @@ msgstr "Am %(date)s aus dem Inventar entfernt."
 
 #: templates/inventory/unique_item_detail.html:54
 #, python-format
-msgid "This unique item has no active %(name)s."
+msgid "This asset has no active %(name)s."
 msgstr "Dieses Einzelobjekt hat keine aktive %(name)s."
 
 #: templates/inventory/unique_item_detail.html:55
-msgid "Scan a new label and attach it to this unique item."
+msgid "Scan a new label and attach it to this asset."
 msgstr "Scanne ein neues Etikett und ordne es diesem Einzelobjekt zu."
 
 #: templates/inventory/unique_item_detail.html:72
@@ -2575,12 +2575,12 @@ msgid "No history yet."
 msgstr "Noch kein Verlauf."
 
 #: templates/inventory/unique_item_detail.html:183
-msgid "It belongs to this unique item; you can change that in the edit form."
+msgid "It belongs to this asset; you can change that in the edit form."
 msgstr "Es gehört zu diesem Einzelobjekt; das kannst du im Bearbeitungsformular ändern."
 
 #: templates/inventory/unique_item_dispose.html:7
 #, python-format
-msgid "The unique item currently is at %(location)s. Once removed, it no longer appears there; its page, history and %(name)s remain, so an old label still leads here."
+msgid "The asset currently is at %(location)s. Once removed, it no longer appears there; its page, history and %(name)s remain, so an old label still leads here."
 msgstr "Das Einzelobjekt befindet sich zurzeit hier: %(location)s. Nach dem Entfernen erscheint es dort nicht mehr; Seite, Verlauf und %(name)s bleiben erhalten, sodass ein altes Etikett weiterhin hierher führt."
 
 #: templates/inventory/unique_item_move_modal.html:12
@@ -2613,7 +2613,7 @@ msgid "New location: %(location)s"
 msgstr "Neuer Standort: %(location)s"
 
 #: templates/inventory/label_id/claim.html:53 unique_item_views.py:77
-msgid "New unique item"
+msgid "New asset"
 msgstr "Neues Einzelobjekt"
 
 #: templates/inventory/label_id/claim.html:54
@@ -2621,29 +2621,29 @@ msgid "A single object that is tracked on its own, such as one fire extinguisher
 msgstr "Ein einzelner Gegenstand, der für sich erfasst wird, etwa ein Feuerlöscher. Details kannst du auf der nächsten Seite ergänzen."
 
 #: templates/inventory/label_id/claim.html:56
-msgid "Create unique item with this ID"
+msgid "Create asset with this ID"
 msgstr "Einzelobjekt mit dieser ID anlegen"
 
 #: templates/inventory/label_id/claim.html:65
-msgid "Replacement label for a unique item"
+msgid "Replacement label for an asset"
 msgstr "Ersatzetikett für ein Einzelobjekt"
 
 #: templates/inventory/label_id/claim.html:66
-msgid "For unique items whose previous ID was retired."
+msgid "For assets whose previous ID was retired."
 msgstr "Für Einzelobjekte, deren bisherige ID stillgelegt wurde."
 
 #: templates/inventory/label_id/claim.html:68
-msgid "Attach to unique item"
+msgid "Attach to asset"
 msgstr "Einzelobjekt zuordnen"
 
 #: unique_item_views.py:110
-msgid "Edit unique item"
+msgid "Edit asset"
 msgstr "Einzelobjekt bearbeiten"
 
 #: unique_item_views.py:137
 #, python-format
-msgid "%(unique_item)s was removed from the inventory."
-msgstr "%(unique_item)s wurde aus dem Inventar entfernt."
+msgid "%(asset)s was removed from the inventory."
+msgstr "%(asset)s wurde aus dem Inventar entfernt."
 
 #: unique_item_views.py:159
 #, python-format
@@ -2656,11 +2656,11 @@ msgid "New item “%(name)s”"
 msgstr "Neue Sache „%(name)s“"
 
 #: label_ids/forms.py:33
-msgid "Unique item without an ID"
+msgid "Asset without an ID"
 msgstr "Einzelobjekt ohne ID"
 
 #: label_ids/forms.py:34
-msgid "Search for a unique item…"
+msgid "Search for an asset…"
 msgstr "Einzelobjekt suchen…"
 
 #: label_ids/services.py:75
@@ -3625,7 +3625,7 @@ msgstr ""
 "Ihre Etiketten werden in dieser Qualität gedruckt. Brother: Entwurfsdruck oder "
 "doppelte Auflösung entlang des Bands; Zebra: Druckgeschwindigkeit."
 
-msgid "unique item (ZAMid)"
+msgid "asset (ZAMid)"
 msgstr "Einzelobjekt (ZAMid)"
 
 msgid "active"
@@ -4084,8 +4084,8 @@ msgid "Pages"
 msgstr "Seiten"
 
 #, python-format
-msgid "%(count)s unique item"
-msgid_plural "%(count)s unique items"
+msgid "%(count)s asset"
+msgid_plural "%(count)s assets"
 msgstr[0] "%(count)s Einzelobjekt"
 msgstr[1] "%(count)s Einzelobjekte"
 
@@ -4712,7 +4712,7 @@ msgstr "%(types)s ziehen mit allem um, was darin ist. Ihr Code bleibt dabei glei
 msgid "%(types)s are created and changed by the admin team only. What is in them can be moved by anyone with permission."
 msgstr "%(types)s legt nur das Admin-Team an und ändert sie. Was darin steht, kann jeder mit Rechten bewegen."
 
-msgid "A location can only be deleted when it is empty: no items, no unique items, no locations in it."
+msgid "A location can only be deleted when it is empty: no items, no assets, no locations in it."
 msgstr "Ein Standort lässt sich nur löschen, wenn er leer ist: keine Sachen, keine Einzelobjekte, keine Standorte darin."
 
 msgid "What happened?"
@@ -4972,7 +4972,7 @@ msgid "opens in a new tab"
 msgstr "öffnet in einem neuen Tab"
 
 #: templates/inventory/unique_item_from_item.html
-msgid "From the item, for all of its unique items"
+msgid "From the item, for all of its assets"
 msgstr "Von der Sache, für alle ihre Einzelobjekte"
 
 #: templates/inventory/unique_item_from_item.html
@@ -4998,7 +4998,7 @@ msgstr "An der Sache ändern"
 #: templates/inventory/unique_item_from_item.html
 msgid ""
 "Its name, category, description, usage level, photos and files apply to all "
-"of its unique items and can only be changed on the item; they are shown here "
+"of its assets and can only be changed on the item; they are shown here "
 "beside the fields they go with."
 msgstr ""
 "Name, Kategorie, Beschreibung, Einweisungspflicht, Fotos und Dateien der "
@@ -5008,9 +5008,9 @@ msgstr ""
 #: templates/inventory/unique_item_from_item.html
 #, python-format
 msgid ""
-"%(counter)s photo of the item is shown with every unique item, after its own."
+"%(counter)s photo of the item is shown with every asset, after its own."
 msgid_plural ""
-"%(counter)s photos of the item are shown with every unique item, after its "
+"%(counter)s photos of the item are shown with every asset, after its "
 "own."
 msgstr[0] ""
 "%(counter)s Foto der Sache wird bei jedem Einzelobjekt nach dessen eigenen "
@@ -5022,9 +5022,9 @@ msgstr[1] ""
 #: templates/inventory/unique_item_from_item.html
 #, python-format
 msgid ""
-"%(counter)s file of the item is listed with every unique item, after its own."
+"%(counter)s file of the item is listed with every asset, after its own."
 msgid_plural ""
-"%(counter)s files of the item are listed with every unique item, after its "
+"%(counter)s files of the item are listed with every asset, after its "
 "own."
 msgstr[0] ""
 "%(counter)s Datei der Sache wird bei jedem Einzelobjekt nach dessen eigenen "
@@ -5055,7 +5055,7 @@ msgid "Notes saved."
 msgstr "Notizen gespeichert."
 
 #: unique_item_views.py templates/inventory/unique_item_notes_editor.html
-msgid "About this one unique item, e.g. its state, what is special about it or what to watch out for."
+msgid "About this one asset, e.g. its state, what is special about it or what to watch out for."
 msgstr "Zu genau diesem Einzelobjekt, z. B. sein Zustand, was es besonders macht oder worauf zu achten ist."
 
 #: templates/inventory/unique_item_item_step.html forms.py
@@ -5071,7 +5071,7 @@ msgid "Which item is it?"
 msgstr "Welche Sache ist es?"
 
 #: templates/inventory/unique_item_item_step.html forms.py
-msgid "First the item it is one of, then this unique item itself: where it is, its label and what is special about it."
+msgid "First the item it is one of, then this asset itself: where it is, its label and what is special about it."
 msgstr "Erst die Sache, zu der es gehört, dann dieses Einzelobjekt selbst: wo es ist, sein Etikett und was es besonders macht."
 
 #: templates/inventory/unique_item_item_step.html forms.py
@@ -5087,7 +5087,7 @@ msgid "For a new item"
 msgstr "Für eine neue Sache"
 
 #: templates/inventory/unique_item_item_step.html forms.py
-msgid "Only for a new item: what it says for all of its unique items. An existing item keeps what it says; change that on the item."
+msgid "Only for a new item: what it says for all of its assets. An existing item keeps what it says; change that on the item."
 msgstr "Nur für eine neue Sache: was für alle ihre Einzelobjekte gilt. Eine bestehende Sache behält ihre Angaben; die lassen sich an der Sache ändern."
 
 #: templates/inventory/unique_item_item_step.html forms.py
@@ -5176,12 +5176,12 @@ msgid "You do not have permission to turn items into serialized items."
 msgstr "Du hast keine Berechtigung, Sachen in Einzelartikel umzuwandeln."
 
 #: unique_item_views.py
-msgid "Became a unique item"
+msgid "Became an asset"
 msgstr "Wurde zum Einzelobjekt"
 
 #: unique_item_views.py
 #, python-format
-msgid "%(item)s is a serialized item now; this is its unique item."
+msgid "%(item)s is a serialized item now; this is its asset."
 msgstr "%(item)s ist jetzt ein Einzelartikel; das hier ist sein Einzelobjekt."
 
 #: templates/inventory/item_detail.html templates/inventory/item_serialize.html
@@ -5189,17 +5189,17 @@ msgid "Make it a serialized item"
 msgstr "In Einzelartikel umwandeln"
 
 #: templates/inventory/item_detail.html
-msgid "Convert into a unique item"
+msgid "Convert into an asset"
 msgstr "In Einzelobjekt umwandeln"
 
 #: templates/inventory/item_serialize.html
 #, python-format
-msgid "The one piece at %(location)s becomes a unique item of its own, with a label; the item describes it, as a serialized item."
+msgid "The one piece at %(location)s becomes an asset of its own, with a label; the item describes it, as a serialized item."
 msgstr "Das eine Stück in %(location)s wird ein eigenes Einzelobjekt mit Etikett; die Sache beschreibt es dann als Einzelartikel."
 
 #: templates/inventory/item_serialize.html
 #, python-format
-msgid "The stock entry at %(location)s goes; the unique item is there instead."
+msgid "The stock entry at %(location)s goes; the asset is there instead."
 msgstr "Der Bestandseintrag in %(location)s entfällt; dort ist stattdessen das Einzelobjekt."
 
 #: templates/inventory/item_serialize.html
@@ -5207,11 +5207,11 @@ msgid "It is no longer for sale: serialized items are not sold. Its sale price g
 msgstr "Sie ist dann nicht mehr verkäuflich, denn Einzelartikel werden nicht verkauft. Der Verkaufspreis entfällt."
 
 #: templates/inventory/item_serialize.html
-msgid "Its purchase date, price and source become those of the unique item."
+msgid "Its purchase date, price and source become those of the asset."
 msgstr "Kaufdatum, Kaufpreis und Bezugsquelle werden die des Einzelobjekts."
 
 #: templates/inventory/item_serialize.html
-msgid "Its photos and files belong to the unique item then."
+msgid "Its photos and files belong to the asset then."
 msgstr "Ihre Fotos und Dateien gehören dann dem Einzelobjekt."
 
 #: templates/inventory/item_serialize.html
@@ -5270,7 +5270,7 @@ msgid "Go to the bulk items"
 msgstr "Zu den Mengenartikeln springen"
 
 #: templates/inventory/location_detail.html
-msgid "Go to the unique items"
+msgid "Go to the assets"
 msgstr "Zu den Einzelobjekten springen"
 
 #: templates/inventory/location_detail.html
@@ -5353,8 +5353,8 @@ msgstr "Wiedervorlagen"
 msgid "Coming up"
 msgstr "Demnächst"
 
-msgid "[Inventory] %(entry)s: %(unique_item)s"
-msgstr "[Inventar] %(entry)s: %(unique_item)s"
+msgid "[Inventory] %(entry)s: %(asset)s"
+msgstr "[Inventar] %(entry)s: %(asset)s"
 
 msgid "[Inventory] Logbook: new entries and what is due"
 msgstr "[Inventar] Logbuch: neue Einträge und Fälliges"
@@ -5428,7 +5428,7 @@ msgstr "eingetragen"
 msgid "Can enter inspections, maintenance and inspection duties in the logbook"
 msgstr "Kann Prüfungen, Wartungen und Prüfpflichten ins Logbuch eintragen"
 
-msgid "Can see the logbooks of all unique items: what is to be done and what happened"
+msgid "Can see the logbooks of all assets: what is to be done and what happened"
 msgstr "Kann die Logbücher aller Einzelobjekte sehen: was zu tun ist und was geschah"
 
 msgid "The date cannot be in the future."
@@ -5485,13 +5485,13 @@ msgstr "Wiedervorlage am %(date)s: %(entry)s"
 msgid "Everything that is due:"
 msgstr "Alles Fällige:"
 
-msgid "You get this mail because you are responsible for these unique items, or their locations, in the inventory."
+msgid "You get this mail because you are responsible for these assets, or their locations, in the inventory."
 msgstr "Du bekommst diese Mail, weil du im Inventar für diese Einzelobjekte oder ihre Standorte zuständig bist."
 
-msgid "The logbook of %(unique_item)s has a new entry:"
-msgstr "Das Logbuch von %(unique_item)s hat einen neuen Eintrag:"
+msgid "The logbook of %(asset)s has a new entry:"
+msgstr "Das Logbuch von %(asset)s hat einen neuen Eintrag:"
 
-msgid "You get this mail because you are responsible for this unique item, or its location, in the inventory."
+msgid "You get this mail because you are responsible for this asset, or its location, in the inventory."
 msgstr "Du bekommst diese Mail, weil du im Inventar für dieses Einzelobjekt oder seinen Standort zuständig bist."
 
 msgid "Check the logbook"
@@ -5521,10 +5521,10 @@ msgstr "Anzeigen"
 msgid "Show all"
 msgstr "Alle zeigen"
 
-msgid "You are not responsible for any unique item with a logbook."
+msgid "You are not responsible for any asset with a logbook."
 msgstr "Du bist für kein Einzelobjekt mit Logbuch zuständig."
 
-msgid "Everything coming up for the unique items you or your teams are responsible for."
+msgid "Everything coming up for the assets you or your teams are responsible for."
 msgstr "Alles Anstehende bei den Einzelobjekten, für die du oder deine Teams zuständig sind."
 
 msgid "%(topic)s: due since %(date)s"
@@ -5614,13 +5614,13 @@ msgstr "Logbucheintrag"
 msgid "logbook entries"
 msgstr "Logbucheinträge"
 
-msgid "Removed unique items get no logbook entries."
+msgid "Removed assets get no logbook entries."
 msgstr "Aus dem Inventar entfernte Einzelobjekte bekommen keine Logbucheinträge."
 
 msgid "Enter the result."
 msgstr "Gib das Ergebnis an."
 
-msgid "This entry belongs to another unique item."
+msgid "This entry belongs to another asset."
 msgstr "Dieser Eintrag gehört zu einem anderen Einzelobjekt."
 
 msgid "entry"
@@ -5632,7 +5632,7 @@ msgstr "Neue Logbucheinträge"
 msgid "Show what is due"
 msgstr "Fälliges zeigen"
 
-msgid "Only unique items of %(item)s."
+msgid "Only assets of %(item)s."
 msgstr "Nur Einzelobjekte von %(item)s."
 
 msgid "Nothing to do."
@@ -5662,8 +5662,8 @@ msgid_plural "every %(months)s months"
 msgstr[0] "jeden Monat"
 msgstr[1] "alle %(months)s Monate"
 
-msgid "The logbook of %(counter)s unique item needs attention."
-msgid_plural "The logbooks of %(counter)s unique items need attention."
+msgid "The logbook of %(counter)s asset needs attention."
+msgid_plural "The logbooks of %(counter)s assets need attention."
 msgstr[0] "Das Logbuch von %(counter)s Einzelobjekt braucht Aufmerksamkeit."
 msgstr[1] "Die Logbücher von %(counter)s Einzelobjekten brauchen Aufmerksamkeit."
 
@@ -5689,10 +5689,10 @@ msgstr "Neuere"
 msgid "Older"
 msgstr "Ältere"
 
-msgid "The entries of the unique items you or your teams are responsible for."
+msgid "The entries of the assets you or your teams are responsible for."
 msgstr "Die Einträge der Einzelobjekte, für die du oder deine Teams zuständig sind."
 
-msgid "Logbook history of these unique items"
+msgid "Logbook history of these assets"
 msgstr "Logbuch-Verlauf dieser Einzelobjekte"
 
 msgid "All locations"
@@ -5704,12 +5704,12 @@ msgstr "Logbuch braucht Aufmerksamkeit"
 msgid "Location in brief"
 msgstr "Standort in Kürze"
 
-msgid "The unique items cannot be loaded right now. Those shown are older."
+msgid "The assets cannot be loaded right now. Those shown are older."
 msgstr "Die Einzelobjekte können gerade nicht geladen werden. Die angezeigten sind älter."
 
 #, python-format
-msgid "%(counter)s unique item"
-msgid_plural "%(counter)s unique items"
+msgid "%(counter)s asset"
+msgid_plural "%(counter)s assets"
 msgstr[0] "%(counter)s Einzelobjekt"
 msgstr[1] "%(counter)s Einzelobjekte"
 
@@ -5972,7 +5972,7 @@ msgid "It is no longer in the inventory."
 msgstr "Es ist nicht mehr im Inventar."
 
 #: inventory/permissions.py
-msgid "Only who may change unique items and see contact details says who is responsible for them."
+msgid "Only who may change assets and see contact details says who is responsible for them."
 msgstr "Wer für Einzelobjekte verantwortlich ist, legt nur fest, wer Einzelobjekte ändern und Kontaktdaten sehen darf."
 
 #: inventory/location_overview_views.py
@@ -6031,17 +6031,17 @@ msgstr "Taschenlampe"
 msgid "those you or your teams are responsible for"
 msgstr "für die du oder deine Teams zuständig seid"
 
-msgid "You are not responsible for any unique item."
+msgid "You are not responsible for any asset."
 msgstr "Du bist für kein Einzelobjekt zuständig."
 
-msgid "No unique items in the inventory yet."
+msgid "No assets in the inventory yet."
 msgstr "Noch keine Einzelobjekte im Inventar."
 
-msgid "No unique items match."
+msgid "No assets match."
 msgstr "Keine passenden Einzelobjekte."
 
-msgid "Show unique items"
+msgid "Show assets"
 msgstr "Einzelobjekte anzeigen"
 
-msgid "Whose unique items"
+msgid "Whose assets"
 msgstr "Wessen Einzelobjekte"

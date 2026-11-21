@@ -9,7 +9,7 @@
         loading: data.lightboxLoadingLabel,
     };
     const setup = links => window.setupPhotoLightbox(links, {className: 'location-lightbox', labels});
-    // The overview photo and each quick-item photo open alone. Those of the items and unique items open below their
+    // The overview photo and each quick-item photo open alone. Those of the items and assets open below their
     // rows (results.js).
     const groups = [
         [...detail.querySelectorAll('a.location-overview-photo')],

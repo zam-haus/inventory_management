@@ -16,7 +16,7 @@ Bootstrap Icons site into that folder; unknown names raise an error (see
 Seven icons are our own, drawn in the style of Bootstrap Icons and kept in the same folder: `box-star`
 (Bootstrap's `box` with a star on its side: one single, individually tracked object, next to the
 `boxes` of counted items), `box-star-stack` (a smaller `box-star` with a plain box behind it: a serialized item,
-several unique items; the back box is drawn as lines that stop short of the front one, so the icon
+several assets; the back box is drawn as lines that stop short of the front one, so the icon
 needs no mask and no `id`), `eurobox-open` (a Euro container with its lid open, on a 64 grid, its
 lines thickened to match the others at 16 px), `plus-badge` (a disc with a plus cut out: the badge on the icon of
 what an "add" button adds, `{% add_icon %}`), `tag-id` (a tag lying flat, its hole on the left, "ID" on it: a label
@@ -33,18 +33,18 @@ group locations by category (the panels of a location's page, the counts in rows
 icon. The icons chosen are drawn once per page with the others (`icons.type_icon_names`, asked once per request;
 error pages, which need no database, only the fixed ones). This holds also for each location in a path (where it
 is: the breadcrumbs, the location in brief, the result rows, moving and dissolving, the details); an item has the
-icon of its kind (`boxes`, `box-star-stack` for a serialized item), a unique item `box-star`. This holds in headings,
+icon of its kind (`boxes`, `box-star-stack` for a serialized item), an asset `box-star`. This holds in headings,
 lists, choices and sentences ("width and depth from <icon> Regal 3"); only where no icon can stand stays text: the
 browser's tab title, flash messages, the options of a native `<select>` and attributes such as `aria-label`. The
 shared renderers put them there, so a template need not: `{% location_label %}` (`location_display.label_html`;
 `icon=False` where a row draws it already, as the breadcrumbs and the trees), `{% location_path %}` (`path_html`, the
 locations above in one query by their code paths, `paths()`), `{% location_name %}` (in a sentence: icon and title),
-`{% item_label %}`, `{% unique_item_label %}` and `{% object_label %}` (`{% load locations %}`), and the result rows.
+`{% item_label %}`, `{% asset_label %}` and `{% object_label %}` (`{% load locations %}`), and the result rows.
 They refer to a sprite drawn once on every page (`{% type_icon_sprite %}` in `base.html` and the standalone pages,
 `icons.TYPE_ICONS`, about 5 kB), so long lists and rows loaded later stay small (`{% type_icon name %}`). Scripts name things
 the same way (`actions.js`): `window.typeIcon(name)`, `window.typeName(icon, text)` and, for a translated text with
 placeholders, `window.fillTemplate(element, text, {title: node})`; the data they get carry the icon's name (`icon` in
-the map's features, its unplaced locations and unique items, the area at a point and the location lookup of scans;
+the map's features, its unplaced locations and assets, the area at a point and the location lookup of scans;
 `data-item-icon`/`data-location-icon` and `itemIcon`/`locationIcon` for the stock dialog; `item_icon` in the label
 dialog's options). So do the map's labels and popups, the edit mode's search, its "belongs to" box and dialogs, the
 marked point's area, the stock dialog and the label dialog's note on the QR code.
@@ -64,7 +64,7 @@ when they are first used:
 | Move contents out of a location | `box-arrow-up` | done |
 | Move locations into a location | `box-arrow-in-down` | done |
 | Dissolve or delete a location, deleted flag in the admin | `trash3` | done |
-| Remove a unique item from the inventory | `archive` | done |
+| Remove an asset from the inventory | `archive` | done |
 | Sort ascending / descending | `sort-down` / `sort-up` | done |
 | Change stock | `cart` | done |
 | More / less stock | `arrow-up` / `arrow-down` | done |
@@ -74,21 +74,21 @@ when they are first used:
 | Report a problem (menu entry) | `bug` | done |
 | Yes / no (location type facts on the help page) | `check-lg` / `x-lg` | done |
 | Print (labels; a label's printer mark in the print dialog) | `printer` | done |
-| Print labels of a location, unique item or label ID (button, dialog, print page) | `tag-id` (own) | done |
+| Print labels of a location, asset or label ID (button, dialog, print page) | `tag-id` (own) | done |
 | Print price tags (the bulk items at a location; an item's label, the same templates) | `price-label` (own) | done |
 | Levels-and-axes overview of the building | `grid-3x3` | done |
 | Search | `search` | done |
 | Item (counted, *Sache*) | `boxes` | done |
 | Serialized item (*Einzelartikel*) | `box-star-stack` (own) | done |
-| Unique item (*Einzelobjekt*) | `box-star` (own) | done |
+| Asset (*Einzelobjekt*) | `box-star` (own) | done |
 | Category (item tree, search results) | `folder` | done |
 | Location: building part (level, room, area) and others | `geo-alt` | done |
 | Location: storage unit (*Lagermöbel*: shelf, cabinet, …) | `bookshelf` | done |
 | Location: container (*Behälter*: Euro box, carton, …) | `eurobox-open` (own) | done |
-| Edit (item, unique item, purpose) | `pencil` | done |
-| Add (a photo, file, item, unique item, storage unit, container, sub-location) | the icon of what is added with `plus-badge` (own) at its top right, `{% add_icon "camera" %}`; never a plain plus, so no two "add" buttons look alike without their text | done |
+| Edit (item, asset, purpose) | `pencil` | done |
+| Add (a photo, file, item, asset, storage unit, container, sub-location) | the icon of what is added with `plus-badge` (own) at its top right, `{% add_icon "camera" %}`; never a plain plus, so no two "add" buttons look alike without their text | done |
 | File (files panel, adding one) | `file-earmark` | done |
-| Move a location or unique item | `arrows-move` | done |
+| Move a location or asset | `arrows-move` | done |
 | Delete an entry (quick-item) | `x-lg` | done |
 | Open details, next entry | `chevron-right` | done |
 | Previous photo | `chevron-left` | done |
@@ -102,19 +102,19 @@ when they are first used:
 | Briefing green / yellow / red | `check-lg` / `exclamation-lg` / `x-lg` | done |
 | Label ID, QR code | `qr-code` | reserved |
 | Change history (heading of the changes, jump button) | `clock-history` | done |
-| Logbook (of a unique item; the due list) | `journal-text` | done |
+| Logbook (of an asset; the due list) | `journal-text` | done |
 | Enter an inspection, maintenance or inspection duty | `clipboard-check` | done |
 | Priority of an inspection duty (red or yellow) | `shield-exclamation` | done |
 | Follow-up (*Wiedervorlage*) | `alarm` | done |
 
-The kind icons (item, serialized item, unique item, category, the three location kinds) also stand before the title of a location,
-item or unique item page, before the names in the search results and trees, and before *Items* (`boxes`) and
-*Locations* (`geo-alt`) in the navbar (*Items* takes the icon of its page shown: `box-star` for the unique items,
+The kind icons (item, serialized item, asset, category, the three location kinds) also stand before the title of a location,
+item or asset page, before the names in the search results and trees, and before *Items* (`boxes`) and
+*Locations* (`geo-alt`) in the navbar (*Items* takes the icon of its page shown: `box-star` for the assets,
 `journal-text` for the logbook, and `three-dots-vertical` after it, as it is a menu); up to 767px wide the navbar
 shows those two (and *Map*, *Help*) as icons only, with their names as tooltips; on narrow screens their names are
 also in its menu (`three-dots-vertical`).
 
-Every change of where something is, a location, a unique item, stock or the contents of a location, is
+Every change of where something is, a location, an asset, stock or the contents of a location, is
 called **Move** (German **Bewegen**: „Bewegen“, „Hierher bewegen“, „Inhalt bewegen“), never „verschieben“ or
 „verlegen“.
 
@@ -162,8 +162,8 @@ only** (all at once, so the row stays alike) and are listed in the menu as well;
 ones **move** into the menu, from the right. With none left, the menu alone stays beside the
 title. **Important actions** (`data-action-primary`) never move while usable: at most they show
 their icon only. They are taking stock out on a bulk item's page, moving a container,
-"move here" on a storage unit (shelf, cabinet) and moving a unique item. The menu lists the moved
+"move here" on a storage unit (shelf, cabinet) and moving an asset. The menu lists the moved
 actions with their icon and name; unavailable ones are greyed out with their reason. Its entries
 click the hidden original buttons, so dialogs and scripts work as before. Without JavaScript the
-buttons wrap below the title. Used on the location, item and unique item pages; quick-items have their own
+buttons wrap below the title. Used on the location, item and asset pages; quick-items have their own
 menu (see [Quick-items](quick-items.md)).

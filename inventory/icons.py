@@ -71,7 +71,7 @@ def use(name, prefix, classes):
                        '<use href="#{}-{}"/></svg>', classes, prefix, name)
 
 
-# The icons of what locations, items and unique items are (docs/icons.md): before their names everywhere, from a
+# The icons of what locations, items and assets are (docs/icons.md): before their names everywhere, from a
 # sprite drawn once on every page (type_icon_sprite in base.html), so that lists, rows loaded later and suggestions
 # of choice fields need only a reference.
 TYPE_ICONS = ("geo-alt", "bookshelf", "eurobox-open", "boxes", "box-star-stack", "box-star")

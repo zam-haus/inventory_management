@@ -5,7 +5,7 @@
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'inventory/photo_lightbox.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
-    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/asset.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/change_log.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
@@ -31,10 +31,10 @@
                 {% icon "pencil" as edit_icon %}{% disabled_action edit_icon label=_("Edit") name=_("Edit item") classes="btn btn-warning" %}
                 {% endif %}
                 {% if not object.is_serialized %}{% label_print_button object "item" %}{% endif %}
-                {# One piece at one location: it can become a serialized item (unique_item_views.SerializeItemView). #}
+                {# One piece at one location: it can become a serialized item (asset_views.SerializeItemView). #}
                 {% if not object.is_serialized and user.is_authenticated %}{% icon "box-star" as serialize_icon %}
-                {% if serialize_denied %}{% disabled_action serialize_icon label=_("Convert into a unique item") name=_("Make it a serialized item") reason=serialize_denied classes="btn btn-warning" %}
-                {% else %}<a class="btn btn-warning" href="{% url 'serialize_item' object.pk %}" title="{% trans 'Make it a serialized item' %}" aria-label="{% trans 'Make it a serialized item' %}">{{ serialize_icon }} <span class="action-label">{% trans "Convert into a unique item" %}</span></a>{% endif %}
+                {% if serialize_denied %}{% disabled_action serialize_icon label=_("Convert into an asset") name=_("Make it a serialized item") reason=serialize_denied classes="btn btn-warning" %}
+                {% else %}<a class="btn btn-warning" href="{% url 'serialize_item' object.pk %}" title="{% trans 'Make it a serialized item' %}" aria-label="{% trans 'Make it a serialized item' %}">{{ serialize_icon }} <span class="action-label">{% trans "Convert into an asset" %}</span></a>{% endif %}
                 {% endif %}
             </div>
         </div>
@@ -54,8 +54,8 @@
             </div>
             {% endif %}
             <div>
-                <dt>{% trans "Unique items" %}</dt>
-                <dd><a href="#item-unique-items-heading">{{ unique_items|length }}</a></dd>
+                <dt>{% trans "Assets" %}</dt>
+                <dd><a href="#item-assets-heading">{{ assets|length }}</a></dd>
             </div>
             {% else %}
             <div>
@@ -144,22 +144,22 @@
             </div>
 
             {% if object.is_serialized %}
-            <section class="item-panel" aria-labelledby="item-unique-items-heading">
+            <section class="item-panel" aria-labelledby="item-assets-heading">
                 <div class="item-panel-heading">
                     <div class="item-panel-title-row">
-                        <h2 id="item-unique-items-heading">{% trans "Unique items" %} <span class="item-count">{{ unique_items|length }}</span></h2>
-                        {% if perms.inventory.add_uniqueitem and perms.inventory.claim_labelid %}
-                        <a class="btn btn-success item-panel-add" href="{% url 'create_unique_item' %}?item={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add unique item' %}" aria-label="{% trans 'Add unique item' %}">{% add_icon "box-star" %}</a>
+                        <h2 id="item-assets-heading">{% trans "Assets" %} <span class="item-count">{{ assets|length }}</span></h2>
+                        {% if perms.inventory.add_asset and perms.inventory.claim_labelid %}
+                        <a class="btn btn-success item-panel-add" href="{% url 'create_asset' %}?item={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add asset' %}" aria-label="{% trans 'Add asset' %}">{% add_icon "box-star" %}</a>
                         {% else %}
-                        {% add_icon "box-star" as plus_icon %}{% disabled_action plus_icon name=_("Add unique item") classes="btn btn-success item-panel-add" %}
+                        {% add_icon "box-star" as plus_icon %}{% disabled_action plus_icon name=_("Add asset") classes="btn btn-success item-panel-add" %}
                         {% endif %}
                     </div>
-                    <p class="item-muted">{% blocktrans with name=label_id_name %}Each unique item is a single object with its own {{ name }}.{% endblocktrans %} {% help_link "zamid" %}{% if disposed_count %} {% blocktrans count counter=disposed_count %}{{ counter }} unique item has been removed from the inventory.{% plural %}{{ counter }} unique items have been removed from the inventory.{% endblocktrans %}{% endif %}</p>
-                    {% if logbook_attention %}<p class="logbook-attention">{% icon "exclamation-triangle" %} {% blocktrans count counter=logbook_attention %}The logbook of {{ counter }} unique item needs attention.{% plural %}The logbooks of {{ counter }} unique items need attention.{% endblocktrans %}{% if perms.inventory.view_logbooks %} <a href="{% url 'logbook' %}?view=all&amp;item={{ object.pk }}">{% trans "Show what is due" %}</a>{% endif %}</p>{% endif %}
-                    {% if perms.inventory.view_logbooks and unique_items %}<p class="item-muted"><a href="{% url 'logbook' %}?tab=history&amp;view=all&amp;item={{ object.pk }}">{% icon "journal-text" %} {% trans "Logbook history of these unique items" %}</a></p>{% endif %}
+                    <p class="item-muted">{% blocktrans with name=label_id_name %}Each asset is a single object with its own {{ name }}.{% endblocktrans %} {% help_link "zamid" %}{% if disposed_count %} {% blocktrans count counter=disposed_count %}{{ counter }} asset has been removed from the inventory.{% plural %}{{ counter }} assets have been removed from the inventory.{% endblocktrans %}{% endif %}</p>
+                    {% if logbook_attention %}<p class="logbook-attention">{% icon "exclamation-triangle" %} {% blocktrans count counter=logbook_attention %}The logbook of {{ counter }} asset needs attention.{% plural %}The logbooks of {{ counter }} assets need attention.{% endblocktrans %}{% if perms.inventory.view_logbooks %} <a href="{% url 'logbook' %}?view=all&amp;item={{ object.pk }}">{% trans "Show what is due" %}</a>{% endif %}</p>{% endif %}
+                    {% if perms.inventory.view_logbooks and assets %}<p class="item-muted"><a href="{% url 'logbook' %}?tab=history&amp;view=all&amp;item={{ object.pk }}">{% icon "journal-text" %} {% trans "Logbook history of these assets" %}</a></p>{% endif %}
                 </div>
                 {% include 'inventory/results/list.html' with entries=unique_entries row_aside="inventory/results/rows/usage_differs.html" row_details="inventory/results/rows/team_logbook.html" %}
-                {% if not unique_entries %}<p class="item-empty item-muted">{% trans "None of its unique items are in the inventory." %}</p>{% endif %}
+                {% if not unique_entries %}<p class="item-empty item-muted">{% trans "None of its assets are in the inventory." %}</p>{% endif %}
             </section>
             {% else %}
             <section class="item-panel" aria-labelledby="item-locations-heading">

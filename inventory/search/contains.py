@@ -16,7 +16,7 @@ from django.db.models.functions import Cast, Coalesce, Lower
 
 from ..label_ids import core
 from ..models import (Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, LabelId, Location,
-                      LocationFormerCode, UniqueItem)
+                      LocationFormerCode, Asset)
 from .base import NAME_KEYS, Hit
 from .fields import exported_rows, searchable
 
@@ -67,7 +67,7 @@ def any_of(conditions):
     return reduce(or_, conditions)
 
 
-GENERAL = Q(unique_item__isnull=True)  # photos and files of the item itself, not of one of its unique items
+GENERAL = Q(asset__isnull=True)  # photos and files of the item itself, not of one of its assets
 ACTIVE_LOCATION = {"location__is_deleted": False, "location__is_reserved": False}
 
 ITEM_SOURCES = [
@@ -85,15 +85,15 @@ ITEM_SOURCES = [
 
 UNIQUE_SOURCES = [
     Source("name", Item, "name", lambda w: Q(item__name__icontains=w)),
-    Source("name", UniqueItem, "name", lambda w: Q(name__icontains=w)),
+    Source("name", Asset, "name", lambda w: Q(name__icontains=w)),
     Source("category", Category, "full_name", lambda w: Q(item__category__full_name__icontains=w)),
     Source("category_keywords", Category, "keywords", lambda w: Q(item__category__keywords__icontains=w),
            alone=False, parts="item__category__keywords"),
-    Source("notes", UniqueItem, "notes", lambda w: Q(notes__icontains=w)),
-    Source("photo", ItemImage, "description", lambda w: related(ItemImage, "unique_item", description__icontains=w)),
-    Source("photo_text", ItemImage, "ocr_text", lambda w: related(ItemImage, "unique_item", ocr_text__icontains=w)),
-    Source("file", ItemFile, "description", lambda w: related(ItemFile, "unique_item", description__icontains=w)),
-    Source("label", LabelId, "code", lambda w: label("unique_item", w)),
+    Source("notes", Asset, "notes", lambda w: Q(notes__icontains=w)),
+    Source("photo", ItemImage, "description", lambda w: related(ItemImage, "asset", description__icontains=w)),
+    Source("photo_text", ItemImage, "ocr_text", lambda w: related(ItemImage, "asset", ocr_text__icontains=w)),
+    Source("file", ItemFile, "description", lambda w: related(ItemFile, "asset", description__icontains=w)),
+    Source("label", LabelId, "code", lambda w: label("asset", w)),
 ]
 
 LOCATION_SOURCES = [
@@ -113,8 +113,8 @@ LOCATION_SOURCES = [
 def item_path(word):
     places = ItemLocation.objects.filter(item=OuterRef("pk"), location__descriptive_identifier__icontains=word,
                                          **ACTIVE_LOCATION)
-    unique_items = UniqueItem.active.filter(item=OuterRef("pk"), location__descriptive_identifier__icontains=word)
-    return Exists(places) | Exists(unique_items)
+    assets = Asset.active.filter(item=OuterRef("pk"), location__descriptive_identifier__icontains=word)
+    return Exists(places) | Exists(assets)
 
 
 KINDS = [
@@ -122,7 +122,7 @@ KINDS = [
     ("location", lambda: Location.active.all(), LOCATION_SOURCES,
      lambda w: Q(descriptive_identifier__icontains=w), F("unique_identifier"), exact_code),  # by code, as in the tree
     ("item", lambda: Item.active.all(), ITEM_SOURCES, item_path, Coalesce("name", Value("")), None),
-    ("unique", lambda: UniqueItem.active.filter(item__is_deleted=False), UNIQUE_SOURCES,
+    ("unique", lambda: Asset.active.filter(item__is_deleted=False), UNIQUE_SOURCES,
      lambda w: Q(location__descriptive_identifier__icontains=w), F("item__name"), None),
 ]
 
@@ -169,14 +169,14 @@ def find(kind, queryset, sources, path, sort_name, words, limit, exact=None, sco
             for rank, row in enumerate(rows)]
 
 
-# Within one category (scope): its items and their unique items, no locations.
+# Within one category (scope): its items and their assets, no locations.
 SCOPES = {"item": "category", "unique": "item__category"}
 
 
 @dataclass(frozen=True)
 class Below:
     """Within a location (a scope), at most `depth` levels below it (None: all; Location.in_tree): the locations
-    below it, the items stored there and the unique items there."""
+    below it, the items stored there and the assets there."""
     location: Location
     depth: int = None
 

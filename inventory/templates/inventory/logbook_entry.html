@@ -1,8 +1,8 @@
 {% load i18n icons locations mytemplatetags %}
-{# One logbook entry: on the unique item's page (logbook_panel.html) and in the history of all logbooks (logbook.html, #}
-{# show_unique_item: with the unique item and its location). Who did it only with logbook_show_person (inventory.view_changelog_actor). #}
+{# One logbook entry: on the asset's page (logbook_panel.html) and in the history of all logbooks (logbook.html, #}
+{# show_asset: with the asset and its location). Who did it only with logbook_show_person (inventory.view_changelog_actor). #}
 <li class="logbook-entry">
-    <p class="logbook-meta"><time datetime="{{ entry.occurred_on|date:'Y-m-d' }}">{{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }}</time>{% if show_unique_item %} · <a href="{{ entry.unique_item.get_absolute_url }}#logbook">{{ entry.unique_item }}</a>{% if entry.unique_item.location %} · <span class="logbook-where">{% location_label entry.unique_item.location %}</span>{% endif %}{% endif %}{% if logbook_show_person and entry.performed_by_name %} · {{ entry.performed_by_name }}{% endif %}</p>
+    <p class="logbook-meta"><time datetime="{{ entry.occurred_on|date:'Y-m-d' }}">{{ entry.occurred_on|date:"SHORT_DATE_FORMAT" }}</time>{% if show_asset %} · <a href="{{ entry.asset.get_absolute_url }}#logbook">{{ entry.asset }}</a>{% if entry.asset.location %} · <span class="logbook-where">{% location_label entry.asset.location %}</span>{% endif %}{% endif %}{% if logbook_show_person and entry.performed_by_name %} · {{ entry.performed_by_name }}{% endif %}</p>
     <p class="logbook-what">
         <strong class="logbook-kind">{{ entry.get_kind_display }}</strong>{% if entry.topic %}: {{ entry.topic }}{% endif %}
         {% include "inventory/logbook_priority.html" with priority=entry.priority %}

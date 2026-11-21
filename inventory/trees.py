@@ -17,7 +17,7 @@ from django.utils.translation import gettext as _, ngettext
 from . import icons
 from .icons import type_icon_names
 from .location_display import category_icon_name, icon_name, label_html
-from .models import Category, Item, ItemLocation, Location, LocationType, UniqueItem
+from .models import Category, Item, ItemLocation, Location, LocationType, Asset
 from .search.render import KINDS, SUB_LOCATIONS, count_text
 from .structure_overview import code_order, physical_order
 
@@ -30,7 +30,7 @@ class Node:
     children: list = field(default_factory=list)  # child nodes
     own: int = 0  # items right in a category (the item tree loads their rows when it is opened)
     bulk: int = 0  # counted items: stock here (locations) or counted items in the whole subtree (categories)
-    unique: int = 0  # unique items here (locations) or in the whole subtree (categories)
+    unique: int = 0  # assets here (locations) or in the whole subtree (categories)
     descendants: Counter = field(default_factory=Counter)  # sub-locations in the whole subtree, by category icon
 
 
@@ -50,7 +50,7 @@ def pill(icon, count, text):
 
 
 def item_pills(node):
-    """Counted items, then unique items (the last of the counts, after the locations)."""
+    """Counted items, then assets (the last of the counts, after the locations)."""
     return (pill(KINDS["item"][0], node.bulk, count_text("item", node.bulk)) if node.bulk else "",
             pill(KINDS["unique"][0], node.unique, count_text("unique", node.unique)) if node.unique else "")
 
@@ -79,7 +79,7 @@ def location_nodes():
     by code (levels by number: WH-1 before WH+0)."""
     stock = ItemLocation.objects.filter(location=OuterRef("pk"), item__is_deleted=False).values("location") \
         .annotate(n=Count("pk")).values("n")
-    unique = UniqueItem.active.filter(location=OuterRef("pk")).values("location").annotate(n=Count("pk")).values("n")
+    unique = Asset.active.filter(location=OuterRef("pk")).values("location").annotate(n=Count("pk")).values("n")
     locations = (Location.active.select_related("type")
                  .only("pk", "name", "short_name", "purpose", "unique_identifier", "parent_location_id",
                        "type__category", "type__icon")
@@ -164,7 +164,7 @@ def location_tree():
 def item_nodes():
     """(roots of the category tree, the node of the items without a category). Each node knows how many items are
     right in it (`own`; their rows are loaded when it is opened, tree.js) and, with its subcategories, the counted
-    items and the unique items still in the inventory."""
+    items and the assets still in the inventory."""
     nodes = {category.pk: Node(category) for category in
              Category.objects.only("pk", "name", "full_name", "parent_category_id")}
     roots = []
@@ -177,7 +177,7 @@ def item_nodes():
         return dict(queryset.values(key).annotate(n=Count("pk")).values_list(key, "n"))
     own = per_category(Item.active.all(), "category")
     bulk = per_category(Item.active.exclude(kind=Item.Kind.SERIALIZED), "category")
-    unique = per_category(UniqueItem.active.filter(item__is_deleted=False), "item__category")
+    unique = per_category(Asset.active.filter(item__is_deleted=False), "item__category")
     for pk, node in [*nodes.items(), (None, none)]:
         node.own, node.bulk, node.unique = own.get(pk, 0), bulk.get(pk, 0), unique.get(pk, 0)
 

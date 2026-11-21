@@ -1,6 +1,6 @@
 # Markdown texts and embedded images
 
-Descriptions of items, notes of unique items and logbook texts are Markdown
+Descriptions of items, notes of assets and logbook texts are Markdown
 (`inventory.markdown.MARKDOWN_FIELDS`), rendered by the `markdown` filter (`inventory/templatetags/mytemplatetags.py`,
 only the tags in `MARKDOWN_TAGS`). They are edited with a WYSIWYG editor and may embed images. A text is shown in a
 section with its own heading (an h2: "Notes", "About this item"), so its headings go below it: `#` becomes an h3,

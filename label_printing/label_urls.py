@@ -56,23 +56,23 @@ def item_label_code(subject, user=None, create=True):
     return label_ids.generate_and_claim(subject.item, user, batch="print").code
 
 
-def unique_item_label_id(unique_item):
-    """The unique item's label ID, or None."""
-    return LabelId.objects.assigned().filter(unique_item=unique_item).order_by("assigned_at", "code").first()
+def asset_label_id(asset):
+    """The asset's label ID, or None."""
+    return LabelId.objects.assigned().filter(asset=asset).order_by("assigned_at", "code").first()
 
 
-def unique_item_label_code(unique_item, user=None, create=True):
-    """The code of the unique item's label ID: the one it has, else a new one claimed for it (without create,
+def asset_label_code(asset, user=None, create=True):
+    """The code of the asset's label ID: the one it has, else a new one claimed for it (without create,
     e.g. for previews: None)."""
-    lid = unique_item_label_id(unique_item)
+    lid = asset_label_id(asset)
     if lid is not None or not create:
         return lid.code if lid else None
-    return label_ids.generate_and_claim(unique_item, user, batch="print").code
+    return label_ids.generate_and_claim(asset, user, batch="print").code
 
 
-def unique_item_snapshot(unique_item, code):
-    return {"type": "uniqueitem", "id": unique_item.pk, "name": unique_item.item.name, "code": code,
-            "owner": unique_item.owner_first_name_display or "", "qr": label_id_content(code)}
+def asset_snapshot(asset, code):
+    return {"type": "asset", "id": asset.pk, "name": asset.item.name, "code": code,
+            "owner": asset.owner_first_name_display or "", "qr": label_id_content(code)}
 
 
 def price_amount(item):

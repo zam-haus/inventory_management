@@ -5,7 +5,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from inventory.label_ids import services as label_ids
-from inventory.models import Item, LabelId, LabelTemplateRule, LocationLabelTemplate, LocationType, UniqueItem
+from inventory.models import Item, LabelId, LabelTemplateRule, LocationLabelTemplate, LocationType, Asset
 from .. import dialog, outcomes, selection, services
 from ..design.texts import condition_error, holds
 from ..label_urls import ItemAt
@@ -111,40 +111,40 @@ class SubjectsTests(InventoryData, TestCase):
         self.assertEqual(dialog.unavailable_reason("item", dialog.options("item", drill)),
                          "No label template is meant for this.")
 
-    def test_unique_items_with_an_owner_get_the_owner_on_the_label(self):
-        drill = UniqueItem.objects.create(item=Item.objects.create(name="Bohrmaschine", kind=Item.Kind.SERIALIZED),
+    def test_assets_with_an_owner_get_the_owner_on_the_label(self):
+        drill = Asset.objects.create(item=Item.objects.create(name="Bohrmaschine", kind=Item.Kind.SERIALIZED),
                                           location=self.part)
-        self.assertEqual(self.first("uniqueitem", drill).subject_type, "labelid")  # ZAMid, by its label ID
+        self.assertEqual(self.first("asset", drill).subject_type, "labelid")  # ZAMid, by its label ID
         drill.owner_first_name = "Robin"
-        self.assertEqual(self.first("uniqueitem", drill).name, "ZAMid, Fremdeigentum")
+        self.assertEqual(self.first("asset", drill).name, "ZAMid, Fremdeigentum")
         drill.save()
         # Printed with a label ID template, it gets its label ID now
         self.client.force_login(self.user)
         zamid = next(outcome for outcome in outcomes.outcomes("labelid")
                      if outcome.layout.template == generated("labelid", "57x32"))
         with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
-            response = self.client.post(reverse("print_labels", args=["uniqueitem", drill.pk]),
+            response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": zamid.key, "copies": 1}, headers={"Accept": "application/json"})
         job = PrintJob.objects.get(pk=response.json()["job"]["id"])
-        lid = LabelId.objects.get(unique_item=drill)
+        lid = LabelId.objects.get(asset=drill)
         self.assertEqual((job.subject_type, job.label_code), ("labelid", lid.code))
-        # With the owner's template: the unique item, with its owner
-        owned = next(outcome for outcome in outcomes.outcomes("uniqueitem")
+        # With the owner's template: the asset, with its owner
+        owned = next(outcome for outcome in outcomes.outcomes("asset")
                      if outcome.layout.template.label_width == 57)
         with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
-            response = self.client.post(reverse("print_labels", args=["uniqueitem", drill.pk]),
+            response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": owned.key, "copies": 1}, headers={"Accept": "application/json"})
         job = PrintJob.objects.get(pk=response.json()["job"]["id"])  # drawn when the printer took it
-        self.assertEqual((job.subject_type, job.snapshot[0]["owner"], job.label_code), ("uniqueitem", "Robin", lid.code))
+        self.assertEqual((job.subject_type, job.snapshot[0]["owner"], job.label_code), ("asset", "Robin", lid.code))
 
-    def test_a_label_id_of_a_unique_item_marked_printed(self):
-        drill = UniqueItem.objects.create(item=Item.objects.create(name="Bohrmaschine", kind=Item.Kind.SERIALIZED),
+    def test_a_label_id_of_a_asset_marked_printed(self):
+        drill = Asset.objects.create(item=Item.objects.create(name="Bohrmaschine", kind=Item.Kind.SERIALIZED),
                                           location=self.part, owner_first_name="Robin")
         lid = label_ids.generate_and_claim(drill, None)
-        owned = next(outcome for outcome in outcomes.outcomes("uniqueitem")
+        owned = next(outcome for outcome in outcomes.outcomes("asset")
                      if outcome.layout.template.label_width == 57)
         job = services.submit(printer=self.zebra, medium=self.labels, layout_key=owned.layout.key,
-                              subject_type="uniqueitem", subjects=[drill])
+                              subject_type="asset", subjects=[drill])
         PrintJob.objects.filter(pk=job.pk).update(status=PrintJob.Status.PROCESSING)
         services.finish(PrintJob.objects.get(pk=job.pk), services.Result("done", printer_status={"ok": True,
                                                                                                   "errors": []}))

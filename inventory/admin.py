@@ -327,7 +327,7 @@ class CappedInlineMixin:
 
 class ChangeLogDisplayMixin:
     """Read-only presentation shared by the change log and its inlines. Internal values (and the raw changes)
-    need inventory.view_internal_details, as on the unique item."""
+    need inventory.view_internal_details, as on the asset."""
 
     @admin.display(description=_("changes"))
     def summary(self, obj):
@@ -369,8 +369,8 @@ class ItemChangeLogInline(ChangeLogInline):
     fk_name = "item"
 
 
-class UniqueItemChangeLogInline(ChangeLogInline):
-    fk_name = "unique_item"
+class AssetChangeLogInline(ChangeLogInline):
+    fk_name = "asset"
 
 
 class LocationChangeLogInline(ChangeLogInline):
@@ -400,7 +400,7 @@ class ChangeLogAdmin(ChangeLogDisplayMixin, admin.ModelAdmin):
     date_hierarchy = "created_at"
     search_fields = ("subject_label", "actor_name", "actor__username", "note")
     fields = ("created_at", "actor", "actor_name", "source", "action", "subject_type", "subject_id", "subject_link",
-              "item", "unique_item", "location", "other_location", "summary", "reason", "sale_value_text", "note",
+              "item", "asset", "location", "other_location", "summary", "reason", "sale_value_text", "note",
               "changes", "details")
     readonly_fields = fields
     INTERNAL_FIELDS = ("changes", "details")
@@ -412,14 +412,14 @@ class ChangeLogAdmin(ChangeLogDisplayMixin, admin.ModelAdmin):
 
     @admin.display(description=_("subject"), ordering="subject_label")
     def subject_link(self, obj):
-        target = {"item": obj.item, "uniqueitem": obj.unique_item, "location": obj.location}.get(obj.subject_type)
+        target = {"item": obj.item, "asset": obj.asset, "location": obj.location}.get(obj.subject_type)
         if target is None or target.pk != obj.subject_id:
             return obj.subject_label
         return format_html('<a href="{}">{}</a>', target.get_absolute_url(), obj.subject_label)
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related(
-            "actor", "item", "unique_item__item", "location", "other_location")
+            "actor", "item", "asset__item", "location", "other_location")
 
     # The log is append-only; entries are written by the inventory itself.
     def has_add_permission(self, request):
@@ -656,10 +656,10 @@ class ItemImageInline(admin.TabularInline):
     readonly_fields = ('image_tag', 'ocr_text')
 
     def get_formset(self, request, obj=None, **kwargs):
-        # A photo of the item may show one of its unique items: only those are offered (all unique items made
+        # A photo of the item may show one of its assets: only those are offered (all assets made
         # each row a list of a million).
         formset = super().get_formset(request, obj, **kwargs)
-        field = formset.form.base_fields.get("unique_item")
+        field = formset.form.base_fields.get("asset")
         if field is not None:
             field.queryset = field.queryset.filter(item=obj) if obj is not None else field.queryset.none()
         return formset
@@ -709,15 +709,15 @@ class ItemAdmin(ClaimOnAddMixin, SoftDeleteAdminMixin, admin.ModelAdmin):
 admin.site.register(models.Item, ItemAdmin)
 
 
-class UniqueItemFileInline(DocumentInlineMixin, admin.TabularInline):
-    """Files of this unique item only; general ones are on the item."""
+class AssetFileInline(DocumentInlineMixin, admin.TabularInline):
+    """Files of this asset only; general ones are on the item."""
     model = models.ItemFile
-    fk_name = "unique_item"
+    fk_name = "asset"
     extra = 0
 
 
-class UniqueItemLogbookInline(CappedInlineMixin, admin.TabularInline):
-    """The unique item's logbook, read-only; entries are deleted on their own page (LogbookEntryAdmin)."""
+class AssetLogbookInline(CappedInlineMixin, admin.TabularInline):
+    """The asset's logbook, read-only; entries are deleted on their own page (LogbookEntryAdmin)."""
     model = models.LogbookEntry
     extra = 0
     can_delete = False
@@ -726,7 +726,7 @@ class UniqueItemLogbookInline(CappedInlineMixin, admin.TabularInline):
     readonly_fields = fields
 
     def has_view_permission(self, request, obj=None):
-        # A unique item being added has no logbook yet.
+        # An asset being added has no logbook yet.
         return obj is not None and super().has_view_permission(request, obj)
 
     def has_add_permission(self, request, obj=None):
@@ -739,23 +739,23 @@ class UniqueItemLogbookInline(CappedInlineMixin, admin.TabularInline):
         return False
 
 
-class UniqueItemImageInline(admin.TabularInline):
-    """Photos of this unique item only; general ones are on the item."""
+class AssetImageInline(admin.TabularInline):
+    """Photos of this asset only; general ones are on the item."""
     model = models.ItemImage
-    fk_name = "unique_item"
+    fk_name = "asset"
     fields = ("image", "description", "is_primary")
     extra = 0
 
 
-@admin.register(models.UniqueItem)
-class UniqueItemAdmin(admin.ModelAdmin):
+@admin.register(models.Asset)
+class AssetAdmin(admin.ModelAdmin):
     list_display = ("__str__", "label_code_display", "location", "responsible_team", "disposed_at")
     # Not by item: the filter listed every item (search by its name instead).
     list_filter = ("responsible_team", ("disposed_at", admin.EmptyFieldListFilter))
     search_fields = ("item__name", "name", "notes", "owner_first_name")
     autocomplete_fields = ("item", "location", "responsible_user", "owner_user")
     readonly_fields = ("label_code_display",)
-    inlines = [UniqueItemImageInline, UniqueItemFileInline, UniqueItemLogbookInline, UniqueItemChangeLogInline]
+    inlines = [AssetImageInline, AssetFileInline, AssetLogbookInline, AssetChangeLogInline]
 
     INTERNAL_FIELDS = ("owner_user", "responsible_user", "owner_contact", "purchase_price")
 
@@ -769,7 +769,7 @@ class UniqueItemAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
         # The owner is set on creation; afterwards only with the permission (superusers have it).
-        if obj is not None and not request.user.has_perm("inventory.change_uniqueitem_owner"):
+        if obj is not None and not request.user.has_perm("inventory.change_asset_owner"):
             fields = (*fields, "owner_user", "owner_first_name", "owner_contact")
         return fields
     fieldsets = (
@@ -792,7 +792,7 @@ class UniqueItemAdmin(admin.ModelAdmin):
         obj.save(actor=request.user)
         if change:
             return
-        # Every unique item gets its ID right away: the scanned label (?label_id=) or a new one.
+        # Every asset gets its ID right away: the scanned label (?label_id=) or a new one.
         raw = request.GET.get("label_id")
         if raw:
             try:
@@ -807,7 +807,7 @@ class UniqueItemAdmin(admin.ModelAdmin):
             "name": label_id_naming.name(), "code": lid.display, "target": obj})
 
     def has_delete_permission(self, request, obj=None):
-        # Unique items leave the inventory by being disposed; their history stays.
+        # Assets leave the inventory by being disposed; their history stays.
         return False
 
 
@@ -829,12 +829,12 @@ class LogbookFileInline(admin.TabularInline):
 class LogbookEntryAdmin(admin.ModelAdmin):
     """Logbook entries are made on the website and never changed; with the permission, they can be deleted here,
     which the change log records."""
-    list_display = ("occurred_on", "kind", "topic", "unique_item", "result", "next_due", "follow_up_on",
+    list_display = ("occurred_on", "kind", "topic", "asset", "result", "next_due", "follow_up_on",
                     "priority")
     list_filter = ("kind", "result", "priority", "occurred_on")
     date_hierarchy = "occurred_on"
-    search_fields = ("topic", "text", "unique_item__item__name", "unique_item__name")
-    fields = ("unique_item", "kind", "occurred_on", "topic", "result", "interval_months", "next_due",
+    search_fields = ("topic", "text", "asset__item__name", "asset__name")
+    fields = ("asset", "kind", "occurred_on", "topic", "result", "interval_months", "next_due",
               "priority", "follow_up_on", "follow_up_of", "text", "performed_by", "performed_by_name",
               "created_at", "notified_at")
     readonly_fields = fields
@@ -848,7 +848,7 @@ class LogbookEntryAdmin(admin.ModelAdmin):
         return [field for field in self.fields if field not in self.PERSON_FIELDS]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("unique_item__item")
+        return super().get_queryset(request).select_related("asset__item")
 
     def has_add_permission(self, request):
         return False

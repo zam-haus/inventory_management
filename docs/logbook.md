@@ -1,9 +1,9 @@
 # Logbook
 
-Every unique item has a logbook (`inventory.LogbookEntry`): what people enter by hand about it, such as
+Every asset has a logbook (`inventory.LogbookEntry`): what people enter by hand about it, such as
 inspections, maintenance, failures, repairs, incidents and notes. From the logbook follow when the next
 inspection is due, which failures are still open and what is to be followed up; the people responsible
-for the unique item are told by email. The [change log](change-log.md) records changes of the inventory
+for the asset are told by email. The [change log](change-log.md) records changes of the inventory
 by itself; the logbook is what people report.
 
 ## Entries
@@ -38,8 +38,8 @@ entered later changes nothing) says what is due:
   (shown as *re-inspection*);
 - no next due date and no interval: no duty any more (an inspection duty entry without both ends a duty).
 
-A unique item can have several topics; there is nothing to set up on the item. The dialog suggests the
-topics of the unique item and of the other unique items of the same item, and takes over their interval and
+An asset can have several topics; there is nothing to set up on the item. The dialog suggests the
+topics of the asset and of the other assets of the same item, and takes over their interval and
 priority. Duties due within `LOGBOOK_DUE_SOON_DAYS` count as coming up.
 
 The **priority** of a duty is optional, marked by a shield in its colour:
@@ -48,7 +48,7 @@ The **priority** of a duty is optional, marked by a shield in its colour:
 - *yellow* (medium): at least anything that protects the machine;
 - none: everything else, the lowest; there is no explicit low priority.
 
-Lists put the higher priority first; a failure takes the highest priority of the unique item's duties.
+Lists put the higher priority first; a failure takes the highest priority of the asset's duties.
 
 ## Failures and follow-ups
 
@@ -58,27 +58,27 @@ then on it is pending until an entry settles it (*Settle* opens the dialog for i
 
 ## On the pages
 
-- **Unique item page**: the *Logbook* panel lists the open failure, the duties (with *Enter* for the next
+- **Asset page**: the *Logbook* panel lists the open failure, the duties (with *Enter* for the next
   inspection) and the follow-ups, then all entries; *+* adds one in a dialog (its own page without
   JavaScript). While a failure or defect is open or a duty is due, a notice above the details says so
-  (no lock: the unique item stays usable).
-- **Item page**: unique items whose logbook needs attention are marked, with their number.
-- **Unique items** (`/item/unique/`, [unique items](unique-items.md)): each one's logbook in brief, filtered by
+  (no lock: the asset stays usable).
+- **Item page**: assets whose logbook needs attention are marked, with their number.
+- **Assets** (`/asset/`, [assets](assets.md)): each one's logbook in brief, filtered by
   location and category, also to those whose logbook needs attention.
-- **Logbook** (`/logbook/`, *Logbook* in the navbar's *Items* menu), the logbooks of all unique items:
+- **Logbook** (`/logbook/`, *Logbook* in the navbar's *Items* menu), the logbooks of all assets:
   - *To do*: failures and defects, what is due or overdue, follow-ups and what is coming up, the higher priority
     first, filtered to yellow or red, or red only; it never shows who did something.
-  - *History*: all entries with their unique item and its location, newest first (also of unique items removed
-    from the inventory), filtered by kind, 50 a page: what has been going on. Who did something is shown as on the unique item's page.
+  - *History*: all entries with their asset and its location, newest first (also of assets removed
+    from the inventory), filtered by kind, 50 a page: what has been going on. Who did something is shown as on the asset's page.
 
-  *Mine*, the default for anyone responsible for something, narrows both to the unique items one is
-  responsible for (directly, or through a team at the unique item or its location) and shows everything
+  *Mine*, the default for anyone responsible for something, narrows both to the assets one is
+  responsible for (directly, or through a team at the asset or its location) and shows everything
   coming up; *All* shows what comes up within a number of days. The item page links to both, narrowed to
-  its unique items.
+  its assets.
 
 ## Who is responsible, and notifications
 
-Responsible for a unique item is, on the first level that names anyone:
+Responsible for an asset is, on the first level that names anyone:
 
 1. its responsible person and responsible team;
 2. the responsible teams of its location, inherited from the locations above it
@@ -95,19 +95,19 @@ none, so the next one is told.
 - **Digest** (Celery beat at `LOGBOOK_DIGEST_CRONTAB`, by default Monday 7:00): every other new entry, and
   what is due or coming up, one mail per address. An entry counts as told once every address took its mail;
   otherwise the next digest tries again (also for a failure whose immediate mail could not be sent).
-  `manage.py logbook_digest` sends it now; `--dry-run` lists who would get what and the unique items
+  `manage.py logbook_digest` sends it now; `--dry-run` lists who would get what and the assets
   nobody would be told about.
 
-Mails name the unique items and what is to be done, with links, but never who entered or did something.
+Mails name the assets and what is to be done, with links, but never who entered or did something.
 
 ## Permissions and personal data
 
 | Who | Can |
 |---|---|
-| Everyone | see the logbook of a unique item, without who did what |
+| Everyone | see the logbook of an asset, without who did what |
 | Local group (`add_logbookentry`, from migration `inventory.0058`) | enter failures, repairs, incidents and notes |
 | `inventory.record_inspection` (granted one by one) | also enter inspections, maintenance and inspection duties |
-| `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all unique items (to do and history) and who did what |
+| `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all assets (to do and history) and who did what |
 | `inventory.view_internal_details` | open internal files |
 | `inventory.delete_logbookentry` (granted one by one) | delete entries in the admin |
 
@@ -120,7 +120,7 @@ removed from all other entries.
 
 | Setting | Default | |
 |---|---|---|
-| `LOGBOOK_FALLBACK_EMAIL` | (none) | addresses told about unique items nobody is responsible for, separated by commas |
+| `LOGBOOK_FALLBACK_EMAIL` | (none) | addresses told about assets nobody is responsible for, separated by commas |
 | `LOGBOOK_DIGEST_CRONTAB` | `0 7 * * 1` | when the digest goes out: minute hour day month weekday, local time |
 | `LOGBOOK_DUE_SOON_DAYS` | 30 | how many days ahead duties count as coming up (pages, digest, *All*) |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | | the SMTP server and sender |
@@ -130,4 +130,4 @@ label printing; its `--beat` starts the digest. Without a broker (development), 
 sent within the request and the digest only by the command.
 
 Code: `inventory/models/logbook.py` (entries), `inventory/logbook.py` (what is due, who is responsible),
-`inventory/logbook_notify.py` (mails), `inventory/logbook_views.py` (panel, dialog, the logbooks of all unique items).
+`inventory/logbook_notify.py` (mails), `inventory/logbook_views.py` (panel, dialog, the logbooks of all assets).

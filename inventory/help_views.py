@@ -1,4 +1,4 @@
-"""The help page for users (/help/): items, locations, unique items, location types and codes.
+"""The help page for users (/help/): items, locations, assets, location types and codes.
 
 The prose is one template per language (inventory/help/help_<lang>.html, German as fallback); the location types,
 the rules derived from their flags and where each type usually stands come from the database, so the page follows
@@ -166,7 +166,7 @@ def rules(types):
     if admin:
         out.append(("shield-exclamation", _("%(types)s are created and changed by the admin team only. What is in "
                                             "them can be moved by anyone with permission.") % {"types": _names(admin)}))
-    out.append(("trash3", _("A location can only be deleted when it is empty: no items, no unique items, no "
+    out.append(("trash3", _("A location can only be deleted when it is empty: no items, no assets, no "
                             "locations in it.")))
     return out
 

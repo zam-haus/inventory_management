@@ -1,0 +1,9 @@
+{% load i18n %}
+{# The results of the assets page (asset_list.html), also on their own (?partial=1): result rows as in the #}
+{# search, each with its team and its logbook in brief (results/rows/team_logbook_brief.html). #}
+<p class="asset-count" role="status">{% blocktrans count counter=count %}{{ counter }} asset{% plural %}{{ counter }} assets{% endblocktrans %}{% if view == "mine" %} · {% trans "those you or your teams are responsible for" %}{% endif %}</p>
+{% if view == "mine" and not has_mine %}<p class="result-none">{% trans "You are not responsible for any asset." %}</p>{% endif %}
+{% if entries %}
+    {% include 'inventory/results/list.html' %}
+{% elif not filtered and view == "all" %}<p class="result-none">{% trans "No assets in the inventory yet." %}</p>
+{% elif view == "all" or has_mine %}<p class="result-none">{% trans "No assets match." %}</p>{% endif %}

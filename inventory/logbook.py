@@ -6,7 +6,7 @@ What the logbooks say is to be done (docs/logbook.md), and who is responsible fo
 - A failure stays open until a later repair or an inspection or maintenance without a defect.
 - A follow-up is pending from its date until a later entry settles it (follow_up_of).
 
-Responsible for a unique item are its responsible person and team; without them, the responsible teams of
+Responsible for an asset are its responsible person and team; without them, the responsible teams of
 its location (inherited from the locations above it); without those, LOGBOOK_FALLBACK_EMAIL. Teams are
 notified through their own addresses, never through their members.
 """
@@ -19,14 +19,14 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Team, email_addresses
-from .models import Location, LogbookEntry, UniqueItem
+from .models import Location, LogbookEntry, Asset
 
 Kind, Result = LogbookEntry.Kind, LogbookEntry.Result
 
 
 @dataclass
 class Duty:
-    """The inspection duty of one topic of a unique item, by its latest entry."""
+    """The inspection duty of one topic of an asset, by its latest entry."""
     entry: LogbookEntry
     due_on: datetime.date
     today: datetime.date
@@ -58,7 +58,7 @@ class Duty:
 
 @dataclass
 class Status:
-    """What the logbook of one unique item says is to be done."""
+    """What the logbook of one asset says is to be done."""
     today: datetime.date
     duties: list = field(default_factory=list)
     failure: LogbookEntry = None
@@ -72,7 +72,7 @@ class Status:
 
     @property
     def needs_attention(self):
-        """A failure or defect is open or an inspection duty is due: shown as a notice on the unique item's page."""
+        """A failure or defect is open or an inspection duty is due: shown as a notice on the asset's page."""
         return self.failure is not None or any(duty.is_due for duty in self.duties)
 
     @property
@@ -85,15 +85,15 @@ RELEVANT = (Q(kind__in=LogbookEntry.DUTY_KINDS) | Q(kind__in=(Kind.FAILURE, Kind
             | Q(follow_up_on__isnull=False) | Q(follow_up_of__isnull=False))
 
 
-def statuses(unique_items, today=None):
-    """{unique item ID: Status} for the given unique items (IDs or instances); two queries."""
+def statuses(assets, today=None):
+    """{asset ID: Status} for the given assets (IDs or instances); two queries."""
     today = today or timezone.localdate()
-    ids = [getattr(unique_item, "pk", unique_item) for unique_item in unique_items]
+    ids = [getattr(asset, "pk", asset) for asset in assets]
     result = {pk: Status(today) for pk in ids}
-    entries = (LogbookEntry.objects.filter(RELEVANT, unique_item_id__in=ids)
-               .order_by("unique_item_id", "occurred_on", "created_at", "pk"))
+    entries = (LogbookEntry.objects.filter(RELEVANT, asset_id__in=ids)
+               .order_by("asset_id", "occurred_on", "created_at", "pk"))
     for entry in entries:
-        status = result[entry.unique_item_id]
+        status = result[entry.asset_id]
         if entry.is_duty:
             status.topics[entry.topic.casefold()] = entry
         if entry.kind == Kind.FAILURE:
@@ -115,14 +115,14 @@ def statuses(unique_items, today=None):
     return result
 
 
-def status(unique_item):
-    return statuses([unique_item])[unique_item.pk]
+def status(asset):
+    return statuses([asset])[asset.pk]
 
 
 @dataclass
 class Point:
-    """One line of the due list or the digest: a unique item and what is to be done there."""
-    unique_item: UniqueItem
+    """One line of the due list or the digest: an asset and what is to be done there."""
+    asset: Asset
     kind: str  # "failure", "defect", "duty" or "follow_up"
     entry: LogbookEntry
     date: datetime.date  # when it happened (failure, defect) or is due (duty, follow-up)
@@ -141,46 +141,46 @@ GROUPS = [
 ]
 
 
-def points(unique_items, horizon_days=None, today=None):
-    """{group: [Point]} for the unique items, in the order of GROUPS; `horizon_days` limits what is coming up
+def points(assets, horizon_days=None, today=None):
+    """{group: [Point]} for the assets, in the order of GROUPS; `horizon_days` limits what is coming up
     (None: everything)."""
     today = today or timezone.localdate()
-    unique_items = list(unique_items)
-    by_id = {unique_item.pk: unique_item for unique_item in unique_items}
+    assets = list(assets)
+    by_id = {asset.pk: asset for asset in assets}
     until = None if horizon_days is None else today + datetime.timedelta(days=horizon_days)
     groups = {key: [] for key, _label in GROUPS}
-    for pk, status in statuses(unique_items, today).items():
-        unique_item = by_id[pk]
+    for pk, status in statuses(assets, today).items():
+        asset = by_id[pk]
         if status.failure is not None:
-            groups["open"].append(Point(unique_item, "failure", status.failure, status.failure.occurred_on,
+            groups["open"].append(Point(asset, "failure", status.failure, status.failure.occurred_on,
                                         status.priority))
         for duty in status.duties:
             if duty.defect:
-                groups["open"].append(Point(unique_item, "defect", duty.entry, duty.due_on, duty.priority))
+                groups["open"].append(Point(asset, "defect", duty.entry, duty.due_on, duty.priority))
             elif duty.is_due:
-                groups["due"].append(Point(unique_item, "duty", duty.entry, duty.due_on, duty.priority))
+                groups["due"].append(Point(asset, "duty", duty.entry, duty.due_on, duty.priority))
             elif until is None or duty.due_on <= until:
-                groups["upcoming"].append(Point(unique_item, "duty", duty.entry, duty.due_on, duty.priority))
+                groups["upcoming"].append(Point(asset, "duty", duty.entry, duty.due_on, duty.priority))
         for entry in status.follow_ups:
-            point = Point(unique_item, "follow_up", entry, entry.follow_up_on, 0)
+            point = Point(asset, "follow_up", entry, entry.follow_up_on, 0)
             if entry.follow_up_on <= today:
                 groups["follow_up"].append(point)
             elif until is None or entry.follow_up_on <= until:
                 groups["upcoming"].append(point)
     for group in groups.values():
-        group.sort(key=lambda point: (-point.priority, point.date, str(point.unique_item)))
+        group.sort(key=lambda point: (-point.priority, point.date, str(point.asset)))
     return groups
 
 
 def candidates():
-    """Unique items in the inventory whose logbook can have something to do."""
-    return (UniqueItem.active.filter(logbook__in=LogbookEntry.objects.filter(RELEVANT)).distinct()
+    """Assets in the inventory whose logbook can have something to do."""
+    return (Asset.active.filter(logbook__in=LogbookEntry.objects.filter(RELEVANT)).distinct()
             .select_related("item", "location", "responsible_user", "responsible_team__group"))
 
 
 @dataclass
 class Responsible:
-    """Who is responsible for a unique item, and on which level: "unique_item", "location" or "fallback"."""
+    """Who is responsible for an asset, and on which level: "asset", "location" or "fallback"."""
     level: str
     users: list = field(default_factory=list)
     teams: list = field(default_factory=list)
@@ -195,17 +195,17 @@ class Responsible:
         return list(dict.fromkeys(found))
 
 
-def responsible(unique_item, notify=True, _location_teams=None):
-    """The responsible person and team of the unique item, else the teams of its location, else the fallback.
+def responsible(asset, notify=True, _location_teams=None):
+    """The responsible person and team of the asset, else the teams of its location, else the fallback.
     To notify (`notify`), a level whose people and teams have no address counts as none; otherwise any
     person or team counts."""
     cache = _location_teams if _location_teams is not None else {}
     found = lambda level: bool(level.addresses) if notify else bool(level.users or level.teams)
-    own = Responsible("unique_item", [unique_item.responsible_user] if unique_item.responsible_user_id else [],
-                      [unique_item.responsible_team] if unique_item.responsible_team_id else [])
+    own = Responsible("asset", [asset.responsible_user] if asset.responsible_user_id else [],
+                      [asset.responsible_team] if asset.responsible_team_id else [])
     if found(own):
         return own
-    location = unique_item.location
+    location = asset.location
     if location is not None:
         if location.pk not in cache:
             cache[location.pk] = list(location.effective_responsible_teams.select_related("group"))
@@ -216,7 +216,7 @@ def responsible(unique_item, notify=True, _location_teams=None):
 
 
 def responsible_filter(user):
-    """A filter (Q) for the unique items the user is responsible for, as their responsible person or as a member
+    """A filter (Q) for the assets the user is responsible for, as their responsible person or as a member
     of a responsible team, on the first level that names anyone (see responsible()). Location teams are worked
     out for all locations at once, without a query per location."""
     if not user.is_authenticated:

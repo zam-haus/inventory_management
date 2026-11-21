@@ -55,7 +55,7 @@ def preview(description, variables, medium=None):
 
 def public_preview(subject_type, subject):
     """Labels anyone may see: they only show what is on the object anyway."""
-    return subject_type in ("location", "uniqueitem") or (
+    return subject_type in ("location", "asset") or (
         subject_type == "labelid" and subject.status == LabelId.Status.ASSIGNED)
 
 

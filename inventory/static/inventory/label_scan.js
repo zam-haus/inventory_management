@@ -6,7 +6,7 @@
         const input = button.closest('.label-scan-group').querySelector('input');
         input.value = value;
         input.dispatchEvent(new Event('input', {bubbles: true}));
-        // The pre-printed label it is (label_choice beside it: NewUniqueItemForm, FirstUniqueItemForm).
+        // The pre-printed label it is (label_choice beside it: NewAssetForm, FirstAssetForm).
         const name = input.name.replace(/label_code$/, 'label_choice');
         const reserved = document.querySelector(`input[name="${CSS.escape(name)}"][value="reserved"]`);
         if (reserved && !reserved.checked) {

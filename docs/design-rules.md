@@ -49,12 +49,12 @@ Location codes and ZAMids belong together on the label and on the screen, and ar
 * **On the web** a ZAMid is its display form `K7R-4XD` (with the typed hyphen, so that it can be copied and found) in
   bold Roboto Mono, the font of the label, slightly spaced, never wrapped, without chip or icon, in the text's colour.
   Always through one helper: `{% zamid code %}` (`{% load locations %}`) or `label_ids.naming.html(code)` in Python.
-* **A unique item is named** by one name, the item and its own name in one style ("Formatkreissäge Der
-  Fingerverstümmler 3000", `UniqueItem.title`), then its ZAMid (`UniqueItem.code_html`; a unique item without one
+* **An asset is named** by one name, the item and its own name in one style ("Formatkreissäge Der
+  Fingerverstümmler 3000", `Asset.title`), then its ZAMid (`Asset.code_html`; an asset without one
   shows its number `#12`, grey). **A link to it holds the name only; the ZAMid follows outside the link**, as a
   location's code chip follows its name: never blue, never underlined, and it can be selected and copied. So: two
-  styles, the name and the code. `UniqueItem.name_html` and `{% unique_item_label unique_item url=… %}`
-  (`location_display.unique_item_html`) do this for result rows, place lines, breadcrumbs, headings and the print
+  styles, the name and the code. `Asset.name_html` and `{% asset_label asset url=… %}`
+  (`location_display.asset_html`) do this for result rows, place lines, breadcrumbs, headings and the print
   dialog; the map popups alike (`map.js`). The page's heading is the name and the ZAMid, not a link: the breadcrumb
   above it leads to the item.
 * **In plain text** (page titles, messages, tooltips) it is named: “ZAMid K7R-4XD”, “Die ZAMid K7R-4XD ist bereits

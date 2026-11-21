@@ -94,8 +94,8 @@ EXPORTED_MODELS = {
         "replace": {},
         "filter": {"internal": False},  # internal documents: invoices, anything with personal data
     },
-    "inventory.uniqueitem": {
-        "public": "notes disposal_note",  # shown on the unique item's page
+    "inventory.asset": {
+        "public": "notes disposal_note",  # shown on the asset's page
         "replace": {
             "purchase_price": cleared,  # internal
             "responsible_user": cleared,
@@ -115,7 +115,7 @@ EXPORTED_MODELS = {
             "subject_label": lambda row: REDACTED if row["details"].get("internal") else row["subject_label"],
         },
     },
-    # Logbooks are shown on the unique items' pages without who did what; their files like other files.
+    # Logbooks are shown on the assets' pages without who did what; their files like other files.
     "inventory.logbookentry": {
         "replace": {"performed_by": cleared, "performed_by_name": redacted_if("performed_by", "performed_by_name")},
     },

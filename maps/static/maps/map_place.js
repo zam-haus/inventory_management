@@ -1,10 +1,10 @@
-// Placing a location or unique item on the map (maps/views.py place_context, LocationShapeView, ItemPositionView).
-// A click sets where it is. A storage unit (or unique item) is a point or a rectangle of the width and depth entered
+// Placing a location or asset on the map (maps/views.py place_context, LocationShapeView, ItemPositionView).
+// A click sets where it is. A storage unit (or asset) is a point or a rectangle of the width and depth entered
 // here; the slider turns it too. Without a size, a rectangle is drawn by two opposite corners (a click on each, or
 // dragging from one to the other), along the turn set (at first the plan's walls). Levels, rooms and areas (and unique
 // items, if chosen) get an area drawn with Leaflet-Geoman. The handles, corners, snapping and steps are those of the
 // map's edit mode (map_shape_edit.js). Two uses:
-//   [data-map-place]  the grey box on the page of a location or unique item: the map as on the large one, saves at once;
+//   [data-map-place]  the grey box on the page of a location or asset: the map as on the large one, saves at once;
 //   [data-map-pick]   a step in the move dialogs: fills hidden fields that go with the move (signals.moved).
 (function () {
     'use strict';
@@ -450,7 +450,7 @@
         return '';
     };
 
-    // The fields saved with a location's or unique item's position (LocationShapeView, ItemPositionView,
+    // The fields saved with a location's or asset's position (LocationShapeView, ItemPositionView,
     // positions.placement_from).
     Placer.prototype.fields = function (geometry) {
         var fields = {map_geometry: geometry, map_rotation: this.rotation,
@@ -464,7 +464,7 @@
 
     Placer.prototype.changedFields = function () {};
 
-    // The position in the grey box of a location's or unique item's page (place_inline.html): the map as on the large
+    // The position in the grey box of a location's or asset's page (place_inline.html): the map as on the large
     // one (map.js focus: highlighted; no popup, the page is about it); whoever may change it switches to editing
     // there, the box growing for it (on phones: the whole screen). Another level moves it into the room or area at the
     // point, once confirmed.

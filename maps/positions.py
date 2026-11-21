@@ -16,7 +16,7 @@ from inventory.models import ChangeLog
 
 from . import geo, permissions
 from .levels import Tree
-from .models import LocationShape, Shape, UniqueItemPosition
+from .models import LocationShape, Shape, AssetPosition
 
 FIELD = "map_position"
 
@@ -70,11 +70,11 @@ def last_set(features):
     return {**{f"loc:{pk}": entry for pk, entry in
                change_log.latest("location", pks["loc"], condition, changed).items()},
             **{f"item:{pk}": entry for pk, entry in
-               change_log.latest("uniqueitem", pks["item"], condition, changed).items()}}
+               change_log.latest("asset", pks["item"], condition, changed).items()}}
 
 
-def _item_links(unique_item):
-    return {"unique_item": unique_item, "location": unique_item.location}
+def _item_links(asset):
+    return {"asset": asset, "location": asset.location}
 
 
 def parse_geometry(value, kinds=("Point", "Polygon")):
@@ -95,7 +95,7 @@ def parse_geometry(value, kinds=("Point", "Polygon")):
 
 
 def shaped(shape, kind, geometry, rotation=0.0):
-    """(kind, geometry, rotation) to store for a location's or unique item's shape: a rectangle is given by its centre
+    """(kind, geometry, rotation) to store for a location's or asset's shape: a rectangle is given by its centre
     and becomes the polygon of its size; without a known size it stays a point."""
     if geometry is None:  # removed: the kind stays what it was (the column needs one)
         return kind or shape.kind or Shape.Kind.POINT, None, 0.0
@@ -148,7 +148,7 @@ def _moved(shape, start, end, turn):
 
 
 def _carry(location_pks, item_location_pks, start, end, turn):
-    """Moves the positions of the given locations and of the unique items at the given locations along (their areas
+    """Moves the positions of the given locations and of the assets at the given locations along (their areas
     too: a machine's outline on a moved pallet)."""
     for shape in LocationShape.objects.select_for_update().filter(location__in=location_pks,
                                                                   geometry__isnull=False):
@@ -158,12 +158,12 @@ def _carry(location_pks, item_location_pks, start, end, turn):
         _moved(shape, start, end, turn)
         _log(shape.location, before, describe(shape), location=shape.location)
     # Only its own rows locked: the item's map settings are an outer join (PostgreSQL refuses to lock those).
-    for position in UniqueItemPosition.objects.select_for_update(of=("self",)).select_related(
-            "unique_item__item__map_settings", "unique_item__location").filter(
-            unique_item__location__in=item_location_pks, geometry__isnull=False):
+    for position in AssetPosition.objects.select_for_update(of=("self",)).select_related(
+            "asset__item__map_settings", "asset__location").filter(
+            asset__location__in=item_location_pks, geometry__isnull=False):
         before = describe(position)
         _moved(position, start, end, turn)
-        _log(position.unique_item, before, describe(position), **_item_links(position.unique_item))
+        _log(position.asset, before, describe(position), **_item_links(position.asset))
 
 
 @transaction.atomic
@@ -213,29 +213,29 @@ def clear_moved(location, *, entry=None):
         own = shape.location_id == location.pk
         _log(location if own else shape.location, before, "", entry=entry if own else None,
              location=location if own else shape.location)
-    for position in UniqueItemPosition.objects.select_related("unique_item__item__map_settings",
-                                                              "unique_item__location").filter(
-            unique_item__location__in=pks):
-        _log(position.unique_item, describe(position), "", **_item_links(position.unique_item))
+    for position in AssetPosition.objects.select_related("asset__item__map_settings",
+                                                              "asset__location").filter(
+            asset__location__in=pks):
+        _log(position.asset, describe(position), "", **_item_links(position.asset))
         position.delete()
 
 
 @transaction.atomic
-def set_item_position(unique_item, kind, geometry, rotation=0.0, *, size=None):
-    """Places the unique item as a point, rectangle or area, whatever its item usually is (geometry None: removes its
+def set_item_position(asset, kind, geometry, rotation=0.0, *, size=None):
+    """Places the asset as a point, rectangle or area, whatever its item usually is (geometry None: removes its
     own position; it then shows its location's). `size` (width, depth) in cm is its own, e.g. from the dialog."""
-    position = UniqueItemPosition.objects.select_for_update().filter(unique_item=unique_item).first()
+    position = AssetPosition.objects.select_for_update().filter(asset=asset).first()
     before = describe(position)
     if geometry is None:
         if position:
             position.delete()
-        _log(unique_item, before, "", **_item_links(unique_item))
+        _log(asset, before, "", **_item_links(asset))
         return None
-    position = position or UniqueItemPosition(unique_item=unique_item)
+    position = position or AssetPosition(asset=asset)
     _own_size(position, size)
     position.kind, position.geometry, position.rotation = shaped(position, kind, geometry, rotation)
     position.save()
-    _log(unique_item, before, describe(position), **_item_links(unique_item))
+    _log(asset, before, describe(position), **_item_links(asset))
     return position
 
 
@@ -269,10 +269,10 @@ def placement_from(context, prefix="map_"):
     return {"kind": kind, "geometry": value, "rotation": rotation, "size": size_from(context, prefix)}
 
 
-def item_shape(unique_item):
-    """The unique item's own position, or None."""
-    return UniqueItemPosition.objects.filter(unique_item=unique_item, geometry__isnull=False).select_related(
-        "unique_item__item__map_settings").first()
+def item_shape(asset):
+    """The asset's own position, or None."""
+    return AssetPosition.objects.filter(asset=asset, geometry__isnull=False).select_related(
+        "asset__item__map_settings").first()
 
 
 def location_moved(sender, instance, old_parent, context, **kwargs):
@@ -291,7 +291,7 @@ def location_moved(sender, instance, old_parent, context, **kwargs):
     clear_moved(instance, entry=entry)
 
 
-def unique_item_moved(sender, instance, old_parent, context, **kwargs):
+def asset_moved(sender, instance, old_parent, context, **kwargs):
     try:
         placement = placement_from(context)
     except PlacementError:

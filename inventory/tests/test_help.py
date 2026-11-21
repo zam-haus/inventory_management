@@ -7,7 +7,7 @@ from django.utils import translation
 from ..help_views import HelpView, help_context
 from ..label_ids import services
 from ..label_ids.testing import SETTINGS, InventoryFixture, make_id
-from ..models import Item, Location, LocationType, UniqueItem
+from ..models import Item, Location, LocationType, Asset
 
 Category, Sequence, Structure = LocationType.Category, LocationType.Sequence, LocationType.Structure
 
@@ -19,13 +19,13 @@ class HelpPageTests(InventoryFixture, TestCase):
         cls.create_inventory()
         cls.extinguisher = Item.objects.create(name="Fire extinguisher", kind=Item.Kind.SERIALIZED,
                                                measurement_unit=cls.unit)
-        cls.unique_item = UniqueItem.objects.create(item=cls.extinguisher, location=cls.location)
-        cls.lid = services.claim(make_id("K7R4X").code, cls.unique_item, None)
+        cls.asset = Asset.objects.create(item=cls.extinguisher, location=cls.location)
+        cls.lid = services.claim(make_id("K7R4X").code, cls.asset, None)
 
     def test_public_in_english(self):
         response = self.client.get(reverse("help"))
         self.assertTemplateUsed(response, "inventory/help/help_en.html")
-        self.assertContains(response, "<h1>Items, locations, unique items</h1>", html=True)
+        self.assertContains(response, "<h1>Items, locations, assets</h1>", html=True)
 
     @override_settings(LANGUAGE_CODE="de")
     def test_german(self):
@@ -54,7 +54,7 @@ class HelpPageTests(InventoryFixture, TestCase):
         help_url = reverse("help")
         pages = {
             self.extinguisher.get_absolute_url(): "zamid",
-            self.unique_item.get_absolute_url(): "zamid",
+            self.asset.get_absolute_url(): "zamid",
             self.location.get_absolute_url(): "codes",
             reverse("label_id_lookup"): "zamid",
         }

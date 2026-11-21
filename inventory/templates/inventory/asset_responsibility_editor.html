@@ -1,11 +1,11 @@
 {% load i18n %}{# Its responsible team and person; location_field_editor.js makes this a dialog that leaves the focus free for the person's search (without JavaScript it stays here, below the page). #}
-<section id="unique-item-responsibility-editor" class="unique-item-responsibility-editor" data-field-editor data-field-editor-focus="false" tabindex="-1" aria-labelledby="unique-item-responsibility-editor-title" data-open="{{ responsibility_editor_open|yesno:'true,false' }}">
+<section id="asset-responsibility-editor" class="asset-responsibility-editor" data-field-editor data-field-editor-focus="false" tabindex="-1" aria-labelledby="asset-responsibility-editor-title" data-open="{{ responsibility_editor_open|yesno:'true,false' }}">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{% url 'unique_item_responsibility_update' object.pk %}" method="post">
+            <form action="{% url 'asset_responsibility_update' object.pk %}" method="post">
                 {% csrf_token %}
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="unique-item-responsibility-editor-title">{% trans "Edit responsibility" %}</h2>
+                    <h2 class="modal-title fs-5" id="asset-responsibility-editor-title">{% trans "Edit responsibility" %}</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" data-field-editor-enhanced hidden aria-label="{% trans 'Cancel' %}"></button>
                 </div>
                 <div class="modal-body">

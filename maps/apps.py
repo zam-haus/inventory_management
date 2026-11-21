@@ -9,9 +9,9 @@ SLOTS = [
     ("location_detail.summary", "maps/slots/location_summary.html"),
     ("location_detail.scripts", "maps/slots/scripts.html"),
     ("location_move.extra", "maps/slots/location_move.html"),
-    ("unique_item_detail.overview", "maps/slots/unique_item_overview.html"),
-    ("unique_item_detail.scripts", "maps/slots/scripts.html"),
-    ("unique_item_move.extra", "maps/slots/unique_item_move.html"),
+    ("asset_detail.overview", "maps/slots/asset_overview.html"),
+    ("asset_detail.scripts", "maps/slots/scripts.html"),
+    ("asset_move.extra", "maps/slots/asset_move.html"),
     ("result_entries.start", "maps/slots/result_entries.html"),
     ("result_entry.slides", "maps/slots/result_slides.html"),
     ("location_info.links", "maps/slots/location_info.html"),
@@ -22,7 +22,7 @@ SLOTS = [
 
 
 class MapsConfig(AppConfig):
-    """Floor plans and positions of locations and unique items (docs/maps.md); optional, see MAPS_ENABLED."""
+    """Floor plans and positions of locations and assets (docs/maps.md); optional, see MAPS_ENABLED."""
     default_auto_field = "django.db.models.BigAutoField"
     name = "maps"
     verbose_name = _("Maps")
@@ -47,7 +47,7 @@ class MapsConfig(AppConfig):
             "maps.locationshape": "maps are optional; not exported yet",
             "maps.locationtypemap": "maps are optional; not exported yet",
             "maps.backgroundlayer": "maps are optional; each installation chooses its tile servers",
-            "maps.uniqueitemposition": "maps are optional; not exported yet",
+            "maps.assetposition": "maps are optional; not exported yet",
             "maps.itemmap": "maps are optional; not exported yet",
             "maps.surveyedpoint": "maps are optional; ZAM's points come with migration maps 0003",
             # The spatial database's own tables, which GeoDjango maps (unmanaged) once its backend is loaded.
@@ -57,5 +57,5 @@ class MapsConfig(AppConfig):
             "gis.spatialitespatialrefsys": "SpatiaLite metadata, not inventory data",
         })
         APP_FIELDS[("location", positions.FIELD)] = _("Position on the map")
-        APP_FIELDS[("uniqueitem", positions.FIELD)] = _("Position on the map")
-        SUMMARY_FIELDS.update({("location", positions.FIELD), ("uniqueitem", positions.FIELD)})
+        APP_FIELDS[("asset", positions.FIELD)] = _("Position on the map")
+        SUMMARY_FIELDS.update({("location", positions.FIELD), ("asset", positions.FIELD)})

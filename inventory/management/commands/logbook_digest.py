@@ -16,8 +16,8 @@ class Command(BaseCommand):
         for address, digest in sorted(run.digests.items()):
             points = sum(len(group) for group in digest.groups.values())
             self.stdout.write(f"{address}: {len(digest.entries)} new entries, {points} due or coming up")
-        for unique_item in run.unreached:
-            self.stderr.write(f"Nobody to tell about unique item #{unique_item.pk} {unique_item} "
+        for asset in run.unreached:
+            self.stderr.write(f"Nobody to tell about asset #{asset.pk} {asset} "
                               "(set LOGBOOK_FALLBACK_EMAIL)")
         if run.failed:
             raise CommandError(f"Could not send to: {', '.join(sorted(set(run.failed)))}")

@@ -1,5 +1,5 @@
 """{% location_label location %}, {% location_path location %} and {% location_code code %}: locations shown alike;
-{% item_label item %}, {% unique_item_label unique_item %}: items and unique items with their icons
+{% item_label item %}, {% asset_label asset %}: items and assets with their icons
 (location_display.py); {% zamid code %}: a label ID (label_ids/naming.py)."""
 from django import template
 
@@ -31,8 +31,8 @@ def item_label(item, url=None):
 
 
 @register.simple_tag
-def unique_item_label(unique_item, url=None, icon=True):
-    return location_display.unique_item_html(unique_item, url=url, icon=icon)
+def asset_label(asset, url=None, icon=True):
+    return location_display.asset_html(asset, url=url, icon=icon)
 
 
 @register.simple_tag
@@ -57,7 +57,7 @@ def category_icon(category):
 
 @register.simple_tag
 def object_label(obj, url=None):
-    """A location, item or unique item with its icon."""
+    """A location, item or asset with its icon."""
     return location_display.object_html(obj, url=url)
 
 

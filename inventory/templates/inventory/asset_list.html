@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load i18n static icons search_tags %}
+{# The assets in the inventory (asset_views.AssetListView, docs/assets.md): filters, then result #}
+{# rows as in the search (results/list.html), the next ones loaded while scrolling. #}
+
+{% block title %}{% trans "Assets" %}{% endblock %}
+
+{% block bootstrap5_extra_head %}
+    {{ block.super }}
+    {{ form.media.css }}
+    <link rel="stylesheet" href="{% static 'inventory/asset.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
+{% endblock %}
+
+{% block page_header %}{% endblock %}
+
+{% block content %}{% result_rows %}
+<div class="asset-page">
+    <h1>{% trans "Assets" %}</h1>
+    {# The results follow the filters as they change (asset_list.js); without JavaScript, Show sends them. #}
+    <form method="get" class="asset-filter" data-asset-filter>
+        <div class="asset-filter-fields">
+            <div class="asset-filter-field">
+                <label class="visually-hidden" for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>{{ form.location }}
+            </div>
+            <div class="asset-filter-field">
+                <label class="visually-hidden" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>{{ form.category }}
+            </div>
+        </div>
+        {# Chips like the search's kinds (result-kind-filter): which assets, and only those needing attention. #}
+        <div class="result-kinds asset-chips">
+            {% if user.is_authenticated %}
+            <span class="asset-chip-group" role="group" aria-label="{% trans 'Whose assets' %}">
+                <input type="radio" class="btn-check" name="view" value="mine" id="assets-mine"{% if view == "mine" %} checked{% endif %}>
+                <label class="result-kind-filter" for="assets-mine">{% trans "Mine" %}</label>
+                <input type="radio" class="btn-check" name="view" value="all" id="assets-all"{% if view == "all" %} checked{% endif %}>
+                <label class="result-kind-filter" for="assets-all">{% trans "All" %}</label>
+            </span>
+            {% endif %}
+            <input type="checkbox" class="btn-check" name="attention" value="on" id="{{ form.attention.id_for_label }}"{% if form.attention.value %} checked{% endif %}>
+            <label class="result-kind-filter" for="{{ form.attention.id_for_label }}">{% icon "exclamation-triangle" %} {{ form.attention.label }}</label>
+            <button type="submit" class="btn btn-sm btn-secondary" data-asset-filter-submit>{% trans "Show assets" %}</button>
+        </div>
+    </form>
+    <p class="text-danger" role="alert" hidden data-asset-error>{% trans "The assets cannot be loaded right now. Those shown are older." %}</p>
+    <div id="asset-results">{% include 'inventory/asset_results.html' %}</div>
+</div>
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    {% include 'inventory/jquery.html' %}
+    {{ form.media.js }}
+    <script src="{% static 'inventory/asset_list.js' %}"></script>
+{% endblock %}

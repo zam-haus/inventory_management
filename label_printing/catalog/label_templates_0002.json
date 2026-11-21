@@ -710,7 +710,7 @@
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": 57.0,
   "label_height": 32.0,
   "is_active": true,
@@ -721,15 +721,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 57 × 32 mm labels: the ZAMid design, below it\n# the owner\nlabel 57 x 32  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.64  width 7.68\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ unique_item.owner_first_name_display }}\"  font condensed  bold  center\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 57 × 32 mm labels: the ZAMid design, below it\n# the owner\nlabel 57 x 32  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.64  width 7.68\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ asset.owner_first_name_display }}\"  font condensed  bold  center\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": 60.0,
   "label_height": 30.0,
   "is_active": true,
@@ -740,15 +740,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 60 × 30 mm labels: the ZAMid design, below it\n# the owner\nlabel 60 x 30  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.6  width 7.2\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ unique_item.owner_first_name_display }}\"  font condensed  bold  center\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 60 × 30 mm labels: the ZAMid design, below it\n# the owner\nlabel 60 x 30  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.6  width 7.2\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ asset.owner_first_name_display }}\"  font condensed  bold  center\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": 70.0,
   "label_height": 32.0,
   "is_active": true,
@@ -759,15 +759,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 70 × 32 mm labels: the ZAMid design, below it\n# the owner\nlabel 70 x 32  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.64  width 7.68\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ unique_item.owner_first_name_display }}\"  font condensed  bold  center\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 70 × 32 mm labels: the ZAMid design, below it\n# the owner\nlabel 70 x 32  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.64  width 7.68\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ asset.owner_first_name_display }}\"  font condensed  bold  center\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": 105.0,
   "label_height": 52.0,
   "is_active": true,
@@ -778,15 +778,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 105 × 52 mm labels: the ZAMid design, below it\n# the owner\nlabel 105 x 52  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 1.04  width 12.48\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ unique_item.owner_first_name_display }}\"  font condensed  bold  center\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 105 × 52 mm labels: the ZAMid design, below it\n# the owner\nlabel 105 x 52  margin 1.5\nrow  gap 1.5  height 75%\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 1.04  width 12.48\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\ntext \"Eigentum: {{ asset.owner_first_name_display }}\"  font condensed  bold  center\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": null,
   "label_height": 9.0,
   "is_active": true,
@@ -797,15 +797,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 9 mm tape: the ZAMid design and the owner\r\nlabel height 9  margin 1\r\nrow  gap 0.72\r\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\r\n  qr {{ qr }} quiet 0\r\n  column\r\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\r\n    line  thickness 0.23  width 1.98\r\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\r\n  column  align left\r\n    text \"Eigentum\"  font condensed  height 35%\r\n    text {{ unique_item.owner_first_name_display }}  font condensed  bold  height 55%"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 9 mm tape: the ZAMid design and the owner\r\nlabel height 9  margin 1\r\nrow  gap 0.72\r\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\r\n  qr {{ qr }} quiet 0\r\n  column\r\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\r\n    line  thickness 0.23  width 1.98\r\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\r\n  column  align left\r\n    text \"Eigentum\"  font condensed  height 35%\r\n    text {{ asset.owner_first_name_display }}  font condensed  bold  height 55%"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": null,
   "label_height": 12.0,
   "is_active": true,
@@ -816,15 +816,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 12 mm tape: the ZAMid design and the owner\nlabel height 12  margin 1\nrow  gap 0.96\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.3  width 2.64\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ unique_item.owner_first_name_display }}  font condensed  bold  height 55%\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 12 mm tape: the ZAMid design and the owner\nlabel height 12  margin 1\nrow  gap 0.96\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.3  width 2.64\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ asset.owner_first_name_display }}  font condensed  bold  height 55%\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": null,
   "label_height": 18.0,
   "is_active": true,
@@ -835,15 +835,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 18 mm tape: the ZAMid design and the owner\nlabel height 18  margin 1\nrow  gap 1.44\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.45  width 3.96\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ unique_item.owner_first_name_display }}  font condensed  bold  height 55%\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 18 mm tape: the ZAMid design and the owner\nlabel height 18  margin 1\nrow  gap 1.44\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.45  width 3.96\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ asset.owner_first_name_display }}  font condensed  bold  height 55%\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": null,
   "label_height": 24.0,
   "is_active": true,
@@ -854,15 +854,15 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 24 mm tape: the ZAMid design and the owner\nlabel height 24  margin 1\nrow  gap 1.92\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.6  width 5.28\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ unique_item.owner_first_name_display }}  font condensed  bold  height 55%\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 24 mm tape: the ZAMid design and the owner\nlabel height 24  margin 1\nrow  gap 1.92\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.6  width 5.28\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ asset.owner_first_name_display }}  font condensed  bold  height 55%\n"
  },
  {
   "name": "ZAMid mit Eigentum",
-  "subject_type": "uniqueitem",
+  "subject_type": "asset",
   "label_width": null,
   "label_height": 36.0,
   "is_active": true,
@@ -873,10 +873,10 @@
   "background_color": "weiß",
   "rules": [
    [
-    "unique_item.has_owner",
+    "asset.has_owner",
     3
    ]
   ],
-  "description": "# ZAMid of a unique item that is not the ZAM's, on 36 mm tape: the ZAMid design and the owner\nlabel height 36  margin 1\nrow  gap 2.88\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.9  width 7.92\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ unique_item.owner_first_name_display }}  font condensed  bold  height 55%\n"
+  "description": "# ZAMid of an asset that is not the ZAM's, on 36 mm tape: the ZAMid design and the owner\nlabel height 36  margin 1\nrow  gap 2.88\n  text {{ label_id_name }}  rotate 270  font sans  weight 800\n  qr {{ qr }}  quiet 1\n  column\n    text {{ label_id.code|slice:\":3\" }}  font mono  bold  center\n    line  thickness 0.9  width 7.92\n    text {{ label_id.code|slice:\"3:\" }}  font mono  bold  center\n  column  align left\n    text \"Eigentum\"  font condensed  height 35%\n    text {{ asset.owner_first_name_display }}  font condensed  bold  height 55%\n"
  }
 ]

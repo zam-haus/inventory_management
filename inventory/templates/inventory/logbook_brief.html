@@ -1,5 +1,5 @@
 {% load i18n icons %}
-{# What the logbook of a unique item says is to be done, in brief (logbook.Status; the unique items page). #}
+{# What the logbook of an asset says is to be done, in brief (logbook.Status; the assets page). #}
 {% if status.failure or status.duties or status.due_follow_ups %}
 <ul class="logbook-brief">
     {% if status.failure %}<li class="logbook-chip logbook-state-defect">{% icon "exclamation-triangle" %} {{ status.failure.get_kind_display }}: {% blocktrans with date=status.failure.occurred_on|date:"SHORT_DATE_FORMAT" %}reported on {{ date }}{% endblocktrans %}</li>{% endif %}

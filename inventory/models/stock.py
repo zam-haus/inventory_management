@@ -92,7 +92,7 @@ class ItemLocation(models.Model):
     def clean(self):
         super().clean()
         if self.item_id and self.item.is_serialized:
-            raise ValidationError({"item": _("This is a serialized item; add unique items instead of stock.")})
+            raise ValidationError({"item": _("This is a serialized item; add assets instead of stock.")})
 
     @property
     def sale_value(self):

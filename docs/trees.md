@@ -3,14 +3,14 @@
 The navbar's *Items* and *Locations* lead to two trees to browse; finding something by words is the
 [search](search.md) on the home page. In the navbar both carry the icon of their kind ([icons](icons.md)), a thin
 line between them. *Items* is a menu (three dots after its name): the items tree, all
-[unique items](unique-items.md) and, for the group allowed to, the [logbook](logbook.md); it is named after the
+[assets](assets.md) and, for the group allowed to, the [logbook](logbook.md); it is named after the
 one of them the page belongs to (*Items* elsewhere), and without JavaScript it leads there. Left is what is for
 everyone, right what is internal: *Admin* (staff) and the user menu with *Logout*. On narrow screens the two show
 their icons only, and a menu at the right end (`three-dots-vertical`) holds their names (with the entries of
 *Items*), *Admin*, the user and *Logout* (`base.html`, styles in `actions.css`).
 
 * **Items** (`/item/`): the categories as a tree, each with its subcategories first, then its items by name as
-  [result rows](search.md#result-rows) (photo, places with amounts, its unique items), as in the search. The page
+  [result rows](search.md#result-rows) (photo, places with amounts, its assets), as in the search. The page
   holds the categories only (counted per category in a few queries); an open category loads the items right in
   it once they come into view (`/item/rows/?category=<pk>`, 50 at a time, more while scrolling; photos lazy):
   opened by hand at once, after *Open all* while scrolling down; until then a link "Show 12 items" stands there,
@@ -18,18 +18,17 @@ their icons only, and a menu at the right end (`three-dots-vertical`) holds thei
   10 MB HTML, 90 000 nodes; 2026-11-01), the page with the categories only 0.2 s. The arrow keys go from a
   category into its rows and back out of them into the tree. Items without a
   category come last, under *Without category*. A category's counts include its subcategories: counted items
-  (`boxes`), then unique items (`box-star`). Its name leads to
+  (`boxes`), then assets (`box-star`). Its name leads to
   its page (`/category/<id>/`): all its items, those right in it first under its name (which the breadcrumbs
   keep at the top), then those of its subcategories under a heading for each with its path from this category
   (each by name; a folder before each heading, which stays at the top while its items scroll past, below the
   breadcrumbs and the search field, and a triangle folds its items away), as
   [result rows](search.md#result-rows), more loaded while scrolling; above
   them its path, its naming (how its items are named, [cleanup](item-cleanup.md#naming-of-categories)), a search
-  field and its subcategories. The field searches within the category as you type: its items, their unique
-  items and the categories below it; emptied, it shows all items again.
-  Category, item and unique item pages show the category path as their
+  field and its subcategories. The field searches within the category as you type: its items, their assets and the categories below it; emptied, it shows all items again.
+  Category, item and asset pages show the category path as their
   [breadcrumbs](location-structure.md): *Items* (the tree, opened at the category), then each category down
-  to its own, each linked to its page, then the item and the unique item.
+  to its own, each linked to its page, then the item and the asset.
 * **Locations** (`/location/`): every location below its parent, in the order of their codes, numbers by value
   (R2 before R10) and levels by number (WH-1 before WH+0), the compartments of a storage unit from the top down
   (a, the lowest, last: `structure_overview.physical_order`, as on the location page); the top level is open. Below a location come its
@@ -40,7 +39,7 @@ their icons only, and a menu at the right end (`three-dots-vertical`) holds thei
   part, storage unit, container, [icons](icons.md)), its title and code as everywhere
   ([locations](locations.md)), and counts with icons, in this order: its sub-locations in all by kind
   (building parts and others, storage units, containers), then the items stored right there, counted ones
-  and unique items; the words are in the tooltip.
+  and assets; the words are in the tooltip.
   Reserved containers and deleted locations are left out. *Levels and axes* (`/location/structure/`) is linked at
   the top.
 

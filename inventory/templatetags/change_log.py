@@ -1,4 +1,4 @@
-"""The last changes on the pages of items, unique items and locations (docs/change-log.md)."""
+"""The last changes on the pages of items, assets and locations (docs/change-log.md)."""
 from decimal import Decimal
 
 from django import template
@@ -17,7 +17,7 @@ from .. import location_display
 from ..icons import type_icon
 from ..change_log import APP_FIELDS, FORMER_FIELDS, SUMMARY_FIELDS, actor_label, last_placed, stamp
 from ..label_ids import naming
-from ..models import ChangeLog, Item, Location, UniqueItem, format_amount
+from ..models import ChangeLog, Item, Location, Asset, format_amount
 
 register = template.Library()
 
@@ -33,7 +33,7 @@ PHOTO_FIELDS = {
 def field_label(subject_type, name):
     """The field's current label, else the one it had (FORMER_FIELDS) or an app gave it (APP_FIELDS), else its name."""
     try:
-        # A reverse relation of that name has none (maps: a unique item's "map_position" is also its position's).
+        # A reverse relation of that name has none (maps: an asset's "map_position" is also its position's).
         label = getattr(apps.get_model("inventory", subject_type)._meta.get_field(name), "verbose_name", None)
     except (LookupError, FieldDoesNotExist):
         label = None
@@ -51,7 +51,7 @@ def location_link(location, fallback=""):
 
 
 def link(obj, text, icon):
-    """A link to the page of an item or unique item, after the icon of its kind; deleted items have none."""
+    """A link to the page of an item or asset, after the icon of its kind; deleted items have none."""
     if obj is not None and not getattr(obj, "is_deleted", False):
         text = format_html('<a href="{}">{}</a>', obj.get_absolute_url(), text)
     return format_html('<span class="item-label">{} {}</span>', type_icon(icon), text)
@@ -105,8 +105,8 @@ def describe(entry, page, user):
             shown["subject"] = location_link(entry.location)
     elif entry.subject_type == "location" and not is_page:
         shown["subject"] = location_link(entry.location, entry.subject_label)
-    elif entry.subject_type == "uniqueitem" and not is_page:
-        shown["subject"] = link(entry.unique_item, entry.subject_label, "box-star")
+    elif entry.subject_type == "asset" and not is_page:
+        shown["subject"] = link(entry.asset, entry.subject_label, "box-star")
     elif entry.subject_type == "item" and not is_page:
         shown["subject"] = link(entry.item, entry.subject_label, location_display.item_icon(entry.item))
     elif not is_page:
@@ -147,8 +147,8 @@ def describe(entry, page, user):
 def page_filter(page):
     if isinstance(page, Location):
         return Q(location=page) | Q(other_location=page), {"shown_on_location": page.pk}
-    if isinstance(page, UniqueItem):
-        return Q(unique_item=page), {"unique_item__id__exact": page.pk}
+    if isinstance(page, Asset):
+        return Q(asset=page), {"asset__id__exact": page.pk}
     if isinstance(page, Item):
         return Q(item=page), {"item__id__exact": page.pk}
     raise TypeError(page)
@@ -162,7 +162,7 @@ def change_log_panel(context, page):
         return {"change_log_entries": []}
     condition, admin_filter = page_filter(page)
     entries = (ChangeLog.objects.filter(condition)
-               .select_related("actor", "item", "unique_item__item", "location__type", "other_location__type")
+               .select_related("actor", "item", "asset__item", "location__type", "other_location__type")
                [:settings.CHANGE_LOG_SHOWN])
     admin_url = ""
     if user.is_staff:
@@ -194,6 +194,6 @@ def ago(moment):
 
 @register.simple_tag(takes_context=True)
 def placed_stamp(context, obj):
-    """When a location was last moved into the one it is in, or a unique item put where it is, and by whom as in the
+    """When a location was last moved into the one it is in, or an asset put where it is, and by whom as in the
     change log (change_stamp.html); None if the log does not tell."""
     return stamp(last_placed(obj), context["request"].user)

@@ -1,5 +1,5 @@
 /* The help page (inventory/help/): one reading column; the category colours mark spaces, storage units,
-   containers and unique items alike in the diagrams, the type cards and the lists. */
+   containers and assets alike in the diagrams, the type cards and the lists. */
 .help-page {
     --help-surface: #f6f7f9;
     --help-muted: #59636e;

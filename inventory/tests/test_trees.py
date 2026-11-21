@@ -7,7 +7,7 @@ from django.utils import timezone
 from ..icons import type_icon
 from .. import trees
 from ..label_ids.testing import SETTINGS
-from ..models import Category, Item, ItemLocation, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Category, Item, ItemLocation, Location, LocationType, MeasurementUnit, Asset
 from .helpers import breadcrumbs
 
 
@@ -38,8 +38,8 @@ class TreeTests(TestCase):
         ItemLocation.objects.create(item=cls.pliers, location=cls.rack, amount=3)
         ItemLocation.objects.create(item=old, location=cls.rack, amount=1)
         old.delete()
-        UniqueItem.objects.create(item=cls.drill, location=cls.crate)
-        UniqueItem.objects.create(item=cls.drill, location=cls.crate, disposed_at=timezone.now())
+        Asset.objects.create(item=cls.drill, location=cls.crate)
+        Asset.objects.create(item=cls.drill, location=cls.crate, disposed_at=timezone.now())
 
     def test_locations_nested_with_counts(self):
         roots = trees.location_nodes()
@@ -50,7 +50,7 @@ class TreeTests(TestCase):
         self.assertEqual((rack.obj, rack.bulk, rack.unique, dict(rack.descendants)),
                          (self.rack, 1, 0, {"eurobox-open": 1}))  # one active item
         crate = rack.children[0]
-        self.assertEqual((crate.obj, crate.bulk, crate.unique), (self.crate, 0, 1))  # one unique item still in use
+        self.assertEqual((crate.obj, crate.bulk, crate.unique), (self.crate, 0, 1))  # one asset still in use
         self.assertEqual(dict(workshop.descendants), {"bookshelf": 1, "eurobox-open": 1})  # by kind
 
     def test_location_page(self):
@@ -67,8 +67,8 @@ class TreeTests(TestCase):
         self.assertIn('title="1 storage unit"', content)
         self.assertIn('title="1 container"', content)
         self.assertIn('title="1 item"', content)
-        self.assertIn('title="1 unique item"', content)
-        # Counts: locations (building parts, storage units, containers) first, then items, then unique items.
+        self.assertIn('title="1 asset"', content)
+        # Counts: locations (building parts, storage units, containers) first, then items, then assets.
         rack_row = content[content.index(f'id="loc-{self.rack.pk}"'):content.index(f'id="loc-{self.crate.pk}"')]
         self.assertLess(rack_row.index('title="1 container"'), rack_row.index('title="1 item"'))
         self.assertNotIn("Gone", content)
@@ -148,21 +148,21 @@ class TreeTests(TestCase):
         self.assertEqual(len(more.context["entries"]), 6)
         self.assertTrue(more.content.decode().lstrip().startswith("<template data-result-entries>"))
 
-    def test_unique_items_in_the_item_tree(self):
-        first = UniqueItem.objects.get(item=self.drill, disposed_at__isnull=True)
-        red = UniqueItem.objects.create(item=self.drill, name="red", location=self.crate)
+    def test_assets_in_the_item_tree(self):
+        first = Asset.objects.get(item=self.drill, disposed_at__isnull=True)
+        red = Asset.objects.create(item=self.drill, name="red", location=self.crate)
         roots, _none = trees.item_nodes()
         tools = next(node for node in roots if node.obj.name == "Tools")
-        self.assertEqual((tools.bulk, tools.unique), (1, 2))  # unique items, not the items tracked as them
-        # Its row names its unique items still in the inventory, as everywhere.
+        self.assertEqual((tools.bulk, tools.unique), (1, 2))  # assets, not the items tracked as them
+        # Its row names its assets still in the inventory, as everywhere.
         rows = self.client.get(reverse("item_tree_rows"), {"category": tools.obj.pk}).content.decode()
         self.assertIn(f'href="{first.get_absolute_url()}"', rows)
         self.assertIn(f'href="{red.get_absolute_url()}"', rows)
         # The list on the item's page names them the same way (as result rows).
         page = self.client.get(self.drill.get_absolute_url())
         self.assertContains(page, f'<a class="result-link" href="{red.get_absolute_url()}"><span class="visually-hidden">'
-                                  f'Unique item: </span><span class="result-title">drill red</span></a> '
-                                  f'<span class="unique-item-number">#{red.pk}</span>', html=True)
+                                  f'Asset: </span><span class="result-title">drill red</span></a> '
+                                  f'<span class="asset-number">#{red.pk}</span>', html=True)
         self.assertContains(page, 'class="bi bi-box-star-stack"')  # before its title
 
     def test_old_searches_go_to_the_search(self):
@@ -259,7 +259,7 @@ class TreeTests(TestCase):
         self.assertEqual(path(hand.get_absolute_url()), [
             (f"{items}#cat-{hand.pk}", "Items", False), (tools.get_absolute_url(), "Tools", False),
             (hand.get_absolute_url(), "Hand tools", True)])
-        unique = UniqueItem.objects.filter(item=self.drill, disposed_at=None).first()
+        unique = Asset.objects.filter(item=self.drill, disposed_at=None).first()
         self.assertEqual(path(unique.get_absolute_url())[1:], [
             (tools.get_absolute_url(), "Tools", False), (self.drill.get_absolute_url(), "drill", False),
             (unique.get_absolute_url(), f"#{unique.pk}", True)])

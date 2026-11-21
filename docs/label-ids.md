@@ -14,7 +14,7 @@ setting (and the hosts below). Pages show the code in bold Roboto Mono, as the l
 ## Codes: what counts where
 
 Two kinds of codes lead somewhere: a **location's code** (`unique_identifier`: `K0525`, `R303`, `R303.a`; on
-location labels) and a **label ID** (ZAMid, on the labels of items and unique items, and of the few locations
+location labels) and a **label ID** (ZAMid, on the labels of items and assets, and of the few locations
 that got one). Everywhere they are read by one function, `inventory/codes.py` `resolve_code`: the resolver
 behind the QR codes (`i.zam.haus/…`, `/id/…`, the lookup `/id/?q=`), the [search](search.md) (`/?q=`),
 the location fields (scan button, `/location/lookup`) and *Move here*. In this order:
@@ -45,7 +45,7 @@ codes that collide anyway (created around these checks).
   behave identically. Locally, use `localhost:8000/id/<id>`. The resolver
   accepts any typed or scanned form (`k7r 4xd`, lookalikes such as `O`/`0`) and
   responds as follows:
-  * Assigned IDs redirect to their item, location, unique item or URL.
+  * Assigned IDs redirect to their item, location, asset or URL.
   * Reserved IDs open the claim page.
   * Retired IDs, and IDs whose target was deleted, show an explanation (HTTP 410).
   * Typos list existing IDs that are likely meant.
@@ -84,7 +84,7 @@ codes that collide anyway (created around these checks).
   * Only the admin (*Generate IDs*) and `manage.py label_id_generate` create IDs.
   * Members with `inventory.claim_labelid` claim a reserved ID by scanning it: the
     resolver opens the claim page, which links it to an existing or new item,
-    location or unique item. Migration `inventory.0022` grants this permission to the local group.
+    location or asset. Migration `inventory.0022` grants this permission to the local group.
   * Only the admin (`assign_url_labelid`) can link an ID to an arbitrary URL.
   * The resolver also takes location codes; that of a reserved container (labels printed in advance,
     see [Building structure](location-structure.md)) opens its activation.
@@ -93,11 +93,11 @@ codes that collide anyway (created around these checks).
     says it is no longer in the inventory. Deleting it permanently retires its
     IDs, unlinks them and adds its name and number to their note.
   * Triggers in the database enforce this as well.
-* **Lookup:** `item.label_ids` / `location.label_ids` / `uniqueitem.label_ids` (indexed). `inventory.label_ids.lookup`
+* **Lookup:** `item.label_ids` / `location.label_ids` / `asset.label_ids` (indexed). `inventory.label_ids.lookup`
   provides `active_code(obj)` and `annotate_label_code(queryset)`, which add no
   extra queries per row.
 * **Labels** are drawn from the ZAMid label templates and printed on a printer of the inventory: the
-  **Label** button on the unique item's and the ID's page, the admin action *Print labels*, or
+  **Label** button on the asset's and the ID's page, the admin action *Print labels*, or
   `label_id_labels --batch NAME --print PRINTER [--tape 12]` ([label printing](label-printing.md)).
   The ID's info and admin page show its label; the image is public for assigned IDs and needs
   `inventory.view_labelid` or `label_printing.print_label` otherwise. (The pixel-exact PNG labels

@@ -2,13 +2,13 @@
 {% load i18n static crispy_forms_tags locations %}
 
 {% block title %}{{ title }}{% if object %}: {{ object }}{% endif %}{% endblock %}
-{% block page_header %}<h1>{{ title }}{% if object %}: {% unique_item_label object %}{% endif %}</h1>{% endblock %}
+{% block page_header %}<h1>{{ title }}{% if object %}: {% asset_label object %}{% endif %}</h1>{% endblock %}
 
 {% block content %}
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% if not object and item %}<p class="text-muted mb-3">{% trans "Step 2 of 2" %} · <a href="{{ step_one_url }}">{% trans "Choose another item" %}</a></p>{% endif %}
-    {% crispy form %}{# with its photos and files after the notes (UniqueItemForm.layout_fields) #}
+    {% crispy form %}{# with its photos and files after the notes (AssetForm.layout_fields) #}
     <button type="submit" class="btn {% if object %}btn-warning{% else %}btn-success{% endif %} mb-3">{% trans "Save" %}</button>
     {% if object %}<a class="btn btn-secondary mb-3" href="{{ object.get_absolute_url }}">{% trans "Cancel" %}</a>{% endif %}
 </form>
@@ -18,14 +18,14 @@
     {{ block.super }}
     {{ form.media.css }}
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
-    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/asset.css' %}">
 {% endblock %}
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
     {% include 'inventory/jquery.html' %}
     {{ form.media.js }}
-    <script src="{% static 'inventory/unique_item_form.js' %}"></script>
+    <script src="{% static 'inventory/asset_form.js' %}"></script>
     <script src="{% static 'inventory/photo_editor.js' %}"></script>
     <script src="{% static 'inventory/media_gallery.js' %}"></script>
 {% endblock %}

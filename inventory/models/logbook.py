@@ -1,5 +1,5 @@
 """
-The logbook of a unique item (docs/logbook.md): what people enter by hand, such as inspections, maintenance,
+The logbook of an asset (docs/logbook.md): what people enter by hand, such as inspections, maintenance,
 inspection duties, failures, repairs, incidents and notes.
 
 Inspections, maintenance and inspection duties form one chain per topic (e.g. "DGUV V3"): the latest entry
@@ -59,8 +59,8 @@ class LogbookEntry(models.Model):
     # Kinds that need inventory.record_inspection.
     INSPECTION_KINDS = DUTY_KINDS
 
-    unique_item = models.ForeignKey(
-        "UniqueItem", on_delete=models.PROTECT, related_name="logbook", verbose_name=_("unique item"),
+    asset = models.ForeignKey(
+        "Asset", on_delete=models.PROTECT, related_name="logbook", verbose_name=_("asset"),
     )
     kind = models.CharField(_("kind"), max_length=12, choices=Kind.choices)
     occurred_on = models.DateField(_("date"), default=timezone.localdate)
@@ -113,9 +113,9 @@ class LogbookEntry(models.Model):
         default_permissions = ("add", "view", "delete")
         permissions = [
             ("record_inspection", _("Can enter inspections, maintenance and inspection duties in the logbook")),
-            ("view_logbooks", _("Can see the logbooks of all unique items: what is to be done and what happened")),
+            ("view_logbooks", _("Can see the logbooks of all assets: what is to be done and what happened")),
         ]
-        indexes = [models.Index(fields=["unique_item", "-occurred_on"], name="logbook_unique_item_idx")]
+        indexes = [models.Index(fields=["asset", "-occurred_on"], name="logbook_asset_idx")]
 
     def __str__(self):
         label = self.get_kind_display()
@@ -143,8 +143,8 @@ class LogbookEntry(models.Model):
         super().clean()
         self.fill_defaults()
         errors = {}
-        if self.unique_item_id and self.unique_item.disposed_at is not None:
-            errors["unique_item"] = _("Removed unique items get no logbook entries.")
+        if self.asset_id and self.asset.disposed_at is not None:
+            errors["asset"] = _("Removed assets get no logbook entries.")
         if self.occurred_on and self.occurred_on > timezone.localdate():
             errors["occurred_on"] = _("The date cannot be in the future.")
         if self.is_duty:
@@ -170,8 +170,8 @@ class LogbookEntry(models.Model):
                 errors[name] = _("This has to be after the date of the entry.")
         if self.follow_up_of_id:
             followed = self.follow_up_of
-            if followed.unique_item_id != self.unique_item_id:
-                errors["follow_up_of"] = _("This entry belongs to another unique item.")
+            if followed.asset_id != self.asset_id:
+                errors["follow_up_of"] = _("This entry belongs to another asset.")
             elif followed.follow_up_on is None:
                 errors["follow_up_of"] = _("This entry has no follow-up.")
         if not self.performed_by_id and not self.performed_by_name:

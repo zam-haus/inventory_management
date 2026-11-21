@@ -94,7 +94,7 @@ def batch_status(request, batch):
 
 @method_decorator(never_cache, name="dispatch")
 class PrintLabelsView(PermissionRequiredMixin, View):
-    """Print labels of a location (and its sub-locations), an item, a unique item, a label ID or the items at a
+    """Print labels of a location (and its sub-locations), an item, an asset, a label ID or the items at a
     location: the dialog's form as a page (without JavaScript), and where the dialog posts to (JSON with the job,
     or the batch of an overview, which the dialog then follows)."""
     permission_required = "label_printing.print_label"
@@ -210,9 +210,9 @@ def template_subject(subject_type, pk, location=None):
 
 @require_safe
 def template_preview(request, pk, subject_type, subject_pk):
-    """A template's label for one location, item, unique item or label ID, without a printer
+    """A template's label for one location, item, asset or label ID, without a printer
     (editor.nominal_canvas). Location labels are public like the location page that shows them, and so are those
-    of unique items and assigned label IDs: they only show what is on the object anyway. The others for who may
+    of assets and assigned label IDs: they only show what is on the object anyway. The others for who may
     print (label IDs: or see them)."""
     template = get_object_or_404(LocationLabelTemplate, pk=pk,
                                  subject_type__in=selection.KINDS.get(subject_type, ()))

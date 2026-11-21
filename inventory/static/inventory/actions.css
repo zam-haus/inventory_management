@@ -94,7 +94,7 @@
     .app-nav-menu > .bi:last-child { margin-left: 0; font-size: 1rem; }
     .app-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
-/* The … menu (narrow screens, at the right end): Items, Unique items, Logbook, Locations, Help, Report a problem, Admin,
+/* The … menu (narrow screens, at the right end): Items, Assets, Logbook, Locations, Help, Report a problem, Admin,
    the user and Logout. Wider screens show no menu button and only its Help, Report a problem and Admin links, in the
    bar; the user has a menu of their own there. */
 .app-menu-list .action-menu-item > span:only-child { grid-column: 2; }
@@ -139,7 +139,7 @@
 /* Inline Bootstrap Icons ({% icon %}, inventory/icons.py) sit on the text baseline like a glyph. */
 .bi { vertical-align: -.125em; flex-shrink: 0; }
 
-/* The icon of the kind before the title of a location, item or unique item page (docs/icons.md). */
+/* The icon of the kind before the title of a location, item or asset page (docs/icons.md). */
 .title-kind { margin-right: .4em; color: #59636e; font-size: .85em; }
 .location-title-row .title-kind { margin-right: 0; }
 

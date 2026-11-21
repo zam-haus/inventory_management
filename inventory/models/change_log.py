@@ -1,5 +1,5 @@
 """
-The change log: one entry per change of an item, unique item, stock entry or location,
+The change log: one entry per change of an item, asset, stock entry or location,
 from the website, the admin or anywhere else, and per printed label (docs/change-log.md).
 inventory/change_log.py writes the entries.
 """
@@ -51,7 +51,7 @@ class ChangeLog(models.Model):
         PURCHASE = "purchase", _("Purchase")
         DONATION = "donation", _("Donation")
         RECOUNT_FOUND = "recount_found", _("Recount (found or unknown origin)")
-        # … and removals of unique items from the inventory (UniqueItem.DisposalReason).
+        # … and removals of assets from the inventory (Asset.DisposalReason).
         SOLD = "sold", _("Sold")
         SCRAPPED = "scrapped", _("Scrapped")
         LOST = "lost", _("Lost")
@@ -80,9 +80,9 @@ class ChangeLog(models.Model):
     item = models.ForeignKey(
         "Item", null=True, blank=True, on_delete=models.SET_NULL, related_name="change_log", verbose_name=_("item"),
     )
-    unique_item = models.ForeignKey(
-        "UniqueItem", null=True, blank=True, on_delete=models.SET_NULL, related_name="change_log",
-        verbose_name=_("unique item"),
+    asset = models.ForeignKey(
+        "Asset", null=True, blank=True, on_delete=models.SET_NULL, related_name="change_log",
+        verbose_name=_("asset"),
     )
     location = models.ForeignKey(
         "Location", null=True, blank=True, on_delete=models.SET_NULL, related_name="change_log",
@@ -110,7 +110,7 @@ class ChangeLog(models.Model):
         verbose_name = _("change log entry")
         verbose_name_plural = _("change log")
         indexes = [models.Index(fields=[field, "-created_at"], name=f"changelog_{field}_idx")
-                   for field in ("item", "unique_item", "location", "other_location")]
+                   for field in ("item", "asset", "location", "other_location")]
 
     def __str__(self):
         return f"{self.get_action_display()}: {self.subject_label}"

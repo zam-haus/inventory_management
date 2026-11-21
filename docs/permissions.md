@@ -23,21 +23,21 @@ location type that cannot be moved, and renders nothing for guests.
 The [cleanup](item-cleanup.md) of items and categories in the admin checks the permissions of each
 change it applies.
 
-In the [logbook](logbook.md#permissions-and-personal-data) of a unique item, the local group enters failures,
+In the [logbook](logbook.md#permissions-and-personal-data) of an asset, the local group enters failures,
 repairs, incidents and notes (`add_logbookentry`); inspections, maintenance and inspection duties need
 `inventory.record_inspection`, deleting entries (admin only) `inventory.delete_logbookentry`, both granted one
-by one. The logbooks of all unique items (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0058` grants to
+by one. The logbooks of all assets (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0058` grants to
 `CHANGE_LOG_ACTOR_GROUP`. Embedding images in Markdown texts needs `inventory.add_markdownimage` (local group,
 see [Markdown texts](markdown.md)).
 
-[Maps](maps.md#permissions), when turned on: placing storage units, containers and unique items needs the
+[Maps](maps.md#permissions), when turned on: placing storage units, containers and assets needs the
 permission to change them; drawing levels, rooms and areas needs `maps.change_building_shape`, floor plans
 `maps.add_floorplan` and `maps.change_floorplan`. The local group gets none of the maps permissions.
 
 Item metadata, photos, barcodes and stock entries have separate model permissions.
 For example, creating an item at a location requires `add_item` and
-`add_itemlocation`. Unique items are covered in [Unique items](unique-items.md), including
-`view_internal_details` and `dispose_uniqueitem`. Moving locations requires `change_location`. Moving a
+`add_itemlocation`. Assets are covered in [Assets](assets.md), including
+`view_internal_details` and `dispose_asset`. Moving locations requires `change_location`. Moving a
 location's contents (all or some of them) requires `change_location` / `change_itemlocation`
 for the moved sub-locations and stock entries and `delete_location` / `delete_itemlocation`
 for deleted ones; entries kept in place need nothing. Dissolving the location, i.e. also
@@ -55,10 +55,10 @@ delete options stay visible but disabled, saying why
 property with the other location type properties.
 
 **Responsibility** is set in dialogs on the pages (pencil beside *Responsible*, shown only to who may change it;
-`inventory.permissions.location_responsibility_denied`, `unique_item_responsibility_denied`): the teams of the
+`inventory.permissions.location_responsibility_denied`, `asset_responsibility_denied`): the teams of the
 building structure and of storage furniture (spaces and storage units) need `change_location`, also for admin-only
 types; those of containers and other locations need `view_internal_details` (whoever may see contact details); the
-team and person of a unique item need `change_uniqueitem` and `view_internal_details`. The change log records them.
+team and person of an asset need `change_asset` and `view_internal_details`. The change log records them.
 
 Location types marked **admin only** (`LocationType.admin_only`, used for the building
 structure, see [Building structure](location-structure.md)) go further: their locations are

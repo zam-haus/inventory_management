@@ -43,7 +43,7 @@ class MapViewTests(Building, TestCase):
         User = get_user_model()
         cls.member = User.objects.create_user(username="member")
         cls.member.user_permissions.add(*Permission.objects.filter(
-            content_type__app_label="inventory", codename__in=["change_location", "change_uniqueitem"]))
+            content_type__app_label="inventory", codename__in=["change_location", "change_asset"]))
         cls.staff = User.objects.create_user(username="staff", is_staff=True)
         cls.staff.user_permissions.add(*Permission.objects.filter(
             codename__in=["manage_floorplans", "change_building_shape", "change_location"]))
@@ -185,7 +185,7 @@ class MapViewTests(Building, TestCase):
         rows = self.client.get(url, {"kind": "point"}).json()["locations"]
         self.assertEqual([(row["size"], row["size_fixed"]) for row in rows], [([1.0, 0.6], True)])  # its own
 
-    def test_new_positions_go_to_unique_items_without_one(self):
+    def test_new_positions_go_to_assets_without_one(self):
         url = reverse("maps:unplaced", args=[-1])
         self.client.force_login(self.staff)
         ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)
@@ -361,19 +361,19 @@ class MapViewTests(Building, TestCase):
     def test_map_links_name_what_is_shown(self):
         # One parameter: the level in the path, ?p= what the map highlights and opens (map.js).
         positions.set_location_shape(self.pallet, None, CENTER)
-        page = self.client.get(reverse("view_unique_item", args=[self.saw.pk])).content.decode()
+        page = self.client.get(reverse("view_asset", args=[self.saw.pk])).content.decode()
         self.assertIn(f'href="/map/-1/?p=loc:{self.pallet.pk}"', page)  # the saw is on the pallet
         self.assertNotIn("?focus=", page)
         self.assertEqual(self.client.get(reverse("maps:map") + "?focus=x").context["number"], -1)  # ignored
         self.assertNotContains(self.client.get(reverse("maps:map")), "data-page-jump")  # the map does not scroll
 
-    def test_containers_are_not_placed_for_now_unique_items_are(self):
+    def test_containers_are_not_placed_for_now_assets_are(self):
         self.client.force_login(self.member)
         response = self.client.post(reverse("maps:location_shape", args=[self.pallet.pk]), {"map_geometry": CENTER.json})
         self.assertEqual(response.status_code, 403)
         url = reverse("maps:item_position", args=[self.saw.pk])
         self.assertEqual(self.client.post(url, {"map_geometry": CENTER.json}).status_code, 200)  # with maps, always
-        self.client.force_login(get_user_model().objects.create_user(username="reader"))  # needs change_uniqueitem
+        self.client.force_login(get_user_model().objects.create_user(username="reader"))  # needs change_asset
         self.assertEqual(self.client.post(url, {"map_geometry": ""}).status_code, 403)
         self.client.force_login(self.member)
         positions.set_item_position(self.saw, None, None)
@@ -418,7 +418,7 @@ class MapViewTests(Building, TestCase):
         self.assertIn("Change position", page)
         self.assertIn("Remove position", page)
         self.assertNotIn("data-place-level", page)  # building parts are not moved: no other level
-        for url in (self.hbb.get_absolute_url(), reverse("view_unique_item", args=[self.saw.pk])):
+        for url in (self.hbb.get_absolute_url(), reverse("view_asset", args=[self.saw.pk])):
             self.assertNotIn("map-place-modal", self.client.get(url).content.decode())  # no "Position" action
 
     def test_another_level_moves_it_there_once_confirmed(self):
@@ -427,9 +427,9 @@ class MapViewTests(Building, TestCase):
         positions.set_location_shape(room, LocationShape.Kind.AREA, geo.rectangle(local_point(20, 0), 5, 5))
         positions.set_item_position(self.saw, None, CENTER)
         self.client.force_login(self.member)
-        page = self.client.get(reverse("view_unique_item", args=[self.saw.pk])).content.decode()
+        page = self.client.get(reverse("view_asset", args=[self.saw.pk])).content.decode()
         self.assertIn("data-place-level", page)  # may move it: other levels too
-        self.assertIn(f'data-move="{reverse("move_unique_item", args=[self.saw.pk])}"', page)
+        self.assertIn(f'data-move="{reverse("move_asset", args=[self.saw.pk])}"', page)
         query = {"item": self.saw.pk, "levels": "1"}
         context = self.client.get(reverse("maps:place_context"), query).json()
         self.assertEqual((context["level"], context["home_level"]), (-1, -1))
@@ -445,7 +445,7 @@ class MapViewTests(Building, TestCase):
         self.assertEqual(at["area"]["pk"], room.pk)
         # Confirmed: moved with its new position (map_place.js posts both to the move).
         point = local_point(20, 1)
-        response = self.client.post(reverse("move_unique_item", args=[self.saw.pk]),
+        response = self.client.post(reverse("move_asset", args=[self.saw.pk]),
                                     {"location": room.pk, "map_geometry": point.json, "map_kind": "point"})
         self.assertEqual(response.status_code, 302)
         self.saw.refresh_from_db()
@@ -454,7 +454,7 @@ class MapViewTests(Building, TestCase):
         # Who may not move it gets no other level.
         reader = get_user_model().objects.create_user(username="mapper", is_staff=True)  # edits the map, moves nothing
         self.client.force_login(reader)
-        page = self.client.get(reverse("view_unique_item", args=[self.saw.pk])).content.decode()
+        page = self.client.get(reverse("view_asset", args=[self.saw.pk])).content.decode()
         self.assertIn("Change position", page)
         self.assertNotIn("data-place-level", page)
 
@@ -480,7 +480,7 @@ class MapViewTests(Building, TestCase):
                                                       "lat": local_point(20, 1).y}).json()
         self.assertEqual(at["area"]["url"], self.store.get_absolute_url())
 
-    def test_unique_item_positions(self):
+    def test_asset_positions(self):
         self.client.force_login(self.member)
         url = reverse("maps:item_position", args=[self.saw.pk])
         ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)

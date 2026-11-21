@@ -16,8 +16,8 @@ from PIL import Image
 
 from ..icons import type_icon
 from ..icons import icon
-from ..models import ItemFile, ItemImage, UniqueItem
-from .test_unique_items import UniqueItemFixture, grant
+from ..models import ItemFile, ItemImage, Asset
+from .test_assets import AssetFixture, grant
 from ..label_ids import services
 from ..label_ids.testing import SETTINGS, make_id, local_group
 
@@ -39,16 +39,16 @@ class MediaMixin:
 
 
 @override_settings(**SETTINGS)
-class DocumentTests(MediaMixin, UniqueItemFixture, TestCase):
+class DocumentTests(MediaMixin, AssetFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
 
     def setUp(self):
         super().setUp()
         self.manual = ItemFile.objects.create(item=self.extinguisher, description="Manual",
                                               file=ContentFile(b"%PDF-1.4 manual", name="manual.pdf"))
-        self.invoice = ItemFile.objects.create(item=self.extinguisher, unique_item=self.unique_item, description="Invoice", internal=True,
+        self.invoice = ItemFile.objects.create(item=self.extinguisher, asset=self.asset, description="Invoice", internal=True,
                                                      file=ContentFile(b"%PDF-1.4 invoice", name="invoice.pdf"))
 
     def test_stored_in_unguessable_folders(self):
@@ -69,7 +69,7 @@ class DocumentTests(MediaMixin, UniqueItemFixture, TestCase):
         for user in (None, self.member):
             if user:
                 self.client.force_login(user)
-            page = self.client.get(self.unique_item.get_absolute_url())
+            page = self.client.get(self.asset.get_absolute_url())
             self.assertContains(page, "Invoice")
             self.assertNotContains(page, url)
             self.assertNotContains(page, self.invoice.file.name.split("/")[1])
@@ -79,7 +79,7 @@ class DocumentTests(MediaMixin, UniqueItemFixture, TestCase):
 
     def test_internal_documents_with_permission(self):
         self.client.force_login(self.insider)
-        self.assertContains(self.client.get(self.unique_item.get_absolute_url()), f'href="{self.invoice.get_absolute_url()}"')
+        self.assertContains(self.client.get(self.asset.get_absolute_url()), f'href="{self.invoice.get_absolute_url()}"')
         response = self.client.get(self.invoice.get_absolute_url())
         self.assertEqual(b"".join(response.streaming_content), b"%PDF-1.4 invoice")
         self.assertIn("no-store", response["Cache-Control"])
@@ -90,7 +90,7 @@ class DocumentTests(MediaMixin, UniqueItemFixture, TestCase):
 
     def test_edit_form_hides_internal_documents(self):
         self.client.force_login(self.member)
-        url = reverse("update_unique_item", args=[self.unique_item.pk])
+        url = reverse("update_asset", args=[self.asset.pk])
         response = self.client.get(url)
         # The item's public manual and an empty row; the internal invoice is left out.
         files = response.context["inlines"][1]
@@ -102,17 +102,17 @@ class DocumentTests(MediaMixin, UniqueItemFixture, TestCase):
                 "files-0-file": SimpleUploadedFile("receipt.pdf", b"%PDF-1.4", content_type="application/pdf")}
         self.assertEqual(self.client.post(url, data).status_code, 302)
         receipt = ItemFile.objects.get(description="Receipt")
-        self.assertEqual((receipt.internal, receipt.unique_item), (True, self.unique_item))
+        self.assertEqual((receipt.internal, receipt.asset), (True, self.asset))
         self.assertTrue(ItemFile.objects.get(pk=self.invoice.pk).internal)
         self.client.force_login(self.insider)
         self.assertContains(self.client.get(url), "Invoice")
 
 
 @override_settings(**SETTINGS)
-class PhotoTests(MediaMixin, UniqueItemFixture, TestCase):
+class PhotoTests(MediaMixin, AssetFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
 
     def photo_data(self, photos, **extra):
         data = {"location": self.location.pk, "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0",
@@ -134,13 +134,13 @@ class PhotoTests(MediaMixin, UniqueItemFixture, TestCase):
 
     def test_choosing_another_primary(self):
         self.client.force_login(self.member)
-        url = reverse("update_unique_item", args=[self.unique_item.pk])
-        a = ItemImage.objects.create(item=self.extinguisher, unique_item=self.unique_item, image=png("red"), is_primary=True)
-        b = ItemImage.objects.create(item=self.extinguisher, unique_item=self.unique_item, image=png("blue"))
+        url = reverse("update_asset", args=[self.asset.pk])
+        a = ItemImage.objects.create(item=self.extinguisher, asset=self.asset, image=png("red"), is_primary=True)
+        b = ItemImage.objects.create(item=self.extinguisher, asset=self.asset, image=png("blue"))
         # The newer photo becomes primary while the older one is still saved as primary.
         response = self.client.post(url, self.photo_data([{"id": b.pk, "is_primary": "on"}, {"id": a.pk}]))
         self.assertEqual(response.status_code, 302, response.context and [f.errors for f in response.context["inlines"]] + [response.context["form"].errors])
-        self.assertEqual(list(self.unique_item.images.values_list("pk", "is_primary")), [(b.pk, True), (a.pk, False)])
+        self.assertEqual(list(self.asset.images.values_list("pk", "is_primary")), [(b.pk, True), (a.pk, False)])
         # A new photo marked primary replaces the current one.
         response = self.client.post(url, self.photo_data([{"id": b.pk, "is_primary": "on"}, {"id": a.pk},
                                                           {"image": png("green"), "is_primary": "on"}]))
@@ -148,13 +148,13 @@ class PhotoTests(MediaMixin, UniqueItemFixture, TestCase):
         response = self.client.post(url, self.photo_data([{"id": b.pk}, {"id": a.pk},
                                                           {"image": png("green"), "is_primary": "on"}]))
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(self.unique_item.images.get(is_primary=True).description, "")
-        self.assertEqual(self.unique_item.images.filter(is_primary=True).count(), 1)
+        self.assertEqual(self.asset.images.get(is_primary=True).description, "")
+        self.assertEqual(self.asset.images.filter(is_primary=True).count(), 1)
 
     def test_own_photos_come_before_the_items(self):
         ItemImage.objects.create(item=self.extinguisher, image=png("red"), description="Type photo")
-        ItemImage.objects.create(item=self.extinguisher, unique_item=self.unique_item, image=png("blue"), description="Dent on the side")
-        for url in (self.unique_item.get_absolute_url(), self.location.get_absolute_url()):
+        ItemImage.objects.create(item=self.extinguisher, asset=self.asset, image=png("blue"), description="Dent on the side")
+        for url in (self.asset.get_absolute_url(), self.location.get_absolute_url()):
             content = self.client.get(url).content.decode()
             self.assertLess(content.index("Dent on the side"), content.index("Type photo"), url)
 
@@ -162,7 +162,7 @@ class PhotoTests(MediaMixin, UniqueItemFixture, TestCase):
 class DocumentMigrationTests(TransactionTestCase):
     def test_existing_files_move_to_document_folders(self):
         before = [("inventory", "0022_zamid_triggers_and_claim")]
-        after = [("inventory", "0023_unique_items_squashed_0031")]
+        after = [("inventory", "0023_assets_squashed_0031")]
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media)
         with override_settings(MEDIA_ROOT=media):
@@ -187,19 +187,19 @@ class DocumentMigrationTests(TransactionTestCase):
 
 
 @override_settings(**SETTINGS)
-class LevelTests(MediaMixin, UniqueItemFixture, TestCase):
-    """Photos and files belong to the item in general or to one unique item, chosen on either form."""
+class LevelTests(MediaMixin, AssetFixture, TestCase):
+    """Photos and files belong to the item in general or to one asset, chosen on either form."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
 
     def setUp(self):
         super().setUp()
         self.client.force_login(self.member)
         self.manual = ItemFile.objects.create(item=self.extinguisher, description="Manual",
                                               file=ContentFile(b"%PDF-1.4", name="manual.pdf"))
-        self.dent = ItemImage.objects.create(item=self.extinguisher, unique_item=self.unique_item,
+        self.dent = ItemImage.objects.create(item=self.extinguisher, asset=self.asset,
                                              image=png("blue"), description="Dent")
 
     def item_data(self, **extra):
@@ -219,45 +219,45 @@ class LevelTests(MediaMixin, UniqueItemFixture, TestCase):
         # Photos and files next to each other, then the stock.
         self.assertEqual([inline.prefix for inline in response.context["inlines"]],
                          ["itemimage_set", "itemfile_set", "itemlocation_set"])
-        step_two = f'{reverse("create_unique_item")}?item={self.extinguisher.pk}'  # its item chosen in step 1
+        step_two = f'{reverse("create_asset")}?item={self.extinguisher.pk}'  # its item chosen in step 1
         self.assertEqual(len(self.client.get(step_two).context["inlines"][0].forms), 1)
 
-    def test_item_form_assigns_to_a_unique_item(self):
+    def test_item_form_assigns_to_a_asset(self):
         url = reverse("update_item", args=[self.extinguisher.pk])
         response = self.client.get(url)
-        field = response.context["inlines"][1].forms[0].fields["unique_item"]
+        field = response.context["inlines"][1].forms[0].fields["asset"]
         self.assertEqual(field.empty_label, "The item in general")
         self.assertIn("K7R-4XD @ Workshop · WS", [label for _value, label in field.choices])
         data = self.item_data(**{
             "itemfile_set-TOTAL_FORMS": "2", "itemfile_set-INITIAL_FORMS": "1",
-            "itemfile_set-0-id": self.manual.pk, "itemfile_set-0-description": "Manual", "itemfile_set-0-unique_item": "",
+            "itemfile_set-0-id": self.manual.pk, "itemfile_set-0-description": "Manual", "itemfile_set-0-asset": "",
             "itemfile_set-1-description": "Invoice", "itemfile_set-1-internal": "on",
-            "itemfile_set-1-unique_item": self.unique_item.pk,
+            "itemfile_set-1-asset": self.asset.pk,
             "itemfile_set-1-file": SimpleUploadedFile("invoice.pdf", b"%PDF-1.4", content_type="application/pdf"),
         })
         self.assertEqual(self.client.post(url, data).status_code, 302)
         invoice = ItemFile.objects.get(description="Invoice")
-        self.assertEqual((invoice.item, invoice.unique_item), (self.extinguisher, self.unique_item))
-        # The item page shows what is general; the unique item has its own first.
+        self.assertEqual((invoice.item, invoice.asset), (self.extinguisher, self.asset))
+        # The item page shows what is general; the asset has its own first.
         self.assertNotContains(self.client.get(self.extinguisher.get_absolute_url()), "Invoice")
-        self.assertNotIn("unique_item", self.client.get(reverse("update_item", args=[self.item.pk])).context["inlines"][1].forms[0].fields)
+        self.assertNotIn("asset", self.client.get(reverse("update_item", args=[self.item.pk])).context["inlines"][1].forms[0].fields)
 
-    def test_unique_item_page_shows_its_own_first_and_marks_general(self):
+    def test_asset_page_shows_its_own_first_and_marks_general(self):
         ItemImage.objects.create(item=self.extinguisher, image=png("red"), description="Type photo")
         self.client.logout()
-        content = self.client.get(self.unique_item.get_absolute_url()).content.decode()
+        content = self.client.get(self.asset.get_absolute_url()).content.decode()
         self.assertLess(content.index("Dent"), content.index("Type photo"))
-        self.assertIn('<span class="unique-item-general">general</span> Type photo', content)
-        self.assertInHTML(f'<li><a href="{self.manual.get_absolute_url()}">Manual</a> <span class="unique-item-general">general</span></li>', content)
+        self.assertIn('<span class="asset-general">general</span> Type photo', content)
+        self.assertInHTML(f'<li><a href="{self.manual.get_absolute_url()}">Manual</a> <span class="asset-general">general</span></li>', content)
         item_page = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
         self.assertIn("Type photo", item_page)
-        # Its photos are the unique item's: only in its row (results/entries.html), not among the item's.
+        # Its photos are the asset's: only in its row (results/entries.html), not among the item's.
         rows = item_page.index("data-result-list")
         self.assertNotIn("Dent", item_page[:rows])
         self.assertIn("Dent", item_page[rows:])
 
-    def test_level_can_change_on_the_unique_item_form(self):
-        url = reverse("update_unique_item", args=[self.unique_item.pk])
+    def test_level_can_change_on_the_asset_form(self):
+        url = reverse("update_asset", args=[self.asset.pk])
         forms = self.client.get(url).context["inlines"]
         self.assertEqual([form["level"].value() for form in forms[0].forms], ["unique", "unique"])  # Dent, new row
         self.assertEqual([form["level"].value() for form in forms[1].forms], ["item", "unique"])  # Manual, new row
@@ -270,10 +270,10 @@ class LevelTests(MediaMixin, UniqueItemFixture, TestCase):
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.dent.refresh_from_db()
         self.manual.refresh_from_db()
-        self.assertEqual((self.dent.unique_item, self.manual.unique_item), (None, self.unique_item))
+        self.assertEqual((self.dent.asset, self.manual.asset), (None, self.asset))
 
     def test_new_photo_on_either_level(self):
-        url = reverse("update_unique_item", args=[self.unique_item.pk])
+        url = reverse("update_asset", args=[self.asset.pk])
         data = self.unique_data(**{
             "images-TOTAL_FORMS": "3", "images-INITIAL_FORMS": "1",
             "images-0-id": self.dent.pk, "images-0-description": "Dent", "images-0-level": "unique",
@@ -282,12 +282,12 @@ class LevelTests(MediaMixin, UniqueItemFixture, TestCase):
         })
         self.assertEqual(self.client.post(url, data).status_code, 302)
         label, plate = ItemImage.objects.get(description="Label"), ItemImage.objects.get(description="Serial plate")
-        self.assertEqual((label.unique_item, label.is_primary, plate.unique_item, plate.is_primary),
-                         (None, True, self.unique_item, True))
+        self.assertEqual((label.asset, label.is_primary, plate.asset, plate.is_primary),
+                         (None, True, self.asset, True))
 
-    def test_unique_item_must_belong_to_the_item(self):
-        other = UniqueItem.objects.create(item=self.extinguisher, location=self.location)
-        image = ItemImage(item=self.item, unique_item=other, image="items/x.jpg")
+    def test_asset_must_belong_to_the_item(self):
+        other = Asset.objects.create(item=self.extinguisher, location=self.location)
+        image = ItemImage(item=self.item, asset=other, image="items/x.jpg")
         with self.assertRaises(ValidationError):
             image.full_clean()
         image.save()
@@ -295,12 +295,12 @@ class LevelTests(MediaMixin, UniqueItemFixture, TestCase):
 
 
 @override_settings(**SETTINGS)
-class GalleryFormTests(MediaMixin, UniqueItemFixture, TestCase):
+class GalleryFormTests(MediaMixin, AssetFixture, TestCase):
     """The photo and file rows behind the gallery and its modal (media_gallery.js)."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
         cls.editor = get_user_model().objects.create_user(username="editor")
         cls.editor.groups.add(local_group())
         grant(cls.editor, "delete_itemimage", "delete_itemfile")
@@ -316,9 +316,9 @@ class GalleryFormTests(MediaMixin, UniqueItemFixture, TestCase):
     def data(self, photo=None, file=None):
         data = {"name": "Fire extinguisher", "description": "", "barcode_data": "", "usage_level": "",
                 "itemimage_set-TOTAL_FORMS": "1", "itemimage_set-INITIAL_FORMS": "1",
-                "itemimage_set-0-id": self.photo.pk, "itemimage_set-0-description": "Front", "itemimage_set-0-unique_item": "",
+                "itemimage_set-0-id": self.photo.pk, "itemimage_set-0-description": "Front", "itemimage_set-0-asset": "",
                 "itemfile_set-TOTAL_FORMS": "1", "itemfile_set-INITIAL_FORMS": "1",
-                "itemfile_set-0-id": self.manual.pk, "itemfile_set-0-description": "Manual", "itemfile_set-0-unique_item": ""}
+                "itemfile_set-0-id": self.manual.pk, "itemfile_set-0-description": "Manual", "itemfile_set-0-asset": ""}
         data.update({f"itemimage_set-0-{key}": value for key, value in (photo or {}).items()})
         data.update({f"itemfile_set-0-{key}": value for key, value in (file or {}).items()})
         return data
@@ -366,24 +366,24 @@ class GalleryFormTests(MediaMixin, UniqueItemFixture, TestCase):
 
 
 @override_settings(**SETTINGS)
-class QuickActionTests(MediaMixin, UniqueItemFixture, TestCase):
-    """Quick add of photos and files on detail pages, and moving a unique item."""
+class QuickActionTests(MediaMixin, AssetFixture, TestCase):
+    """Quick add of photos and files on detail pages, and moving an asset."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
 
     def setUp(self):
         super().setUp()
         self.client.force_login(self.member)
 
-    def test_item_page_offers_quick_add_and_unique_item_plus(self):
+    def test_item_page_offers_quick_add_and_asset_plus(self):
         content = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
         self.assertIn('data-quick-open="quick-photo-modal"', content)
         self.assertIn('data-quick-open="quick-file-modal"', content)
         self.assertIn(f'action="{reverse("quick_item_photo", args=[self.extinguisher.pk])}"', content)
-        self.assertIn(f'href="{reverse("create_unique_item")}?item={self.extinguisher.pk}" data-bs-toggle="tooltip"', content)
-        self.assertNotIn('btn-outline-primary" href="/item/unique/create', content)
+        self.assertIn(f'href="{reverse("create_asset")}?item={self.extinguisher.pk}" data-bs-toggle="tooltip"', content)
+        self.assertNotIn('btn-outline-primary" href="/asset/create', content)
         self.client.logout()
         content = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
         self.assertNotIn("data-quick-open", content)
@@ -396,16 +396,16 @@ class QuickActionTests(MediaMixin, UniqueItemFixture, TestCase):
         self.assertRedirects(response, self.extinguisher.get_absolute_url(), fetch_redirect_response=False)
         new = ItemImage.objects.get(description="Side")
         old.refresh_from_db()
-        self.assertEqual((new.unique_item, new.is_primary, old.is_primary), (None, True, False))
+        self.assertEqual((new.asset, new.is_primary, old.is_primary), (None, True, False))
 
-    def test_quick_add_on_the_unique_item_belongs_to_it(self):
-        response = self.client.post(reverse("quick_unique_item_file", args=[self.unique_item.pk]), {
+    def test_quick_add_on_the_asset_belongs_to_it(self):
+        response = self.client.post(reverse("quick_asset_file", args=[self.asset.pk]), {
             "file": SimpleUploadedFile("invoice.pdf", b"%PDF-1.4"), "description": "Invoice", "internal": "on"})
-        self.assertRedirects(response, self.unique_item.get_absolute_url(), fetch_redirect_response=False)
+        self.assertRedirects(response, self.asset.get_absolute_url(), fetch_redirect_response=False)
         invoice = ItemFile.objects.get(description="Invoice")
-        self.assertEqual((invoice.item, invoice.unique_item, invoice.internal), (self.extinguisher, self.unique_item, True))
-        self.client.post(reverse("quick_unique_item_photo", args=[self.unique_item.pk]), {"image": png("green")})
-        self.assertEqual(self.unique_item.images.count(), 1)
+        self.assertEqual((invoice.item, invoice.asset, invoice.internal), (self.extinguisher, self.asset, True))
+        self.client.post(reverse("quick_asset_photo", args=[self.asset.pk]), {"image": png("green")})
+        self.assertEqual(self.asset.images.count(), 1)
 
     def test_quick_add_needs_a_file_and_permission(self):
         response = self.client.post(reverse("quick_item_file", args=[self.extinguisher.pk]), {"description": "Nothing"}, follow=True)
@@ -415,28 +415,28 @@ class QuickActionTests(MediaMixin, UniqueItemFixture, TestCase):
         self.client.force_login(outsider)
         self.assertEqual(self.client.post(reverse("quick_item_photo", args=[self.extinguisher.pk]), {"image": png()}).status_code, 403)
 
-    def test_unique_item_page_actions(self):
-        content = self.client.get(self.unique_item.get_absolute_url()).content.decode()
+    def test_asset_page_actions(self):
+        content = self.client.get(self.asset.get_absolute_url()).content.decode()
         self.assertIn("data-move-open", content)
-        self.assertIn(f'action="{reverse("move_unique_item", args=[self.unique_item.pk])}"', content)
+        self.assertIn(f'action="{reverse("move_asset", args=[self.asset.pk])}"', content)
         self.assertNotIn("Edit or move", content)
-        self.assertNotIn(reverse("dispose_unique_item", args=[self.unique_item.pk]), content)  # members cannot dispose
+        self.assertNotIn(reverse("dispose_asset", args=[self.asset.pk]), content)  # members cannot dispose
         self.client.force_login(self.insider)
-        content = self.client.get(self.unique_item.get_absolute_url()).content.decode()
-        self.assertInHTML(f'<a class="btn btn-danger item-icon-action" href="{reverse("dispose_unique_item", args=[self.unique_item.pk])}" '
+        content = self.client.get(self.asset.get_absolute_url()).content.decode()
+        self.assertInHTML(f'<a class="btn btn-danger item-icon-action" href="{reverse("dispose_asset", args=[self.asset.pk])}" '
                           f'>{icon("archive")} <span class="action-label">Remove from inventory</span></a>', content)
 
     def test_move(self):
-        url = reverse("move_unique_item", args=[self.unique_item.pk])
+        url = reverse("move_asset", args=[self.asset.pk])
         response = self.client.post(url, {"location": self.shelf.pk})
-        self.assertRedirects(response, self.unique_item.get_absolute_url(), fetch_redirect_response=False)
-        self.unique_item.refresh_from_db()
-        self.assertEqual(self.unique_item.location, self.shelf)
-        moved = self.unique_item.change_log.get(action="moved")
+        self.assertRedirects(response, self.asset.get_absolute_url(), fetch_redirect_response=False)
+        self.asset.refresh_from_db()
+        self.assertEqual(self.asset.location, self.shelf)
+        moved = self.asset.change_log.get(action="moved")
         self.assertEqual((moved.actor, moved.other_location, moved.location), (self.member, self.location, self.shelf))
         self.client.post(url, {"location": ""})
-        self.unique_item.refresh_from_db()
-        self.assertEqual(self.unique_item.location, self.shelf)
+        self.asset.refresh_from_db()
+        self.assertEqual(self.asset.location, self.shelf)
         self.client.force_login(get_user_model().objects.create_user(username="outsider"))
         self.assertEqual(self.client.post(url, {"location": self.location.pk}).status_code, 403)
 
@@ -462,33 +462,33 @@ class QuickActionTests(MediaMixin, UniqueItemFixture, TestCase):
                     self.assertEqual([result["id"] for result in results], [str(self.shelf.pk)])
 
     def test_location_fields_offer_a_scan_button(self):
-        from ..forms import MoveUniqueItemForm, ItemLocationForm
-        html = str(MoveUniqueItemForm(instance=self.unique_item)["location"])
+        from ..forms import MoveAssetForm, ItemLocationForm
+        html = str(MoveAssetForm(instance=self.asset)["location"])
         self.assertIn('class="input-group location-scan-group"', html)
         self.assertIn(f'data-location-scan disabled aria-label="Scan location label" data-lookup-url="{reverse("location_lookup")}"', html)
-        self.assertIn("inventory/location_scan.js", str(MoveUniqueItemForm().media))
+        self.assertIn("inventory/location_scan.js", str(MoveAssetForm().media))
         # A fixed location (adding stock at a given location) cannot be changed, so no button.
         fixed = ItemLocationForm(initial={"location": self.location.pk})
         self.assertNotIn("data-location-scan", str(fixed["location"]))
 
 
 @override_settings(**SETTINGS)
-class UsageLevelDisplayTests(UniqueItemFixture, TestCase):
+class UsageLevelDisplayTests(AssetFixture, TestCase):
     """The briefing requirement: a symbol in a coloured circle, explained on hover or written out."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()  # the extinguisher is green
+        cls.create_assets()  # the extinguisher is green
 
     def test_detail_pages_show_the_long_form(self):
         long_form = ('<span class="usage-level usage-level-green"><span class="usage-level-symbol" aria-hidden="true">' + icon("check-lg") + '</span>'
                      'Green: free to use, no briefing required</span>')
-        for url in (self.extinguisher.get_absolute_url(), self.unique_item.get_absolute_url()):
+        for url in (self.extinguisher.get_absolute_url(), self.asset.get_absolute_url()):
             self.assertInHTML(long_form, self.client.get(url).content.decode(), count=1)
 
     def test_location_page_shows_the_short_form_with_hover_text(self):
-        self.unique_item.usage_level = "red"
-        self.unique_item.save()
+        self.asset.usage_level = "red"
+        self.asset.save()
         self.assertInHTML(
             '<span class="usage-level usage-level-red" data-bs-toggle="tooltip" title="Red: use only after a briefing">'
             '<span class="usage-level-symbol" aria-hidden="true">' + icon("x-lg") + '</span>red'
@@ -497,25 +497,25 @@ class UsageLevelDisplayTests(UniqueItemFixture, TestCase):
 
     def test_forms_offer_the_explanations(self):
         self.client.force_login(self.member)
-        choices = dict(self.client.get(reverse("update_unique_item", args=[self.unique_item.pk])).context["form"].fields["usage_level"].choices)
+        choices = dict(self.client.get(reverse("update_asset", args=[self.asset.pk])).context["form"].fields["usage_level"].choices)
         self.assertEqual(choices, {"": "As set for the item", "green": "Green: free to use, no briefing required",
                                    "yellow": "Yellow: use with care, ask if in doubt", "red": "Red: use only after a briefing"})
         choices = dict(self.client.get(reverse("update_item", args=[self.extinguisher.pk])).context["form"].fields["usage_level"].choices)
         self.assertEqual(choices[""], "Not specified")
 
-    def test_unique_item_list_shows_only_differing_levels(self):
-        UniqueItem.objects.create(item=self.extinguisher, location=self.location, usage_level="green")
-        UniqueItem.objects.create(item=self.extinguisher, location=self.location, usage_level="red")
+    def test_asset_list_shows_only_differing_levels(self):
+        Asset.objects.create(item=self.extinguisher, location=self.location, usage_level="green")
+        Asset.objects.create(item=self.extinguisher, location=self.location, usage_level="red")
         response = self.client.get(self.extinguisher.get_absolute_url())
         content = response.content.decode()
         # Only the red one contradicts the item's green; same or empty is not repeated.
-        self.assertEqual(content.count('class="unique-item-differs"'), 1)
+        self.assertEqual(content.count('class="asset-differs"'), 1)
         self.assertIn("usage-level-red", content)
 
     def test_nothing_shown_when_not_set(self):
         self.extinguisher.usage_level = ""
         self.extinguisher.save()
-        for url in (self.extinguisher.get_absolute_url(), self.unique_item.get_absolute_url(), self.location.get_absolute_url()):
+        for url in (self.extinguisher.get_absolute_url(), self.asset.get_absolute_url(), self.location.get_absolute_url()):
             content = self.client.get(url).content.decode()
             self.assertNotIn('class="usage-level', content, url)
             self.assertNotIn("Usage level</dt>", content, url)

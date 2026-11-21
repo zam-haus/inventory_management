@@ -1,12 +1,12 @@
-// The unique items page (unique_item_list.html): the results follow the filters as they change (?partial=1), and
+// The assets page (asset_list.html): the results follow the filters as they change (?partial=1), and
 // so does the address, so that reloading or sharing it shows the same. A newer request cancels an older one.
 // Without JavaScript, Show sends the filters.
 (() => {
-    const form = document.querySelector('[data-unique-item-filter]');
-    const results = document.getElementById('unique-item-results');
-    const error = document.querySelector('[data-unique-item-error]');
+    const form = document.querySelector('[data-asset-filter]');
+    const results = document.getElementById('asset-results');
+    const error = document.querySelector('[data-asset-error]');
     if (!form || !results) return;
-    form.querySelector('[data-unique-item-filter-submit]').hidden = true;
+    form.querySelector('[data-asset-filter-submit]').hidden = true;
     let request = null;
 
     async function update() {

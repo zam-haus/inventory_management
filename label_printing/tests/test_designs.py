@@ -545,9 +545,9 @@ class TemplateTests(InventoryData, TestCase):
 
     def test_contents_of_a_location(self):
         """What is right at it: the locations in it with their code, then by name (numbers by value) items with their
-        amount, quick items without one, unique items with their label ID and, where the owners differ, whose they are
+        amount, quick items without one, assets with their label ID and, where the owners differ, whose they are
         if not the ZAM's (the public first name only); deleted items and what is further below are not."""
-        from inventory.models import Item, ItemLocation, Location, UniqueItem
+        from inventory.models import Item, ItemLocation, Location, Asset
         for name, amount in (("Schraube 10", 5), ("Schraube 9", -3), ("Notiz", None)):
             ItemLocation.objects.create(item=Item.objects.create(name=name, measurement_unit=self.unit),
                                         location=self.shelf, amount=amount)
@@ -555,9 +555,9 @@ class TemplateTests(InventoryData, TestCase):
         ItemLocation.objects.create(item=gone, location=self.shelf, amount=1)
         gone.delete()
         drill = Item.objects.create(name="Bohrer", measurement_unit=self.unit, kind=Item.Kind.SERIALIZED)
-        UniqueItem.objects.create(item=drill, name="rot", location=self.shelf)
-        UniqueItem.objects.create(item=drill, name="blau", location=self.shelf, owner_first_name="Erika")
-        UniqueItem.objects.create(item=drill, name="grün", location=self.shelf, owner_contact="Nur intern")
+        Asset.objects.create(item=drill, name="rot", location=self.shelf)
+        Asset.objects.create(item=drill, name="blau", location=self.shelf, owner_first_name="Erika")
+        Asset.objects.create(item=drill, name="grün", location=self.shelf, owner_contact="Nur intern")
         parts = [Location.objects.get(pk=pk) for pk in (self.part.pk, self.other_part.pk)]
         self.assertEqual([str(entry) for entry in location_contents(self.shelf)],
                          [f"Fach a {parts[0].unique_identifier}", f"Fach b {parts[1].unique_identifier}",
@@ -568,13 +568,13 @@ class TemplateTests(InventoryData, TestCase):
         self.assertEqual((ownership(self.shelf), ownership(parts[0])), ((True, "", True), (True, "", False)))
 
     def test_whose_the_contents_are_said_once_if_it_is_one_owner(self):
-        from inventory.models import Item, Location, LocationType, UniqueItem
+        from inventory.models import Item, Location, LocationType, Asset
         box = Location.objects.create(name="Kiste 9", short_name="K9", type=LocationType.objects.create(name="Kiste"),
                                       parent_location=self.shelf)
         drill = Item.objects.create(name="Bohrer", measurement_unit=self.unit, kind=Item.Kind.SERIALIZED)
         self.assertEqual(ownership(box), (False, "", False))  # nothing there: nothing to say
-        UniqueItem.objects.create(item=drill, name="blau", location=box, owner_first_name="Erika")
-        UniqueItem.objects.create(item=drill, name="rot", location=box, owner_first_name="Erika")
+        Asset.objects.create(item=drill, name="blau", location=box, owner_first_name="Erika")
+        Asset.objects.create(item=drill, name="rot", location=box, owner_first_name="Erika")
         self.assertEqual(ownership(box), (True, "Erika", False))
         self.assertEqual([str(entry) for entry in location_contents(box)], ["• Bohrer blau", "• Bohrer rot"])
 
@@ -837,7 +837,7 @@ class TemplateCatalogTests(SimpleTestCase):
             if entry["is_active"]:
                 colours.setdefault(entry["subject_type"], set()).add((entry["print_color"], entry["background_color"]))
         self.assertEqual(colours, {"location": {("schwarz", ""), ("schwarz", "weiß")}, "labelid": {("schwarz", "")},
-                                   "uniqueitem": {("schwarz", "")}, "item": {("schwarz", "weiß")}})
+                                   "asset": {("schwarz", "")}, "item": {("schwarz", "weiß")}})
         inverted = {(entry["name"], entry["label_width"]) for entry in start
                     if entry["is_active"] and parse(entry["description"])[0].invert}
         shelves = {"Lagermöbel", "Regalboden, Pfeile zum Ausmalen", "Regalboden, Pfeil hoch", "Regalboden, Pfeil runter"}

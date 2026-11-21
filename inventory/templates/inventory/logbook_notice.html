@@ -1,6 +1,6 @@
 {% load i18n icons %}
-{# On the unique item's page while its logbook has a failure or defect open or an inspection duty due. #}
-<div class="unique-item-notice logbook-notice alert alert-warning" role="status">
+{# On the asset's page while its logbook has a failure or defect open or an inspection duty due. #}
+<div class="asset-notice logbook-notice alert alert-warning" role="status">
     <strong>{% icon "exclamation-triangle" %} {% trans "Check the logbook before using it:" %}</strong>
     <ul>
         {% if status.failure %}<li>{% blocktrans with date=status.failure.occurred_on|date:"SHORT_DATE_FORMAT" %}Failure reported on {{ date }}{% endblocktrans %}</li>{% endif %}

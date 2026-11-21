@@ -1,6 +1,6 @@
 # Search
 
-One search over locations, categories, items and unique items: the home page (`/`). The page shows only the search
+One search over locations, categories, items and assets: the home page (`/`). The page shows only the search
 field (the heading is for screen readers); a given query stays in the field with the cursor at its end, to
 type on. The magnifier beside the QR scan button in the navbar (on every page, also on narrow screens) leads
 there (`navbar.js`): with a mouse and keyboard it goes straight to the search page, which Chrome loads already
@@ -32,22 +32,19 @@ tooltip names both keys. The magnifier's tooltip says what the next click does; 
 * **Location codes from their start:** a word finds the codes that start with it, or one of whose parts does
   (after a dot): *R006* finds R006, R006.a, R006.b, *R00* finds R000 to R009 with their compartments, *R3*
   also HW.R3. The location with exactly that code comes first. A single symbol matches a code only whole.
-* **One list:** locations, categories, items and unique items mixed, the best match first: those matching the
+* **One list:** locations, categories, items and assets mixed, the best match first: those matching the
   most words; among those, the one with exactly that code, then those whose name (or purpose, or code, or label
-  ID, or a category's keyword) matches; at the same rank locations first, then categories, then items and unique
-  items; locations by code. Items and unique items name their category below the title (its name, the path
+  ID, or a category's keyword) matches; at the same rank locations first, then categories, then items and assets; locations by code. Items and assets name their category below the title (its name, the path
   above it as tooltip). Each shows the icon of its kind before its name (a serialized
   item `box-star-stack`, a category `folder`, [icons](icons.md)). A category shows the categories above it,
-  what belongs there (the first line of its description) and, as in the item tree, its counted and unique items,
-  those below it included; it leads to its page, where the search goes on within it ([trees](trees.md)). An item shows where it is stored with its stock or its unique items (named as
-  everywhere: item, own name, label ID), a unique item its label ID after its name (outside the link, [design rules](design-rules.md#the-zamid)) and its location, a location
+  what belongs there (the first line of its description) and, as in the item tree, its counted and assets,
+  those below it included; it leads to its page, where the search goes on within it ([trees](trees.md)). An item shows where it is stored with its stock or its assets (named as
+  everywhere: item, own name, label ID), an asset its label ID after its name (outside the link, [design rules](design-rules.md#the-zamid)) and its location, a location
   the path above it and, as in the location tree, its sub-locations by kind (whole subtree, counted by the database in one query for the list by their code paths,
-  `render.sub_locations`) and the items and unique
-  items right there ([trees](trees.md)). A unique item's name leads to that unique item; a place's name leads to it, its code chip opens it in brief
+  `render.sub_locations`) and the items and assets right there ([trees](trees.md)). An asset's name leads to that asset; a place's name leads to it, its code chip opens it in brief
   ([locations](locations.md)). The words are marked; matches elsewhere are named, e.g. "Found in text on a
   photo".
-* **By kind:** below the field, how many hits there are of each kind ("3 locations", "12 items", "500+ unique
-  items" beyond the cap). With none chosen all are shown; a click chooses a kind, so the first shows only that kind,
+* **By kind:** below the field, how many hits there are of each kind ("3 locations", "12 items", "500+ assets" beyond the cap). With none chosen all are shown; a click chooses a kind, so the first shows only that kind,
   further ones add theirs, and a click on a chosen one leaves it out again (none, or all, chosen is the same). The
   choice stays for the next words and on Enter (`?kinds=item,unique`); a chosen kind without hits stays in the
   summary to leave it out again. All kinds are counted up to the cap whatever is shown (the backend fetches up to 500 of each;
@@ -71,7 +68,7 @@ tooltip names both keys. The magnifier's tooltip says what the next click does; 
   through them, Escape closes them and switches them off. Enter opens the result.
 * **Photos:** the photo of a result (with the number of photos when there are more) opens them large below
   it. Swipe sideways through them, up or down to the photos of the next or previous result with photos.
-  Items show their own photos, then those of their unique items; locations their overview photo. The
+  Items show their own photos, then those of their assets; locations their overview photo. The
   originals are loaded only when shown.
 
 ## What is searched
@@ -80,17 +77,17 @@ tooltip names both keys. The magnifier's tooltip says what the next click does; 
 |---|---|
 | Location | name, purpose, code (short name, unique and locatable identifier, whole), description |
 | Item | name, description, category (with the categories above it) and its keywords (see below), barcodes, its photos (description, recognized text), its documents (description) |
-| Unique item | the item's name and category (with the categories above it) and its keywords, its own name, notes, its own photos and documents |
+| Asset | the item's name and category (with the categories above it) and its keywords, its own name, notes, its own photos and documents |
 | Category | its name, its keywords (synonyms, so they rank like the name; the matching ones are named: "Found in keywords: Spax") and the first line of its description (the next lines say what belongs elsewhere, "Nicht hier: …", and are not searched) |
-| Where it is | the path of a location, of an item's places and of a unique item's location, the categories above a category (*words* above) |
+| Where it is | the path of a location, of an item's places and of an asset's location, the categories above a category (*words* above) |
 
 Items are found by their category's name (and those above it). Its keywords, in the search of everything, only
 rank them: a keyword alone such as *Akku* would list hundreds of items, so there the category itself is the hit,
 and its page lists them; *Spax 4x40* puts the wood screw 4x40 first. Within a category's page or a location's page,
-where no category is a hit, a keyword alone finds its items and unique items, too. The matching keywords are
+where no category is a hit, a keyword alone finds its items and assets, too. The matching keywords are
 named: "Found in keywords of its category: Spax" (`Source.alone`, `Source.parts` in `contains.py`).
 
-Deleted entries, reserved containers and unique items removed from the inventory (with their photos
+Deleted entries, reserved containers and assets removed from the inventory (with their photos
 and documents) are not found.
 
 **Never searched: internal information.** What the search may find follows the rules of the
@@ -119,9 +116,9 @@ in `fields.py`. Tests: `inventory/tests/test_search.py`.
 
 ## Result rows
 
-The search results and every other list of locations, categories, items and unique items show the same rows and
-behave the same: a category's items ([trees](trees.md)), a location's items, unique items and sub-locations
-([locations](locations.md)), an item's places and unique items. Each row: the photo (or the icon of its kind),
+The search results and every other list of locations, categories, items and assets show the same rows and
+behave the same: a category's items ([trees](trees.md)), a location's items, assets and sub-locations
+([locations](locations.md)), an item's places and assets. Each row: the photo (or the icon of its kind),
 the title with the kind's icon, a location's code chip, where it is, then what the list adds beside it (an amount
 with the stock button, a usage level, what is in a location or category as in the trees) and below it (a description, a sale value). What the
 search found is marked only in the search. In a location's own lists, places at that location are left out, and so
@@ -134,7 +131,7 @@ is the map.
   without photos open it through their icon, which then has a small map pin.
 * The up and down arrow keys move between the rows, page down and up a screen further (the page scrolls along, so
   the marked row stays where it is on the screen); past the end of a list they go on into the next list of the
-  page (on a location's page from the items to the unique items to the sub-locations), from a search field
+  page (on a location's page from the items to the assets to the sub-locations), from a search field
   down to the first row and back up. Hovering over a row marks it the same way, unless a field has the focus.
   Space switches the large photos of the current row on or off (off at first, then for the next rows, too); left
   and right go through them, Escape closes them. Enter opens the row.

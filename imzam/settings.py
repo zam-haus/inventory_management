@@ -389,13 +389,13 @@ LOCAL_NETWORK_NAME = os.getenv("LOCAL_NETWORK_NAME", "ZAM")
 # The locally managed group of members (existing databases have "ZAM-local").
 LOCAL_GROUP_NAME = os.getenv("LOCAL_GROUP_NAME", "ZAM-local")
 
-# Change log (docs/change-log.md): how many of the last changes item, unique item and location pages show, and
+# Change log (docs/change-log.md): how many of the last changes item, asset and location pages show, and
 # the group that also sees who made them (given inventory.view_changelog_actor by migration inventory.0046).
 CHANGE_LOG_SHOWN = int(os.getenv("CHANGE_LOG_SHOWN", "5"))
 CHANGE_LOG_ACTOR_GROUP = os.getenv("CHANGE_LOG_ACTOR_GROUP", "Aktive")
 
-# Logbook (docs/logbook.md): inspection duties due within this many days count as coming up (unique item pages,
-# digest), and who is notified about unique items nobody is responsible for (addresses separated by commas).
+# Logbook (docs/logbook.md): inspection duties due within this many days count as coming up (asset pages,
+# digest), and who is notified about assets nobody is responsible for (addresses separated by commas).
 LOGBOOK_DUE_SOON_DAYS = int(os.getenv("LOGBOOK_DUE_SOON_DAYS", "30"))
 LOGBOOK_FALLBACK_EMAIL = os.getenv("LOGBOOK_FALLBACK_EMAIL", "")
 # When the digest of new entries and what is due goes out (Celery beat; failures and defects go out right away), as a
@@ -421,7 +421,7 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 # Maps (docs/maps.md)
 # ================================================================
 
-# Floor plans and positions of locations and unique items (the maps app). Optional: it needs GDAL, GEOS and PROJ,
+# Floor plans and positions of locations and assets (the maps app). Optional: it needs GDAL, GEOS and PROJ,
 # and SpatiaLite or PostGIS as database; without it the inventory runs on plain SQLite or PostgreSQL.
 MAPS_ENABLED = parse_bool(os.getenv("MAPS_ENABLED", "false"))
 # Metric coordinate system for sizes, rotations and aligning plans; positions are stored in WGS84.

@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 {% load i18n static icons locations mytemplatetags %}
-{# The logbooks of all unique items (logbook_views.LogbookView, docs/logbook.md): what is to be done, and the history. #}
+{# The logbooks of all assets (logbook_views.LogbookView, docs/logbook.md): what is to be done, and the history. #}
 
 {% block title %}{% trans "Logbook" %}{% endblock %}
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
     <link rel="stylesheet" href="{% static 'inventory/item_detail.css' %}">
-    <link rel="stylesheet" href="{% static 'inventory/unique_item.css' %}">
+    <link rel="stylesheet" href="{% static 'inventory/asset.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
 {% endblock %}
 
@@ -20,7 +20,7 @@
     <form method="get" class="logbook-due-filter">
         {% if tab == "history" %}<input type="hidden" name="tab" value="history">{% endif %}
         {% if filter_item %}<input type="hidden" name="item" value="{{ filter_item.pk }}">{% endif %}
-        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Unique items' %}">
+        <div class="btn-group btn-group-sm" role="group" aria-label="{% trans 'Assets' %}">
             <input type="radio" class="btn-check" name="view" value="mine" id="logbook-mine"{% if view == "mine" %} checked{% endif %}>
             <label class="btn btn-outline-secondary" for="logbook-mine">{% trans "Mine" %}</label>
             <input type="radio" class="btn-check" name="view" value="all" id="logbook-all"{% if view == "all" %} checked{% endif %}>
@@ -45,15 +45,15 @@
         {% endif %}
         <button type="submit" class="btn btn-sm btn-secondary">{% trans "Show" %}</button>
     </form>
-    {% if filter_item %}<p class="item-muted">{% blocktrans with item=filter_item %}Only unique items of {{ item }}.{% endblocktrans %} <a href="?{% url_delete request 'item' %}">{% trans "Show all" %}</a></p>{% endif %}
-    {% if view == "mine" and not has_mine %}<p class="item-muted">{% trans "You are not responsible for any unique item with a logbook." %}</p>
-    {% elif view == "mine" %}<p class="item-muted">{% if tab == "history" %}{% trans "The entries of the unique items you or your teams are responsible for." %}{% else %}{% trans "Everything coming up for the unique items you or your teams are responsible for." %}{% endif %}</p>{% endif %}
+    {% if filter_item %}<p class="item-muted">{% blocktrans with item=filter_item %}Only assets of {{ item }}.{% endblocktrans %} <a href="?{% url_delete request 'item' %}">{% trans "Show all" %}</a></p>{% endif %}
+    {% if view == "mine" and not has_mine %}<p class="item-muted">{% trans "You are not responsible for any asset with a logbook." %}</p>
+    {% elif view == "mine" %}<p class="item-muted">{% if tab == "history" %}{% trans "The entries of the assets you or your teams are responsible for." %}{% else %}{% trans "Everything coming up for the assets you or your teams are responsible for." %}{% endif %}</p>{% endif %}
 
     {% if tab == "history" %}
     {% if page.object_list %}
     <section class="item-panel">
         <ol class="logbook-entries logbook-history">
-            {% for entry in page.object_list %}{% include 'inventory/logbook_entry.html' with show_unique_item=True %}{% endfor %}
+            {% for entry in page.object_list %}{% include 'inventory/logbook_entry.html' with show_asset=True %}{% endfor %}
         </ol>
     </section>
     {% if page.has_other_pages %}
@@ -75,7 +75,7 @@
             <li class="logbook-todo-item {% if key == 'open' or key == 'due' %}logbook-state-due{% elif key == 'follow_up' %}logbook-state-soon{% else %}logbook-state-ok{% endif %}">
                 <span class="logbook-todo-what">
                     {% include "inventory/logbook_priority.html" with priority=point.priority %}
-                    <a href="{{ point.unique_item.get_absolute_url }}#logbook">{{ point.unique_item }}</a>
+                    <a href="{{ point.asset.get_absolute_url }}#logbook">{{ point.asset }}</a>
                 </span>
                 <span class="logbook-todo-when">
                     {% if point.kind == "failure" %}{% blocktrans with date=point.date|date:"SHORT_DATE_FORMAT" %}Failure reported on {{ date }}{% endblocktrans %}
@@ -84,7 +84,7 @@
                     {% elif point.kind == "duty" %}{% blocktrans with topic=point.topic date=point.date|date:"SHORT_DATE_FORMAT" %}{{ topic }}: due on {{ date }}{% endblocktrans %}
                     {% else %}{% icon "alarm" %} {% blocktrans with entry=point.entry date=point.date|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}: {{ entry }}{% endblocktrans %}{% endif %}
                 </span>
-                {% if point.unique_item.location %}<span class="logbook-todo-where">{% location_label point.unique_item.location %}</span>{% endif %}
+                {% if point.asset.location %}<span class="logbook-todo-where">{% location_label point.asset.location %}</span>{% endif %}
             </li>
             {% endfor %}
         </ul>

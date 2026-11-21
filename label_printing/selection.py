@@ -11,23 +11,23 @@ from dataclasses import dataclass
 
 from django.utils import timezone
 
-from inventory.models import LabelId, LabelTemplateRule, LocationLabelTemplate, UniqueItem
+from inventory.models import LabelId, LabelTemplateRule, LocationLabelTemplate, Asset
 from . import label_urls
 from .design import parse, texts, variables as design_variables
 from .models import LabelImage, LastLabel
 
-# The kinds of templates for a kind of subject: unique items also by their label ID.
-KINDS = {"location": ("location",), "item": ("item",), "uniqueitem": ("uniqueitem", "labelid"),
+# The kinds of templates for a kind of subject: assets also by their label ID.
+KINDS = {"location": ("location",), "item": ("item",), "asset": ("asset", "labelid"),
          "labelid": ("labelid",)}
 # Subjects whose chosen label is preselected: a compartment's arrow up or down is up to whoever stuck it on.
 REMEMBERED = ("location",)
 
 
 def subject_for(kind, subject):
-    """What a template of `kind` draws for the subject: a unique item's label ID for label ID templates (an
+    """What a template of `kind` draws for the subject: an asset's label ID for label ID templates (an
     unsaved stand-in while it has none)."""
-    if kind == "labelid" and isinstance(subject, UniqueItem):
-        return label_urls.unique_item_label_id(subject) or LabelId(code=label_urls.PREVIEW_CODE)
+    if kind == "labelid" and isinstance(subject, Asset):
+        return label_urls.asset_label_id(subject) or LabelId(code=label_urls.PREVIEW_CODE)
     return subject
 
 
@@ -40,9 +40,9 @@ def variables_for(kind, subject):
         # Looked up only if a rule asks for the label ID or the QR code (one query per item otherwise)
         return design_variables.item_variables(
             subject, lambda: label_urls.item_label_code(subject, create=False) or label_urls.PREVIEW_CODE)
-    if kind == "uniqueitem":
-        lid = label_urls.unique_item_label_id(subject)
-        return design_variables.unique_item_variables(subject, lid.code if lid else label_urls.PREVIEW_CODE)
+    if kind == "asset":
+        lid = label_urls.asset_label_id(subject)
+        return design_variables.asset_variables(subject, lid.code if lid else label_urls.PREVIEW_CODE)
     return design_variables.label_id_variables(subject)
 
 

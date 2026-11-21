@@ -1,4 +1,4 @@
-"""Quick actions on item and unique item pages: add a photo or file, move a unique item."""
+"""Quick actions on item and asset pages: add a photo or file, move an asset."""
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.exceptions import ValidationError
@@ -11,13 +11,13 @@ from django.views import View
 
 from . import forms, location_display
 from .location_lookup import NotActivated, resolve_location_reference
-from .models import Item, ItemImage, Location, UniqueItem
+from .models import Item, ItemImage, Location, Asset
 
 
 class QuickAddView(PermissionRequiredMixin, View):
     """
     Adds one photo or file from the detail page; it belongs to the item in general
-    (item page) or to the unique item (unique item page).
+    (item page) or to the asset (asset page).
     """
 
     http_method_names = ["post"]
@@ -26,13 +26,13 @@ class QuickAddView(PermissionRequiredMixin, View):
 
     def get_target(self, pk):
         if self.unique:
-            unique_item = get_object_or_404(UniqueItem.active.select_related("item"), pk=pk)
-            return unique_item.item, unique_item, unique_item.get_absolute_url()
+            asset = get_object_or_404(Asset.active.select_related("item"), pk=pk)
+            return asset.item, asset, asset.get_absolute_url()
         item = get_object_or_404(Item.active, pk=pk)
         return item, None, item.get_absolute_url()
 
     def post(self, request, pk):
-        item, unique_item, page = self.get_target(pk)
+        item, asset, page = self.get_target(pk)
         form = self.form_class(request.POST, request.FILES)
         if not form.is_valid():
             for errors in form.errors.values():
@@ -41,10 +41,10 @@ class QuickAddView(PermissionRequiredMixin, View):
             return redirect(page)
         with transaction.atomic():
             attachment = form.save(commit=False)
-            attachment.item, attachment.unique_item = item, unique_item
+            attachment.item, attachment.asset = item, asset
             if getattr(attachment, "is_primary", False):
                 # One primary photo per level: this one replaces the previous one.
-                ItemImage.objects.filter(item=item, unique_item=unique_item, is_primary=True).update(is_primary=False)
+                ItemImage.objects.filter(item=item, asset=asset, is_primary=True).update(is_primary=False)
             attachment.save()
         messages.success(request, self.success_message % {"name": attachment.description or _("without description")})
         return redirect(page)
@@ -62,25 +62,25 @@ class QuickFileView(QuickAddView):
     success_message = _("File added (%(name)s).")
 
 
-class MoveUniqueItemView(PermissionRequiredMixin, View):
-    permission_required = "inventory.change_uniqueitem"
+class MoveAssetView(PermissionRequiredMixin, View):
+    permission_required = "inventory.change_asset"
     http_method_names = ["post"]
 
     def post(self, request, pk):
         with transaction.atomic():
-            unique_item = get_object_or_404(UniqueItem.active.select_for_update(of=("self",)), pk=pk)
-            form = forms.MoveUniqueItemForm(request.POST, instance=unique_item)
+            asset = get_object_or_404(Asset.active.select_for_update(of=("self",)), pk=pk)
+            form = forms.MoveAssetForm(request.POST, instance=asset)
             if form.is_valid():
-                unique_item = form.save(commit=False)
+                asset = form.save(commit=False)
                 # What optional apps added to the dialog goes with the move (signals.moved).
-                unique_item.move_context = request.POST
-                unique_item.save(actor=request.user)
-                messages.success(request, _("Moved to %(location)s.") % {"location": unique_item.location.title_with_code})
+                asset.move_context = request.POST
+                asset.save(actor=request.user)
+                messages.success(request, _("Moved to %(location)s.") % {"location": asset.location.title_with_code})
             else:
                 for errors in form.errors.values():
                     for error in errors:
                         messages.error(request, error)
-        return redirect(unique_item)
+        return redirect(asset)
 
 
 def location_lookup(request):

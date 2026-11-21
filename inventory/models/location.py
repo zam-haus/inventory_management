@@ -327,7 +327,7 @@ class LocationType(models.Model):
 
 
 class LocationLabelTemplate(models.Model):
-    """A label design (label_printing.design) for locations, items, unique items or label IDs; the model's name is
+    """A label design (label_printing.design) for locations, items, assets or label IDs; the model's name is
     kept from when templates were ZPL for locations only. Its size comes from the design's first line; names say
     what is on the label, not its size. Its rules (LabelTemplateRule) say which subjects it is meant for."""
 
@@ -340,8 +340,8 @@ class LocationLabelTemplate(models.Model):
     class SubjectType(models.TextChoices):
         LOCATION = "location", _("location")
         ITEM = "item", _("item")
-        UNIQUE_ITEM = "uniqueitem", _("unique item")
-        # Also for unique items, by their label ID
+        ASSET = "asset", _("asset")
+        # Also for assets, by their label ID
         LABEL_ID = "labelid", _("label ID (ZAMid)")
 
     name = models.CharField(_("name"), max_length=128)
@@ -807,7 +807,7 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
     def clean(self):
         if self.is_deleted and self.pk and (
             self.children.filter(is_deleted=False).exists() or self.itemlocation_set.exists()
-            or self.unique_items.exists()
+            or self.assets.exists()
         ):
             raise ValidationError({"is_deleted": _("The location is not empty and cannot be deleted.")})
         if not self.is_deleted and self.parent_location and self.parent_location.is_deleted:
@@ -1076,9 +1076,9 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
         excluded = set(hard_ids) if hard else set(soft_ids) | set(hard_ids)
         if children.exclude(pk__in=excluded).exists() or self.itemlocation_set.exists():
             raise ValidationError(_("The location is not empty and cannot be deleted."))
-        # Unique items leave the inventory one by one; they are never deleted with their location.
-        if self.unique_items.exists():
-            raise ValidationError(_("Unique items are still stored here. Move them or remove them from the inventory first."))
+        # Assets leave the inventory one by one; they are never deleted with their location.
+        if self.assets.exists():
+            raise ValidationError(_("Assets are still stored here. Move them or remove them from the inventory first."))
 
     def __str__(self):
         return self.descriptive_identifier

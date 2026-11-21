@@ -1,4 +1,4 @@
-"""The map (docs/maps.md): levels with their floor plans, building parts, storage units, containers and unique items.
+"""The map (docs/maps.md): levels with their floor plans, building parts, storage units, containers and assets.
 
 The page loads a level's data as JSON (level_data) and draws it with Leaflet (static/maps/map.js). Positions are
 saved from the placing dialog (map_place.js) as JSON; plans are uploaded and aligned on the plans pages (staff).
@@ -27,12 +27,12 @@ from sorl.thumbnail import get_thumbnail
 from inventory.favicon import favicon_dir
 from inventory.location_display import icon_name
 from inventory.label_ids.core import display as label_display
-from inventory.models import LabelId, Location, LocationType, UniqueItem
+from inventory.models import LabelId, Location, LocationType, Asset
 
 from . import geo, levels, plans, positions, preview
 from .render import RenderError, crop_polygon
 from .forms import FloorPlanForm
-from .models import FloorPlan, LocationShape, SurveyedPoint, UniqueItemPosition
+from .models import FloorPlan, LocationShape, SurveyedPoint, AssetPosition
 from .permissions import (allowed_kinds, edit_map_denied, item_position_denied, placeable, plans_denied,
                           shape_denied)
 
@@ -106,16 +106,16 @@ def _location_feature(shape, tree):
     }}
 
 
-# Unique items are named on the map from this zoom on (their names would crowd it before).
+# Assets are named on the map from this zoom on (their names would crowd it before).
 ITEM_LABEL_ZOOM = 22.5
 
 
 def _item_feature(position, tree):
-    """A unique item; the map shows points only when they are asked for (map.js: the layer of points is off). Its
+    """An asset; the map shows points only when they are asked for (map.js: the layer of points is off). Its
     ZAMid comes annotated (level_payload: label_code)."""
-    item = position.unique_item
+    item = position.asset
     code = getattr(position, "label_code", None)
-    lid = label_display(code) if code else f"#{item.pk}"  # as lists name it (UniqueItem.name_html)
+    lid = label_display(code) if code else f"#{item.pk}"  # as lists name it (Asset.name_html)
     title = " ".join(part for part in (str(item.item), item.name) if part)
     size = position.size_cm()
     geometry = position.geojson if hasattr(position, "geojson") else position.geometry.json
@@ -138,17 +138,17 @@ def level_payload(number, tree=None):
     placed = LocationShape.objects.filter(geometry__isnull=False, location__is_deleted=False,
                                           location__is_reserved=False)
     tree.load(placed.values("location_id"))
-    items = UniqueItemPosition.objects.filter(unique_item__disposed_at__isnull=True, geometry__isnull=False)
-    tree.load(items.values("unique_item__location_id"))
+    items = AssetPosition.objects.filter(asset__disposed_at__isnull=True, geometry__isnull=False)
+    tree.load(items.values("asset__location_id"))
     shaped_on_level = tree.on_level(list(placed.values_list("location_id", flat=True)), number)  # loaded: no query
     plans_ = FloorPlan.objects.filter(active=True, corners__isnull=False, level=number).order_by("name", "pk")
     # GeoJSON from the database (to the millimetre), not through GEOS and OGR shape by shape.
     shapes = placed.filter(location_id__in=shaped_on_level).select_related("location__type__map_settings") \
         .annotate(geojson=AsGeoJSON("geometry", precision=8))
-    lids = LabelId.objects.assigned().filter(**{LabelId.target_field_for(UniqueItem): OuterRef("unique_item_id")})
-    items = [position for position in items.select_related("unique_item__item__map_settings", "unique_item__location")
+    lids = LabelId.objects.assigned().filter(**{LabelId.target_field_for(Asset): OuterRef("asset_id")})
+    items = [position for position in items.select_related("asset__item__map_settings", "asset__location")
              .annotate(geojson=AsGeoJSON("geometry", precision=8), label_code=Subquery(lids.values("code")[:1]))
-             if tree.level_number(position.unique_item.location_id) == number]
+             if tree.level_number(position.asset.location_id) == number]
     stacks = []
     for group in sorted(set(tree.on_level(tree.stacked, number)), key=tree.code):
         parts = tree.children(group)
@@ -191,7 +191,7 @@ def map_view(request, number=None):
 
 def layer_names():
     return {"plan": _("Plan: {name}"), "space": _("Building parts"), "storage_unit": _("Storage units"),
-            "container": _("Containers"), "item": _("Unique items"), "item_point": _("Unique items (points)"),
+            "container": _("Containers"), "item": _("Assets"), "item_point": _("Assets (points)"),
             "all": _("all")}
 
 
@@ -273,11 +273,11 @@ class LocationShapeRowView(_SaveView):
 
 
 class ItemPositionView(_SaveView):
-    """Places a unique item (point, rectangle or area: the fields of LocationShapeView), or removes its position."""
+    """Places an asset (point, rectangle or area: the fields of LocationShapeView), or removes its position."""
 
     def post(self, request, pk):
         with transaction.atomic():
-            item = get_object_or_404(UniqueItem.active.select_for_update(of=("self",)).select_related(
+            item = get_object_or_404(Asset.active.select_for_update(of=("self",)).select_related(
                 "item__map_settings"), pk=pk)
             if reason := item_position_denied(request.user, item):
                 return self.answer(reason, status=403)
@@ -319,12 +319,12 @@ def place_context(request):
     tree = levels.Tree()
     data = {}
     if request.GET.get("item", "").isdigit():
-        item = get_object_or_404(UniqueItem.active.select_related("location", "item__map_settings"),
+        item = get_object_or_404(Asset.active.select_related("location", "item__map_settings"),
                                  pk=request.GET["item"])
         # Every shape; the item gives the usual one and its size.
-        position = UniqueItemPosition.objects.filter(unique_item=item).first() or UniqueItemPosition(unique_item=item)
+        position = AssetPosition.objects.filter(asset=item).first() or AssetPosition(asset=item)
         settings_ = getattr(item.item, "map_settings", None)
-        data["own"] = {**_own(position, list(UniqueItemPosition.Kind.values), settings_ and settings_.default_kind),
+        data["own"] = {**_own(position, list(AssetPosition.Kind.values), settings_ and settings_.default_kind),
                        "id": f"item:{item.pk}", "type_size": type_size(item.item)}
         around = item.location
     elif request.GET.get("location", "").isdigit():
@@ -362,7 +362,7 @@ def place_context(request):
 @require_GET
 def unplaced(request, number):
     """For the edit mode (map editors): the locations on a level that can be placed but have no position yet, to
-    place next (?kind=point, rectangle or area: only those whose type allows it); and the unique items in them
+    place next (?kind=point, rectangle or area: only those whose type allows it); and the assets in them
     without a position of their own (every shape). Each with the shapes it can have, the usual one, and its size in
     m: fixed for a location with dimensions (Location.footprint_cm), else the usual one of its type or item."""
     if edit_map_denied(request.user):
@@ -385,7 +385,7 @@ def unplaced(request, number):
                      "default_kind": "rectangle" if size and "rectangle" in kinds else kinds[0],
                      "size": size, "size_fixed": footprint is not None})
     items = []
-    unplaced_items = UniqueItem.active.filter(location__isnull=False).exclude(map_position__geometry__isnull=False)
+    unplaced_items = Asset.active.filter(location__isnull=False).exclude(map_position__geometry__isnull=False)
     on_level = set(tree.on_level(unplaced_items.values_list("location_id", flat=True), number))
     # Where they are as the chip, as in the box above the map's selection.
     for item in unplaced_items.filter(location__in=on_level).select_related(
@@ -393,7 +393,7 @@ def unplaced(request, number):
         settings_ = getattr(item.item, "map_settings", None)
         items.append({"pk": item.pk, "item": True, "code": item.location.unique_identifier, "title": str(item),
                       "icon": "box-star",
-                      "type": None, "kinds": list(UniqueItemPosition.Kind.values),
+                      "type": None, "kinds": list(AssetPosition.Kind.values),
                       "default_kind": settings_.default_kind if settings_ else "point",
                       "size": type_size(item.item), "size_fixed": False})
     return JsonResponse({"locations": rows, "items": items})

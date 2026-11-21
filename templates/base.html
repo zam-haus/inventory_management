@@ -29,11 +29,11 @@
 {% endblock %}
 
 {% block bootstrap5_content %}
-    {# The icons before the names of locations, items and unique items, referred to everywhere (icons.type_icon). #}
+    {# The icons before the names of locations, items and assets, referred to everywhere (icons.type_icon). #}
     {% load icons %}{% type_icon_sprite %}
     {% block pre_container %}{% endblock %}
     {# Sticks to the top, slides away while scrolling down and comes back on scrolling up (navbar.js). #}
-    {# Left what is for everyone, right what is internal (Admin). Items is a menu: items, unique items, the logbook. #}
+    {# Left what is for everyone, right what is internal (Admin). Items is a menu: items, assets, the logbook. #}
     {# Narrow screens: Items and Locations as icons; their names, Admin and the user menu in the … menu. #}
     <nav class="navbar navbar-expand bg-light border-bottom sticky-top app-navbar">
       <div class="container-fluid">
@@ -50,16 +50,16 @@
         <ul class="navbar-nav app-nav">
           {# The section the page belongs to is marked (in_section, by address). #}
           {% in_section "/item/" "/category/" "/quick-items/" "/logbook/" as in_items %}{% in_section "/location/" as in_locations %}
-          {% in_section "/item/unique/" as in_unique_items %}{% in_section "/logbook/" as in_logbook %}
+          {% in_section "/asset/" as in_assets %}{% in_section "/logbook/" as in_logbook %}
           {# Items: a menu (the dots say so) named after its page shown (else Items); without JavaScript, that page. #}
           <li class="nav-item dropdown">
             {% if in_logbook %}<a class="nav-link app-nav-menu active" href="{% url 'logbook' %}" aria-current="true" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Logbook' %}">{% icon "journal-text" %}<span class="app-nav-label">{% trans 'Logbook' %}</span>{% icon "three-dots-vertical" %}</a>
-            {% elif in_unique_items %}<a class="nav-link app-nav-menu active" href="{% url 'unique_items' %}" aria-current="true" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Unique items' %}">{% icon "box-star" %}<span class="app-nav-label">{% trans 'Unique items' %}</span>{% icon "three-dots-vertical" %}</a>
+            {% elif in_assets %}<a class="nav-link app-nav-menu active" href="{% url 'assets' %}" aria-current="true" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Assets' %}">{% icon "box-star" %}<span class="app-nav-label">{% trans 'Assets' %}</span>{% icon "three-dots-vertical" %}</a>
             {% else %}<a class="nav-link app-nav-menu{% if in_items %} active{% endif %}" href="{% url 'index_items' %}"{% if in_items %} aria-current="true"{% endif %} role="button" data-bs-toggle="dropdown" aria-expanded="false" title="{% trans 'Items' %}">{% icon "boxes" %}<span class="app-nav-label">{% trans 'Items' %}</span>{% icon "three-dots-vertical" %}</a>{% endif %}
             <div class="dropdown-menu">
-              {% url 'index_items' as items_url %}{% url 'unique_items' as unique_items_url %}{% url 'logbook' as logbook_url %}
+              {% url 'index_items' as items_url %}{% url 'assets' as assets_url %}{% url 'logbook' as logbook_url %}
               <a class="dropdown-item action-menu-item{% if request.path == items_url %} active{% endif %}" href="{{ items_url }}"{% if request.path == items_url %} aria-current="page"{% endif %}>{% icon "boxes" %}<span>{% trans 'Items' %}</span></a>
-              <a class="dropdown-item action-menu-item{% if request.path == unique_items_url %} active{% endif %}" href="{{ unique_items_url }}"{% if request.path == unique_items_url %} aria-current="page"{% endif %}>{% icon "box-star" %}<span>{% trans 'Unique items' %}</span></a>
+              <a class="dropdown-item action-menu-item{% if request.path == assets_url %} active{% endif %}" href="{{ assets_url }}"{% if request.path == assets_url %} aria-current="page"{% endif %}>{% icon "box-star" %}<span>{% trans 'Assets' %}</span></a>
               {% if perms.inventory.view_logbooks %}<a class="dropdown-item action-menu-item{% if in_logbook %} active{% endif %}" href="{{ logbook_url }}"{% if in_logbook %} aria-current="page"{% endif %}>{% icon "journal-text" %}<span>{% trans 'Logbook' %}</span></a>{% endif %}
             </div>
           </li>
@@ -72,7 +72,7 @@
             <button class="btn btn-sm btn-secondary navbar-scan" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans 'Menu' %}" title="{% trans 'Menu' %}">{% icon "three-dots-vertical" %}</button>
             <div class="dropdown-menu dropdown-menu-end app-menu-list">
               <a class="dropdown-item action-menu-item app-menu-narrow" href="{% url 'index_items' %}">{% icon "boxes" %}<span>{% trans 'Items' %}</span></a>
-              <a class="dropdown-item action-menu-item app-menu-narrow" href="{% url 'unique_items' %}">{% icon "box-star" %}<span>{% trans 'Unique items' %}</span></a>
+              <a class="dropdown-item action-menu-item app-menu-narrow" href="{% url 'assets' %}">{% icon "box-star" %}<span>{% trans 'Assets' %}</span></a>
               {% if perms.inventory.view_logbooks %}<a class="dropdown-item action-menu-item app-menu-narrow" href="{% url 'logbook' %}">{% icon "journal-text" %}<span>{% trans 'Logbook' %}</span></a>{% endif %}
               <a class="dropdown-item action-menu-item app-menu-narrow" href="{% url 'index_locations' %}">{% icon "geo-alt" %}<span>{% trans 'Locations' %}</span></a>
               {% slot "navbar.menu" %}

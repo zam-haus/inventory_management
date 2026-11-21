@@ -116,21 +116,21 @@
         {% empty %}
             <p>{% if include_children %}{% trans "No items in the selected locations or their child locations." %}{% else %}{% trans "No items in the selected locations." %}{% endif %}</p>
         {% endfor %}
-        {% if unique_items %}
-            {% regroup unique_items by location as unique_item_groups %}
-            {% for group in unique_item_groups %}
+        {% if assets %}
+            {% regroup assets by location as asset_groups %}
+            {% for group in asset_groups %}
                 <section>
                     <div class="location-heading">
-                        <h2>{% trans "Unique items" %} @ {% type_icon group.grouper|icon_name %} {{ group.grouper.unique_identifier }}</h2>
+                        <h2>{% trans "Assets" %} @ {% type_icon group.grouper|icon_name %} {{ group.grouper.unique_identifier }}</h2>
                         <p>{% location_path group.grouper links=False paths=paths %}</p>
                     </div>
-                    {% for unique_item in group.list %}
+                    {% for asset in group.list %}
                         <article class="item">
-                            <h3>{% type_icon "box-star" %} {{ unique_item.item }}{% if unique_item.name %} {{ unique_item.name }}{% endif %}</h3>
+                            <h3>{% type_icon "box-star" %} {{ asset.item }}{% if asset.name %} {{ asset.name }}{% endif %}</h3>
                             <div class="facts">
-                                <span><strong>{{ label_id_name }}:</strong> {% if unique_item.label_code %}{% zamid unique_item.label_display %}{% else %}–{% endif %}</span>
-                                <span><strong>{% trans "Location identifier" %}:</strong> {{ unique_item.location.unique_identifier }}</span>
-                                {% if unique_item.effective_usage_level %}<span><strong>{% trans "Usage level" %}:</strong> {{ unique_item.get_effective_usage_level_display }}</span>{% endif %}
+                                <span><strong>{{ label_id_name }}:</strong> {% if asset.label_code %}{% zamid asset.label_display %}{% else %}–{% endif %}</span>
+                                <span><strong>{% trans "Location identifier" %}:</strong> {{ asset.location.unique_identifier }}</span>
+                                {% if asset.effective_usage_level %}<span><strong>{% trans "Usage level" %}:</strong> {{ asset.get_effective_usage_level_display }}</span>{% endif %}
                             </div>
                         </article>
                     {% endfor %}

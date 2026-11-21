@@ -28,11 +28,11 @@ from django.views.generic import DetailView, RedirectView, TemplateView, UpdateV
 from . import codes, forms, link_preview, location_display, logbook, models, search, trees
 from .location_lookup import resolve_location_reference
 from .permissions import (
-    QUICK_ITEM_PERMISSIONS, UNIQUE_ITEM_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
+    QUICK_ITEM_PERMISSIONS, ASSET_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
     item_conversion_denied, item_conversion_denied_by_permission, location_edit_denied, location_purpose_denied,
     location_responsibility_denied,
 )
-from .models.unique_item import inherit_responsible_teams
+from .models.asset import inherit_responsible_teams
 from .stock_change_views import mark_last_stock
 from .structure_overview import physical_order, structure_overview
 from .label_ids import services
@@ -88,7 +88,7 @@ def kind_filters(path, query, result, chosen, offered):
 
 
 class SearchView(TemplateView):
-    """The home page: one search over locations, categories, items and unique items (docs/search.md). A scanned or typed
+    """The home page: one search over locations, categories, items and assets (docs/search.md). A scanned or typed
     code (label ID, label URL, a location's code, also a former one) leads to what it belongs to. ?offset= starts
     at a later page. With ?partial=1 only the results, for searching as you
     type (a code is offered as a link there instead) and, with an offset, only the further entries."""
@@ -190,7 +190,7 @@ class PrintableInventoryView(PermissionRequiredMixin, View):
                 .select_related("location__type", "item", "item__measurement_unit")
                 .prefetch_related("item__itemimage_set")
                 .order_by("location__locatable_identifier", "item__name", "item_id"),
-                unique_items=annotate_label_code(models.UniqueItem.active.filter(location_id__in=location_ids))
+                assets=annotate_label_code(models.Asset.active.filter(location_id__in=location_ids))
                 .select_related("location__type", "item")
                 .order_by("location__locatable_identifier", "item__name", "pk"),
             )
@@ -203,7 +203,7 @@ LOCATION_LISTS = {
     "unique": ("unique", "inventory/results/rows/usage_level.html", "inventory/results/rows/notes.html"),
     "children": ("location", "", ""),
 }
-# How far below a location its items and unique items reach (?depth=): all locations below it (the default, the checkbox
+# How far below a location its items and assets reach (?depth=): all locations below it (the default, the checkbox
 # "Include all sub-locations") or only right there (?depth=0).
 LOCATION_DEPTHS = {"0": 0, "all": None}
 # The first rows of each list on a location's page; more after a click on "Load more", then while scrolling. A search
@@ -214,8 +214,8 @@ ACTIVE_PLACE = search.render.ACTIVE_PLACE
 
 class LocationLists:
     """The lists of a location's page (docs/locations.md) as result rows, a page at a time: its items (stock entries,
-    by category), its unique items and its sub-locations (one list per category of them). With ?depth=, the items and
-    unique items of the locations below it, too; with ?q=, what the search finds there (in its order, the
+    by category), its assets and its sub-locations (one list per category of them). With ?depth=, the items and
+    assets of the locations below it, too; with ?q=, what the search finds there (in its order, the
     sub-locations below it in one list). The page shows the first rows of each (LOCATION_FIRST_ROWS, then a row
     "Load more"; with ?q= a page of results), location_rows the next ones (?offset=), loaded while scrolling."""
 
@@ -239,8 +239,8 @@ class LocationLists:
                 .order_by(Lower("item__category__full_name").asc(nulls_last=True), Lower(Coalesce("item__name", Value(""))),
                           "pk"))
 
-    def unique_items(self):
-        return (annotate_label_code(models.UniqueItem.active.filter(self.location.in_tree("location", self.depth),
+    def assets(self):
+        return (annotate_label_code(models.Asset.active.filter(self.location.in_tree("location", self.depth),
                                                                     **ACTIVE_PLACE)
                                     .select_related("item", "location")).order_by("item__name", "pk"))
 
@@ -280,7 +280,7 @@ class LocationLists:
         if self.query and objects is None:
             return self.found(part, kind, offset)
         if objects is None:
-            objects = self.stock() if kind == "item" else self.unique_items()
+            objects = self.stock() if kind == "item" else self.assets()
         size = search.PAGE if offset else LOCATION_FIRST_ROWS
         # One row more on both sides: the one before for its category, the one after for whether there are more.
         rows = list(objects[max(offset - 1, 0):offset + size + 1])
@@ -382,7 +382,7 @@ class DetailLocationView(DetailView):
             models.ItemLocation.objects.filter(location=self.object, amount__isnull=True, item__is_deleted=False)
             .select_related("item__measurement_unit", "item__category").prefetch_related("item__itemimage_set")
             .order_by("pk"))
-        # Each quick-item may become a unique item ("Make it a serialized item"), while it has no other place.
+        # Each quick-item may become an asset ("Make it a serialized item"), while it has no other place.
         prefetch_related_objects([entry.item for entry in context["quick_entries"]],
                                  Prefetch("itemlocation_set", queryset=models.ItemLocation.objects.select_related("location")))
         for entry in context["quick_entries"]:
@@ -675,20 +675,20 @@ class DetailItemView(DetailView):
         context = super().get_context_data(**kwargs)
         context["link_preview"] = link_preview.for_item(self.object)
         # The item page shows what applies to the item in general.
-        context["files"] = self.object.itemfile_set.filter(unique_item__isnull=True)
+        context["files"] = self.object.itemfile_set.filter(asset__isnull=True)
         if self.object.is_serialized:
-            context["unique_items"] = list(annotate_label_code(
-                self.object.unique_items(manager="active").select_related("location", "responsible_team__group")
+            context["assets"] = list(annotate_label_code(
+                self.object.assets(manager="active").select_related("location", "responsible_team__group")
             ).order_by("location__locatable_identifier", "pk"))
-            inherit_responsible_teams(context["unique_items"])
-            context["disposed_count"] = self.object.unique_items.filter(disposed_at__isnull=False).count()
+            inherit_responsible_teams(context["assets"])
+            context["disposed_count"] = self.object.assets.filter(disposed_at__isnull=False).count()
             # What their logbooks say is to be done (logbook_panel.html on their pages; a mark on each row).
-            statuses = logbook.statuses(context["unique_items"])
-            for unique_item in context["unique_items"]:
-                unique_item.logbook_status = statuses[unique_item.pk]
+            statuses = logbook.statuses(context["assets"])
+            for asset in context["assets"]:
+                asset.logbook_status = statuses[asset.pk]
             context["logbook_attention"] = sum(status.needs_attention for status in statuses.values())
             # As result rows (results/entries.html); the item's own photos are on this page already.
-            context["unique_entries"] = search.render.listed("unique", context["unique_items"], item_photos=False)
+            context["unique_entries"] = search.render.listed("unique", context["assets"], item_photos=False)
             return context
         context["entries"] = list(self.object.itemlocation_set.all())
         if self.request.user.is_authenticated:
@@ -729,7 +729,7 @@ class DetailItemView(DetailView):
 
 class CategoryView(DetailView):
     """A category with all its items (docs/trees.md): those right in it first, then those of its subcategories,
-    under a heading for each, more while scrolling. ?q= searches within it: its items, their unique items and the
+    under a heading for each, more while scrolling. ?q= searches within it: its items, their assets and the
     categories below it. ?partial=1 only the results, for searching as you type (live_search.js), with ?offset= only
     further rows (results.js)."""
     model = models.Category
@@ -833,11 +833,11 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
     model = models.Item
     template_name = "inventory/item_formset.html"
     extra_context = {"title": _("Create Item")}
-    # A new item comes with its first stock entry or its first unique item. Both are on
+    # A new item comes with its first stock entry or its first asset. Both are on
     # the page so switching the kind keeps what was entered; only the chosen one is saved.
     KIND_INLINES = {
         models.Item.Kind.BULK: forms.ItemLocationInline,
-        models.Item.Kind.SERIALIZED: forms.FirstUniqueItemInline,
+        models.Item.Kind.SERIALIZED: forms.FirstAssetInline,
     }
     INLINES = dict.fromkeys(models.Item.Kind.values, [forms.ItemImageInline, forms.ItemFileInline, *KIND_INLINES.values()])
 
@@ -849,11 +849,11 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
         return kind if kind in models.Item.Kind.values else models.Item.Kind.BULK
 
     def allow_unique(self):
-        return self.request.user.has_perms(UNIQUE_ITEM_CREATE_PERMISSIONS)
+        return self.request.user.has_perms(ASSET_CREATE_PERMISSIONS)
 
     def get_permission_required(self):
         if self.request.method == "POST" and self.get_kind() == models.Item.Kind.SERIALIZED:
-            return (self.permission_required, *UNIQUE_ITEM_CREATE_PERMISSIONS)
+            return (self.permission_required, *ASSET_CREATE_PERMISSIONS)
         return (self.permission_required,)
 
     def get_form_class(self):
@@ -892,9 +892,9 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
     @transaction.atomic
     def forms_valid(self, form, inlines):
         response = super().forms_valid(form, inlines)
-        # The first unique item and its ID are saved together with the item, or nothing is.
+        # The first asset and its ID are saved together with the item, or nothing is.
         for formset in inlines:
-            if formset.model is models.UniqueItem:
+            if formset.model is models.Asset:
                 for unique_form in formset.forms:
                     code = unique_form.cleaned_data.get("label_code")
                     if code:
@@ -906,8 +906,8 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
 
     def get_success_url(self):
         if self.object.is_serialized:
-            # The first unique item's page shows the label to print.
-            first = self.object.unique_items.order_by("pk").first()
+            # The first asset's page shows the label to print.
+            first = self.object.assets.order_by("pk").first()
             return first.get_absolute_url() if first else self.object.get_absolute_url()
         # Back to the location the item was added from, else to the new item.
         location = self._get_location()

@@ -1,6 +1,6 @@
 """Responsibility edited in dialogs on the pages: the teams of a location (by its category: the building structure and
-storage furniture with change_location, containers with view_internal_details), the team and person of a unique item
-(change_uniqueitem and view_internal_details)."""
+storage furniture with change_location, containers with view_internal_details), the team and person of an asset
+(change_asset and view_internal_details)."""
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from accounts.models import Team
 
-from ..models import ChangeLog, Item, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import ChangeLog, Item, Location, LocationType, MeasurementUnit, Asset
 
 
 def user(name, *codenames):
@@ -31,10 +31,10 @@ class ResponsibilityTests(TestCase):
         cls.room.responsible_teams.add(cls.wood)
         unit = MeasurementUnit.objects.create(name="Piece", short="pc")
         drill = Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED, measurement_unit=unit)
-        cls.unique = UniqueItem.objects.create(item=drill, location=cls.box)
+        cls.unique = Asset.objects.create(item=drill, location=cls.box)
         cls.changer = user("changer", "change_location")
         cls.active = user("active", "view_internal_details")
-        cls.keeper = user("keeper", "change_uniqueitem", "view_internal_details")
+        cls.keeper = user("keeper", "change_asset", "view_internal_details")
 
     def save_teams(self, location, *teams):
         return self.client.post(reverse("location_responsibility_update", args=[location.pk]),
@@ -72,22 +72,22 @@ class ResponsibilityTests(TestCase):
         self.assertEqual(list(self.box.responsible_teams.all()), [])
 
     def save_unique(self, **data):
-        return self.client.post(reverse("unique_item_responsibility_update", args=[self.unique.pk]), data)
+        return self.client.post(reverse("asset_responsibility_update", args=[self.unique.pk]), data)
 
-    def test_unique_items_by_who_may_change_them_and_see_contact_details(self):
+    def test_assets_by_who_may_change_them_and_see_contact_details(self):
         self.client.force_login(self.keeper)
         page = self.client.get(self.unique.get_absolute_url())
-        self.assertContains(page, 'data-field-editor-open="unique-item-responsibility-editor"')
+        self.assertContains(page, 'data-field-editor-open="asset-responsibility-editor"')
         self.assertContains(page, "Wie am Standort")
         self.assertRedirects(self.save_unique(responsible_team=self.metal.pk, responsible_user=self.active.pk),
                              self.unique.get_absolute_url(), fetch_redirect_response=False)
         self.unique.refresh_from_db()
         self.assertEqual((self.unique.responsible_team, self.unique.responsible_user), (self.metal, self.active))
         # Neither permission alone.
-        for account in (self.active, user("helper", "change_uniqueitem")):
+        for account in (self.active, user("helper", "change_asset")):
             with self.subTest(account=account.username):
                 self.client.force_login(account)
-                self.assertNotContains(self.client.get(self.unique.get_absolute_url()), "unique-item-responsibility-editor")
+                self.assertNotContains(self.client.get(self.unique.get_absolute_url()), "asset-responsibility-editor")
                 self.assertEqual(self.save_unique(responsible_team="").status_code, 403)
         self.unique.refresh_from_db()
         self.assertEqual(self.unique.responsible_team, self.metal)

@@ -6,7 +6,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ..models import Item, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Item, Location, LocationType, MeasurementUnit, Asset
 
 
 @override_settings(LANGUAGE_CODE="en")
@@ -21,7 +21,7 @@ class AdminLinkTests(TestCase):
         cls.shelf = Location.objects.create(type=shelf_type, name="Regal 1", short_name="R1", parent_location=cls.room)
         unit = MeasurementUnit.objects.create(name="Piece", short="pc")
         cls.item = Item.objects.create(name="Drill", kind=Item.Kind.SERIALIZED, measurement_unit=unit)
-        cls.unique_item = UniqueItem.objects.create(item=cls.item, location=cls.room)
+        cls.asset = Asset.objects.create(item=cls.item, location=cls.room)
         cls.admin = get_user_model().objects.create_superuser(username="admin")
         cls.helper = get_user_model().objects.create_user(username="helper", is_staff=True)
         cls.helper.user_permissions.add(Permission.objects.get(codename="view_item"))
@@ -37,11 +37,11 @@ class AdminLinkTests(TestCase):
             (self.shelf.get_absolute_url(), reverse("admin:inventory_location_change", args=[self.shelf.pk])),
             (reverse("view_item", args=[self.item.pk]), reverse("admin:inventory_item_change", args=[self.item.pk])),
             (reverse("update_item", args=[self.item.pk]), reverse("admin:inventory_item_change", args=[self.item.pk])),
-            (reverse("view_unique_item", args=[self.unique_item.pk]),
-             reverse("admin:inventory_uniqueitem_change", args=[self.unique_item.pk])),
+            (reverse("view_asset", args=[self.asset.pk]),
+             reverse("admin:inventory_asset_change", args=[self.asset.pk])),
             (reverse("create_item"), reverse("admin:inventory_item_add")),
-            (reverse("create_unique_item_item"), reverse("admin:inventory_uniqueitem_add")),
-            (f'{reverse("create_unique_item")}?item={self.item.pk}', reverse("admin:inventory_uniqueitem_add")),
+            (reverse("create_asset_item"), reverse("admin:inventory_asset_add")),
+            (f'{reverse("create_asset")}?item={self.item.pk}', reverse("admin:inventory_asset_add")),
             (reverse("index_items"), reverse("admin:inventory_item_changelist")),
             (reverse("index_locations"), reverse("admin:inventory_location_changelist")),
             (reverse("index"), reverse("admin:index")),

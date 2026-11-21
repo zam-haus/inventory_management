@@ -8,7 +8,7 @@ NAME_KEYS = {"name", "purpose", "code"}
 
 @dataclass
 class Hit:
-    kind: str  # location, category, item or unique (a unique item)
+    kind: str  # location, category, item or unique (an asset)
     pk: int
     score: int  # 3: exactly its code; 2: the name (or code) matches; 1: other text
     sources: tuple  # where else the words were found (render.SOURCE_LABELS)

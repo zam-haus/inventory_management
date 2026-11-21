@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from ..models import Item, ItemLocation, Location, LocationType, MeasurementUnit, UniqueItem
+from ..models import Item, ItemLocation, Location, LocationType, MeasurementUnit, Asset
 
 
 TEST_SETTINGS = override_settings(
@@ -380,14 +380,14 @@ class MoveContentsTests(DissolutionTestCase):
         self.assertNotContains(response, "Review and keep location")
         self.assertContains(response, '<button class="btn btn-danger" type="submit" name="delete" value="1">Review and delete location</button>', html=True)
 
-    def test_unique_items_stay_in_a_kept_location(self):
-        unique_item = UniqueItem.objects.create(item=self.item, location=self.root)
+    def test_assets_stay_in_a_kept_location(self):
+        asset = Asset.objects.create(item=self.item, location=self.root)
         response = self.client.get(self.url, {"delete": "0"})
-        self.assertFalse(response.context["blocking_unique_items"])
+        self.assertFalse(response.context["blocking_assets"])
         self.confirm(self.post({("item", self.stock): self.destination}))
-        self.assertEqual(UniqueItem.objects.get(pk=unique_item.pk).location_id, self.root.pk)
+        self.assertEqual(Asset.objects.get(pk=asset.pk).location_id, self.root.pk)
         response = self.post({("location", self.child): self.destination}, delete="1")
-        self.assertContains(response, "Unique items are still stored here.")
+        self.assertContains(response, "Assets are still stored here.")
 
     def test_moving_contents_needs_no_delete_permission(self):
         mover = get_user_model().objects.create_user(username="mover")
@@ -473,11 +473,11 @@ class LocationTypeDeletionTests(DissolutionTestCase):
                                                f"location_{self.child.pk}_destination": self.destination.pk})
         self.assertFalse(response.context["delete_root"])
 
-    def test_unique_items_disable_deleting_but_not_keeping(self):
+    def test_assets_disable_deleting_but_not_keeping(self):
         LocationType.objects.filter(pk=self.box_type.pk).update(deletable_in_frontend=True)
-        UniqueItem.objects.create(item=self.item, location=self.root)
+        Asset.objects.create(item=self.item, location=self.root)
         page = self.client.get(self.url, {"delete": "0"})
-        self.assertContains(page, 'title="Unique items are still stored here. Move them or remove them from the inventory first."')
+        self.assertContains(page, 'title="Assets are still stored here. Move them or remove them from the inventory first."')
         self.assertContains(page, 'name="delete" value="0">Review and keep location')
 
     def test_location_details_show_whether_non_admins_may_delete(self):

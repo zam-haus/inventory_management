@@ -16,7 +16,7 @@ from django.utils import timezone
 # Every model field written in Markdown: (app label.model, field).
 MARKDOWN_FIELDS = [
     ("inventory.Item", "description"),
-    ("inventory.UniqueItem", "notes"),
+    ("inventory.Asset", "notes"),
     ("inventory.LogbookEntry", "text"),
 ]
 UNUSED_AFTER = datetime.timedelta(days=1)

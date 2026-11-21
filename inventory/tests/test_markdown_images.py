@@ -13,7 +13,7 @@ from PIL import Image
 
 from .. import forms, markdown
 from ..label_ids.testing import SETTINGS, InventoryFixture
-from ..models import Item, MarkdownImage, UniqueItem
+from ..models import Item, MarkdownImage, Asset
 from ..templatetags.mytemplatetags import markdown as render
 from ..widgets import MarkdownEditor
 
@@ -95,7 +95,7 @@ class MarkdownImageTests(InventoryFixture, TestCase):
         in_description, in_notes, in_deleted_item = stored(2), stored(2), stored(2)
         Item.objects.filter(pk=self.item.pk).update(description=f"![]({in_description.image.url})")
         kind = Item.objects.create(name="Lamp", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit)
-        UniqueItem.objects.create(item=kind, location=self.location, notes=f"![]({in_notes.image.url})")
+        Asset.objects.create(item=kind, location=self.location, notes=f"![]({in_notes.image.url})")
         deleted = Item.objects.create(name="Old", description=f"![]({in_deleted_item.image.url})",
                                       measurement_unit=self.unit)
         deleted.delete()

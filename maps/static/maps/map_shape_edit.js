@@ -1,5 +1,5 @@
 // Changing a shape on a map, the same way in the edit mode of the map page (map_edit.js) and in the grey box of a
-// location's or unique item's page (map_place.js):
+// location's or asset's page (map_place.js):
 //   ZamMap.shapeEditor  an area gets draggable corners (Leaflet-Geoman) and is dragged as a whole by its inside; a
 //                       corner tapped is chosen (an X above it removes it, so do tapping it again and Delete; a right
 //                       click removes one at once; a triangle keeps its corners). A rectangle has a middle handle to

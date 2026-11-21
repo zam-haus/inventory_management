@@ -8,7 +8,7 @@ render() the picture: the level's plans and positions as the map draws them, the
 Only from what the map shows guests anyway: plans from their public web images (never the uploaded file, whose PDF
 metadata and notes may name people), no background map (no requests to other servers).
 
-Pictures of locations, unique items and whole levels are kept as files (map_previews/<level>/<target>-<hash>.png),
+Pictures of locations, assets and whole levels are kept as files (map_previews/<level>/<target>-<hash>.png),
 named by a hash of everything drawn: a change of a plan or a position gives a new name. Writing one removes the
 older ones of the same target; once a day the files of targets gone, and those not written for 90 days, go too.
 Marked points and areas (any coordinates) are drawn on each request only.
@@ -34,10 +34,10 @@ from django.utils.translation import gettext as _
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from inventory import link_preview
-from inventory.models import Location, UniqueItem
+from inventory.models import Location, Asset
 
 from . import geo, levels
-from .models import FloorPlan, LocationShape, UniqueItemPosition
+from .models import FloorPlan, LocationShape, AssetPosition
 
 RENDER_VERSION = 2  # raise when the drawing changes: kept pictures are made anew
 WIDTH, HEIGHT = 1200, 630
@@ -207,9 +207,9 @@ def describe(number, target_):
             path = " › ".join(ancestor.title for ancestor in location.ancestors)
             where = path
         else:
-            unique_item = UniqueItem.objects.select_related("item", "location").get(pk=pk)
-            title = str(unique_item)
-            where = unique_item.location.title_with_code
+            asset = Asset.objects.select_related("item", "location").get(pk=pk)
+            title = str(asset)
+            where = asset.location.title_with_code
         description = (_("%(where)s, on the map of level %(level)s") if where else
                        _("On the map of level %(level)s")) % {"where": where, "level": label}
     query = target_.query()
@@ -460,7 +460,7 @@ def _digest(payload, target_):
 
 
 def shown(payload, target_):
-    """The level as the map shows it at first: without the unique items that are points (their layer is off, map.js),
+    """The level as the map shows it at first: without the assets that are points (their layer is off, map.js),
     but the target."""
     target_id = target_.feature and target_.feature["properties"]["id"]
     features = [feature for feature in payload["features"]["features"]
@@ -510,9 +510,9 @@ def sweep(now=None):
     present = {
         "loc": set(LocationShape.objects.filter(location_id__in=wanted["loc"], geometry__isnull=False,
                                                 location__is_deleted=False).values_list("location_id", flat=True)),
-        "item": set(UniqueItemPosition.objects.filter(unique_item_id__in=wanted["item"], geometry__isnull=False,
-                                                      unique_item__disposed_at__isnull=True)
-                    .values_list("unique_item_id", flat=True)),
+        "item": set(AssetPosition.objects.filter(asset_id__in=wanted["item"], geometry__isnull=False,
+                                                      asset__disposed_at__isnull=True)
+                    .values_list("asset_id", flat=True)),
     }
     for name in names:
         match = re.match(r"(loc|item)-(\d+)-", PurePosixPath(name).name)

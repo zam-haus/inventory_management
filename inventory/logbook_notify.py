@@ -21,7 +21,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from . import logbook
-from .models import LogbookEntry, UniqueItem
+from .models import LogbookEntry, Asset
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +37,8 @@ def entry_created(entry):
         transaction.on_commit(lambda: notify_logbook_entry.delay(entry.pk))
 
 
-def page_url(unique_item):
-    return settings.DEFAULT_URL.rstrip("/") + reverse("view_unique_item", args=[unique_item.pk]) + "#logbook"
+def page_url(asset):
+    return settings.DEFAULT_URL.rstrip("/") + reverse("view_asset", args=[asset.pk]) + "#logbook"
 
 
 def _send(subject, template, context, addresses):
@@ -57,18 +57,18 @@ def _send(subject, template, context, addresses):
 
 def notify_entry(entry_id):
     """The mail about a failure or defect; it falls back to the digest if it could not be sent."""
-    entry = (LogbookEntry.objects.select_related("unique_item__item", "unique_item__location",
-                                                 "unique_item__responsible_user", "unique_item__responsible_team")
+    entry = (LogbookEntry.objects.select_related("asset__item", "asset__location",
+                                                 "asset__responsible_user", "asset__responsible_team")
              .filter(pk=entry_id, notified_at__isnull=True).first())
-    if entry is None or entry.unique_item.is_disposed:
+    if entry is None or entry.asset.is_disposed:
         return False
-    addresses = logbook.responsible(entry.unique_item).addresses
+    addresses = logbook.responsible(entry.asset).addresses
     if not addresses:
-        logger.warning("Logbook: nobody to tell about %s of %s", entry, entry.unique_item)
+        logger.warning("Logbook: nobody to tell about %s of %s", entry, entry.asset)
         return False
     with translation.override(settings.LANGUAGE_CODE):
-        subject = _("[Inventory] %(entry)s: %(unique_item)s") % {"entry": entry, "unique_item": entry.unique_item}
-    entry.unique_item.logbook_url = page_url(entry.unique_item)
+        subject = _("[Inventory] %(entry)s: %(asset)s") % {"entry": entry, "asset": entry.asset}
+    entry.asset.logbook_url = page_url(entry.asset)
     if _send(subject, "inventory/email/logbook_entry.txt", {"entry": entry}, addresses):
         return False
     LogbookEntry.objects.filter(pk=entry.pk).update(notified_at=timezone.now())
@@ -86,33 +86,33 @@ class Digest:
 class DigestRun:
     digests: dict  # address -> Digest
     entry_addresses: dict  # new entry -> the addresses it goes to
-    unreached: list  # unique items with something to tell but nobody to tell it
+    unreached: list  # assets with something to tell but nobody to tell it
     failed: list = field(default_factory=list)  # addresses whose mail could not be sent
 
 
 def collect_digest():
     """Who is told what: the new entries (not told yet) and what is due or coming up, by address."""
-    new = list(LogbookEntry.objects.filter(notified_at__isnull=True, unique_item__disposed_at__isnull=True)
+    new = list(LogbookEntry.objects.filter(notified_at__isnull=True, asset__disposed_at__isnull=True)
                .order_by("occurred_on", "created_at"))
-    unique_items = {unique_item.pk: unique_item for unique_item in logbook.candidates()}
-    missing = {entry.unique_item_id for entry in new} - set(unique_items)
-    for unique_item in UniqueItem.active.filter(pk__in=missing).select_related(
+    assets = {asset.pk: asset for asset in logbook.candidates()}
+    missing = {entry.asset_id for entry in new} - set(assets)
+    for asset in Asset.active.filter(pk__in=missing).select_related(
             "item", "location", "responsible_user", "responsible_team__group"):
-        unique_items[unique_item.pk] = unique_item
-    for unique_item in unique_items.values():
-        unique_item.logbook_url = page_url(unique_item)
-    things = defaultdict(lambda: ([], defaultdict(list)))  # unique item ID -> (new entries, {group: points})
+        assets[asset.pk] = asset
+    for asset in assets.values():
+        asset.logbook_url = page_url(asset)
+    things = defaultdict(lambda: ([], defaultdict(list)))  # asset ID -> (new entries, {group: points})
     for entry in new:
-        entry.unique_item = unique_items[entry.unique_item_id]
-        things[entry.unique_item_id][0].append(entry)
-    for key, points in logbook.points(unique_items.values(), horizon_days=settings.LOGBOOK_DUE_SOON_DAYS).items():
+        entry.asset = assets[entry.asset_id]
+        things[entry.asset_id][0].append(entry)
+    for key, points in logbook.points(assets.values(), horizon_days=settings.LOGBOOK_DUE_SOON_DAYS).items():
         for point in points:
-            things[point.unique_item.pk][1][key].append(point)
+            things[point.asset.pk][1][key].append(point)
     digests, entry_addresses, unreached, cache = defaultdict(Digest), {}, [], {}
     for pk, (entries, groups) in things.items():
-        addresses = logbook.responsible(unique_items[pk], _location_teams=cache).addresses
+        addresses = logbook.responsible(assets[pk], _location_teams=cache).addresses
         if not addresses:
-            unreached.append(unique_items[pk])
+            unreached.append(assets[pk])
         for entry in entries:
             entry_addresses[entry] = addresses
         for address in addresses:

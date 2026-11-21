@@ -15,7 +15,7 @@ from accounts.models import Team
 from .. import logbook
 from ..actor import acting_as
 from ..label_ids.testing import SETTINGS, InventoryFixture
-from ..models import ChangeLog, Item, Location, LocationType, LogbookEntry, UniqueItem, add_months
+from ..models import ChangeLog, Item, Location, LocationType, LogbookEntry, Asset, add_months
 
 Kind, Result, Priority = LogbookEntry.Kind, LogbookEntry.Result, LogbookEntry.Priority
 TODAY = datetime.date(2026, 6, 15)
@@ -40,12 +40,12 @@ class LogbookFixture(InventoryFixture):
         cls.member = User.objects.create_user(username="member", first_name="Alex", last_name="Example",
                                               email="alex@example.org")
         cls.drill = Item.objects.create(name="Cordless drill", kind=Item.Kind.SERIALIZED, measurement_unit=cls.unit)
-        cls.unique_item = UniqueItem.objects.create(item=cls.drill, location=cls.location)
-        cls.other = UniqueItem.objects.create(item=cls.drill, location=cls.location)
+        cls.asset = Asset.objects.create(item=cls.drill, location=cls.location)
+        cls.other = Asset.objects.create(item=cls.drill, location=cls.location)
 
-    def entry(self, kind, on=TODAY, unique_item=None, **fields):
+    def entry(self, kind, on=TODAY, asset=None, **fields):
         fields.setdefault("performed_by", self.inspector)
-        entry = LogbookEntry(unique_item=unique_item or self.unique_item, kind=kind, occurred_on=on, **fields)
+        entry = LogbookEntry(asset=asset or self.asset, kind=kind, occurred_on=on, **fields)
         with mock.patch("django.utils.timezone.localdate", return_value=TODAY):
             entry.full_clean()
         entry.save()
@@ -94,17 +94,17 @@ class LogbookEntryTests(LogbookFixture, TestCase):
             self.assertEqual(set(raised.exception.message_dict), errors)
         self.entry(Kind.NOTE, performed_by=None, performed_by_name="Outside company")
 
-    def test_no_entries_for_removed_unique_items(self):
-        self.other.dispose(UniqueItem.DisposalReason.SCRAPPED)
+    def test_no_entries_for_removed_assets(self):
+        self.other.dispose(Asset.DisposalReason.SCRAPPED)
         with self.assertRaises(ValidationError) as raised:
-            self.entry(Kind.NOTE, unique_item=self.other)
-        self.assertIn("unique_item", raised.exception.message_dict)
+            self.entry(Kind.NOTE, asset=self.other)
+        self.assertIn("asset", raised.exception.message_dict)
 
-    def test_a_follow_up_is_settled_on_the_same_unique_item_only(self):
+    def test_a_follow_up_is_settled_on_the_same_asset_only(self):
         pending = self.entry(Kind.FAILURE, follow_up_on=days(7))
         plain = self.entry(Kind.NOTE)
         with self.assertRaises(ValidationError) as raised:
-            self.entry(Kind.NOTE, unique_item=self.other, follow_up_of=pending)
+            self.entry(Kind.NOTE, asset=self.other, follow_up_of=pending)
         self.assertIn("follow_up_of", raised.exception.message_dict)
         with self.assertRaises(ValidationError):
             self.entry(Kind.NOTE, follow_up_of=plain)
@@ -138,7 +138,7 @@ class LogbookEntryTests(LogbookFixture, TestCase):
         with acting_as(self.member):
             entry = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_months=12)
         log = ChangeLog.objects.get(subject_type="logbookentry", subject_id=entry.pk)
-        self.assertEqual((log.action, log.unique_item, log.actor), (ChangeLog.Action.CREATED, self.unique_item,
+        self.assertEqual((log.action, log.asset, log.actor), (ChangeLog.Action.CREATED, self.asset,
                                                                     self.member))
         self.assertEqual(log.subject_label, "Inspection: DGUV V3")
         fields = {change["field"]: change["after"] for change in log.changes}
@@ -150,7 +150,7 @@ class LogbookEntryTests(LogbookFixture, TestCase):
         pk = entry.pk
         entry.delete()
         deleted = ChangeLog.objects.get(subject_type="logbookentry", subject_id=pk, action=ChangeLog.Action.DELETED)
-        self.assertEqual(deleted.unique_item, self.unique_item)
+        self.assertEqual(deleted.asset, self.asset)
         self.assertEqual({change["field"]: change["before"] for change in deleted.changes}["topic"], "DGUV V3")
 
 
@@ -160,8 +160,8 @@ class LogbookStatusTests(LogbookFixture, TestCase):
     def setUpTestData(cls):
         cls.create_logbook()
 
-    def status(self, unique_item=None):
-        return logbook.statuses([unique_item or self.unique_item], TODAY)[(unique_item or self.unique_item).pk]
+    def status(self, asset=None):
+        return logbook.statuses([asset or self.asset], TODAY)[(asset or self.asset).pk]
 
     def test_an_inspection_duty_starts_with_any_of_its_entries(self):
         self.assertEqual(self.status().duties, [])
@@ -215,28 +215,28 @@ class LogbookStatusTests(LogbookFixture, TestCase):
         self.assertEqual(self.status().follow_ups, [later])
 
     def test_points_are_grouped_with_the_highest_priority_first(self):
-        self.entry(Kind.FAILURE, unique_item=self.other, on=days(-1))
+        self.entry(Kind.FAILURE, asset=self.other, on=days(-1))
         self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_months=12)
         self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_months=12, priority=Priority.MEDIUM)
         self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
         self.entry(Kind.OBLIGATION, on=days(-300), topic="Label", interval_months=12)
         self.entry(Kind.NOTE, on=days(-1), follow_up_on=TODAY)
         self.entry(Kind.NOTE, on=days(-1), follow_up_on=days(200))
-        groups = logbook.points([self.unique_item, self.other], horizon_days=None, today=TODAY)
-        self.assertEqual([(p.kind, p.unique_item) for p in groups["open"]], [("failure", self.other)])
+        groups = logbook.points([self.asset, self.other], horizon_days=None, today=TODAY)
+        self.assertEqual([(p.kind, p.asset) for p in groups["open"]], [("failure", self.other)])
         self.assertEqual([p.topic for p in groups["due"]], ["DGUV V3", "Guard", "Brakes"])
         self.assertEqual(self.status().priority, Priority.HIGH)
         self.assertEqual([p.kind for p in groups["follow_up"]], ["follow_up"])
         self.assertEqual([(p.kind, p.topic) for p in groups["upcoming"]], [("duty", "Label"), ("follow_up", "")])
-        limited = logbook.points([self.unique_item], horizon_days=30, today=TODAY)
+        limited = logbook.points([self.asset], horizon_days=30, today=TODAY)
         self.assertEqual(limited["upcoming"], [])
 
-    def test_removed_unique_items_are_no_candidates(self):
+    def test_removed_assets_are_no_candidates(self):
         self.entry(Kind.FAILURE)
-        self.entry(Kind.FAILURE, unique_item=self.other)
-        self.assertEqual(set(logbook.candidates()), {self.unique_item, self.other})
-        self.other.dispose(UniqueItem.DisposalReason.SCRAPPED)
-        self.assertEqual(list(logbook.candidates()), [self.unique_item])
+        self.entry(Kind.FAILURE, asset=self.other)
+        self.assertEqual(set(logbook.candidates()), {self.asset, self.other})
+        self.other.dispose(Asset.DisposalReason.SCRAPPED)
+        self.assertEqual(list(logbook.candidates()), [self.asset])
 
 
 @override_settings(**SETTINGS, LOGBOOK_FALLBACK_EMAIL="safety@example.org, board@example.org")
@@ -251,48 +251,48 @@ class ResponsibilityTests(LogbookFixture, TestCase):
         cls.shelf = cls.location.__class__.objects.create(name="Shelf", short_name="S", type=cls.kind,
                                                           parent_location=cls.location)
 
-    def fresh(self, unique_item):
-        return UniqueItem.objects.select_related("responsible_user", "responsible_team", "location").get(
-            pk=unique_item.pk)
+    def fresh(self, asset):
+        return Asset.objects.select_related("responsible_user", "responsible_team", "location").get(
+            pk=asset.pk)
 
-    def test_the_unique_item_then_its_location_then_the_fallback(self):
-        self.assertEqual(logbook.responsible(self.fresh(self.unique_item)).addresses,
+    def test_the_asset_then_its_location_then_the_fallback(self):
+        self.assertEqual(logbook.responsible(self.fresh(self.asset)).addresses,
                          ["safety@example.org", "board@example.org"])
         self.location.responsible_teams.add(self.metal)
-        found = logbook.responsible(self.fresh(self.unique_item))
+        found = logbook.responsible(self.fresh(self.asset))
         self.assertEqual((found.level, found.addresses), ("location", ["metal@example.org", "metal-leads@example.org"]))
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(responsible_user=self.member, responsible_team=self.wood)
-        found = logbook.responsible(self.fresh(self.unique_item))
-        self.assertEqual((found.level, found.addresses), ("unique_item", ["alex@example.org", "wood@example.org"]))
+        Asset.objects.filter(pk=self.asset.pk).update(responsible_user=self.member, responsible_team=self.wood)
+        found = logbook.responsible(self.fresh(self.asset))
+        self.assertEqual((found.level, found.addresses), ("asset", ["alex@example.org", "wood@example.org"]))
 
     def test_the_location_team_is_inherited(self):
         self.location.responsible_teams.add(self.wood)
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(location=self.shelf)
-        self.assertEqual(logbook.responsible(self.fresh(self.unique_item)).addresses, ["wood@example.org"])
+        Asset.objects.filter(pk=self.asset.pk).update(location=self.shelf)
+        self.assertEqual(logbook.responsible(self.fresh(self.asset)).addresses, ["wood@example.org"])
 
     def test_who_has_no_address_is_passed_over_for_notifications(self):
         self.member.is_active = False
         self.member.save()
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(responsible_user=self.member,
+        Asset.objects.filter(pk=self.asset.pk).update(responsible_user=self.member,
                                                                  responsible_team=self.quiet)
         self.location.responsible_teams.add(self.wood)
-        unique_item = self.fresh(self.unique_item)
-        self.assertEqual(logbook.responsible(unique_item).addresses, ["wood@example.org"])
+        asset = self.fresh(self.asset)
+        self.assertEqual(logbook.responsible(asset).addresses, ["wood@example.org"])
         # Still responsible, as far as their list goes.
-        self.assertEqual(logbook.responsible(unique_item, notify=False).level, "unique_item")
+        self.assertEqual(logbook.responsible(asset, notify=False).level, "asset")
 
     def test_mine_by_person_team_or_location_team(self):
         self.quiet.group.user_set.add(self.inspector)
         self.wood.group.user_set.add(self.inspector)
-        third = UniqueItem.objects.create(item=self.drill, location=self.shelf)
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(responsible_user=self.inspector)
-        UniqueItem.objects.filter(pk=self.other.pk).update(responsible_team=self.quiet)
-        mine = lambda user: set(UniqueItem.objects.filter(logbook.responsible_filter(user)))
-        self.assertEqual(mine(self.inspector), {self.unique_item, self.other})
+        third = Asset.objects.create(item=self.drill, location=self.shelf)
+        Asset.objects.filter(pk=self.asset.pk).update(responsible_user=self.inspector)
+        Asset.objects.filter(pk=self.other.pk).update(responsible_team=self.quiet)
+        mine = lambda user: set(Asset.objects.filter(logbook.responsible_filter(user)))
+        self.assertEqual(mine(self.inspector), {self.asset, self.other})
         self.location.responsible_teams.add(self.wood)
-        self.assertEqual(mine(self.inspector), {self.unique_item, self.other, third})
+        self.assertEqual(mine(self.inspector), {self.asset, self.other, third})
         self.assertEqual(mine(self.member), set())
-        self.assertEqual(set(UniqueItem.objects.filter(logbook.responsible_filter(AnonymousUser()))), set())
+        self.assertEqual(set(Asset.objects.filter(logbook.responsible_filter(AnonymousUser()))), set())
 
     def test_mine_stops_where_responsible_does(self):
         # A room with its own code does not inherit the teams of the level it is on; what is in it does.
@@ -303,15 +303,15 @@ class ResponsibilityTests(LogbookFixture, TestCase):
         box = Location.objects.create(name="Box", short_name="B1", parent_location=room, type=self.kind)
         level.responsible_teams.add(self.wood)
         self.wood.group.user_set.add(self.inspector)
-        on_level, in_room, in_box = (UniqueItem.objects.create(item=self.drill, location=where)
+        on_level, in_room, in_box = (Asset.objects.create(item=self.drill, location=where)
                                      for where in (level, room, box))
-        mine = set(UniqueItem.objects.filter(logbook.responsible_filter(self.inspector)))
+        mine = set(Asset.objects.filter(logbook.responsible_filter(self.inspector)))
         self.assertEqual(mine, {on_level})
         room.responsible_teams.add(self.wood)
-        mine = set(UniqueItem.objects.filter(logbook.responsible_filter(self.inspector)))
+        mine = set(Asset.objects.filter(logbook.responsible_filter(self.inspector)))
         self.assertEqual(mine, {on_level, in_room, in_box})
-        for unique_item in (on_level, in_room, in_box):  # the same as responsible() says
-            self.assertIn(self.wood, logbook.responsible(self.fresh(unique_item), notify=False).teams)
+        for asset in (on_level, in_room, in_box):  # the same as responsible() says
+            self.assertIn(self.wood, logbook.responsible(self.fresh(asset), notify=False).teams)
 
 
 @override_settings(**SETTINGS)
@@ -320,7 +320,7 @@ class LogbookAdminTests(LogbookFixture, TestCase):
     def setUpTestData(cls):
         cls.create_logbook()
         cls.staff = get_user_model().objects.create_user(username="staff", is_staff=True)
-        grant(cls.staff, "view_logbookentry", "view_uniqueitem")
+        grant(cls.staff, "view_logbookentry", "view_asset")
 
     def test_entries_are_read_only_and_deleted_with_the_permission(self):
         entry = self.entry(Kind.NOTE, text="Handle loose")
@@ -349,8 +349,8 @@ class LogbookViewTests(LogbookFixture, TestCase):
         grant(cls.member, "add_logbookentry")
         grant(cls.inspector, "add_logbookentry", "record_inspection")
         cls.viewer = get_user_model().objects.create_user(username="viewer")
-        cls.page = reverse("view_unique_item", args=[cls.unique_item.pk])
-        cls.add = reverse("add_logbook_entry", args=[cls.unique_item.pk])
+        cls.page = reverse("view_asset", args=[cls.asset.pk])
+        cls.add = reverse("add_logbook_entry", args=[cls.asset.pk])
 
     def setUp(self):
         super().setUp()
@@ -439,21 +439,21 @@ class LogbookViewTests(LogbookFixture, TestCase):
         fallback = self.client.get(self.add, {"kind": "note", "follow_up_of": pending.pk})
         self.assertContains(fallback, "Settles the follow-up of")
         self.post(self.member, kind=Kind.REPAIR, follow_up_of=pending.pk, text="Cable replaced")
-        self.assertEqual(logbook.status(self.unique_item).follow_ups, [])
+        self.assertEqual(logbook.status(self.asset).follow_ups, [])
 
-    def test_a_topic_brings_its_interval_also_from_other_unique_items_of_the_item(self):
-        self.entry(Kind.OBLIGATION, unique_item=self.other, topic="DGUV V3", interval_months=24, priority=Priority.MEDIUM)
+    def test_a_topic_brings_its_interval_also_from_other_assets_of_the_item(self):
+        self.entry(Kind.OBLIGATION, asset=self.other, topic="DGUV V3", interval_months=24, priority=Priority.MEDIUM)
         self.client.force_login(self.inspector)
         page = self.client.get(self.add, {"kind": "inspection", "topic": "dguv v3"})
         form = page.context["form"]
         self.assertEqual((form.initial["interval_months"], form.initial["priority"]), (24, Priority.MEDIUM))
         self.assertContains(page, '<option value="DGUV V3">')
 
-    def test_no_entries_for_removed_unique_items_and_no_editing(self):
-        self.other.dispose(UniqueItem.DisposalReason.SCRAPPED)
+    def test_no_entries_for_removed_assets_and_no_editing(self):
+        self.other.dispose(Asset.DisposalReason.SCRAPPED)
         self.client.force_login(self.member)
         self.assertEqual(self.client.get(reverse("add_logbook_entry", args=[self.other.pk])).status_code, 404)
-        self.assertNotContains(self.client.get(reverse("view_unique_item", args=[self.other.pk])),
+        self.assertNotContains(self.client.get(reverse("view_asset", args=[self.other.pk])),
                                'id="logbook-modal"')
         from ..urls import urlpatterns
         names = {pattern.name for pattern in urlpatterns if "logbook" in str(pattern.pattern)}
@@ -494,9 +494,9 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
         self.assertContains(page, f'<a class="dropdown-item action-menu-item active" href="{self.url}" aria-current="page">')
 
     def test_mine_shows_everything_coming_up_all_within_the_horizon(self):
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(responsible_team=self.wood)
+        Asset.objects.filter(pk=self.asset.pk).update(responsible_team=self.wood)
         self.entry(Kind.OBLIGATION, on=days(-1), topic="DGUV V3", interval_months=12)  # due in a year
-        self.entry(Kind.FAILURE, unique_item=self.other, text="Smoke")
+        self.entry(Kind.FAILURE, asset=self.other, text="Smoke")
         self.client.force_login(self.member)
         page = self.client.get(self.url)
         self.assertEqual(page.context["view"], "mine")
@@ -511,7 +511,7 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
     def test_all_is_the_default_without_responsibility_and_filters(self):
         self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
         self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_months=12, priority=Priority.MEDIUM)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_months=12, unique_item=self.other)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_months=12, asset=self.other)
         self.client.force_login(self.member)
         page = self.client.get(self.url)
         self.assertEqual(page.context["view"], "all")
@@ -528,11 +528,11 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
         self.assertNotContains(self.client.get(self.url, {"view": "all", "item": other_item.pk}), "DGUV V3")
 
     def test_the_history_shows_what_has_been_going_on(self):
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(responsible_team=self.wood)
+        Asset.objects.filter(pk=self.asset.pk).update(responsible_team=self.wood)
         self.entry(Kind.NOTE, on=days(-3), text="Battery replaced")
-        self.entry(Kind.FAILURE, on=days(-1), unique_item=self.other, text="Smoke from the motor")
+        self.entry(Kind.FAILURE, on=days(-1), asset=self.other, text="Smoke from the motor")
         self.entry(Kind.INSPECTION, on=days(-2), topic="DGUV V3", result=Result.OK, interval_months=12)
-        self.other.dispose(UniqueItem.DisposalReason.SCRAPPED)  # its history stays
+        self.other.dispose(Asset.DisposalReason.SCRAPPED)  # its history stays
         self.client.force_login(self.member)
         page = self.client.get(self.url, {"tab": "history", "view": "all"})
         texts = [entry.text for entry in page.context["page"].object_list]
@@ -560,7 +560,7 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
         self.entry(Kind.FAILURE, text="Smoke")
         url = reverse("view_item", args=[self.drill.pk])
         page = self.client.get(url)
-        self.assertContains(page, "The logbook of 1 unique item needs attention.")
+        self.assertContains(page, "The logbook of 1 asset needs attention.")
         self.assertContains(page, "Check the logbook")
         self.assertNotContains(page, self.url)
         self.client.force_login(self.member)
@@ -578,7 +578,7 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
         grant(cls.member, "add_logbookentry")
         cls.wood = Team.objects.create(group=Group.objects.create(name="Wood"),
                                        emails="wood@example.org, wood-leads@example.org")
-        UniqueItem.objects.filter(pk=cls.unique_item.pk).update(responsible_team=cls.wood)
+        Asset.objects.filter(pk=cls.asset.pk).update(responsible_team=cls.wood)
 
     def setUp(self):
         super().setUp()
@@ -591,7 +591,7 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
     def report(self, **data):
         self.client.force_login(self.member)
         with self.captureOnCommitCallbacks(execute=True):
-            return self.client.post(reverse("add_logbook_entry", args=[self.unique_item.pk]),
+            return self.client.post(reverse("add_logbook_entry", args=[self.asset.pk]),
                                     {"occurred_on": TODAY.isoformat(), **data})
 
     def test_a_failure_is_told_right_away_without_names(self):
@@ -600,7 +600,7 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
         message = self.outbox[0]
         self.assertIn("Failure", message.subject)
         self.assertIn("Smoke from the motor", message.body)
-        self.assertIn(f"https://inv.zam.haus/item/unique/{self.unique_item.pk}#logbook", message.body)
+        self.assertIn(f"https://inv.zam.haus/asset/{self.asset.pk}#logbook", message.body)
         self.assertNotIn("Alex", message.body)
         self.assertIsNotNone(LogbookEntry.objects.get().notified_at)
 
@@ -626,7 +626,7 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
         from ..logbook_notify import send_digest
         self.entry(Kind.NOTE, text="Battery replaced", performed_by=self.member)
         self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
-        self.entry(Kind.FAILURE, unique_item=self.other)  # nobody responsible, no fallback
+        self.entry(Kind.FAILURE, asset=self.other)  # nobody responsible, no fallback
         run = send_digest()
         self.assertEqual(sorted(run.digests), ["wood-leads@example.org", "wood@example.org"])
         self.assertEqual(run.unreached, [self.other])
@@ -658,11 +658,11 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
         from io import StringIO
         from django.core.management import call_command
         self.entry(Kind.NOTE, text="Battery replaced")
-        self.entry(Kind.FAILURE, unique_item=self.other)
+        self.entry(Kind.FAILURE, asset=self.other)
         out, err = StringIO(), StringIO()
         call_command("logbook_digest", "--dry-run", stdout=out, stderr=err)
         self.assertIn("wood@example.org: 1 new entries, 0 due or coming up", out.getvalue())
-        self.assertIn(f"unique item #{self.other.pk}", err.getvalue())
+        self.assertIn(f"asset #{self.other.pk}", err.getvalue())
         self.assertEqual(self.outbox, [])
         self.assertFalse(LogbookEntry.objects.filter(notified_at__isnull=False).exists())
         with override_settings(LOGBOOK_FALLBACK_EMAIL="safety@example.org"):

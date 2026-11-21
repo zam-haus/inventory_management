@@ -77,7 +77,7 @@ def _assign(lid, field, value, user):
 
 
 def claim(code, target, user):
-    """Permanently link a reserved ID to an item, location or unique item."""
+    """Permanently link a reserved ID to an item, location or asset."""
     field = target_field_for(target)
     if field not in CLAIMABLE_FIELDS:
         raise LabelIdError(_("IDs cannot be claimed for this kind of object."))
@@ -95,7 +95,7 @@ def claim(code, target, user):
         return _assign(lid, field, target, user)
 
 
-def generate_and_claim(target, user, batch="unique_item"):
+def generate_and_claim(target, user, batch="asset"):
     """Give `target` a brand-new ID right away, so no unassigned label is ever created."""
     with transaction.atomic():
         lid, = generate_batch(1, batch=batch, user=user)

@@ -81,7 +81,7 @@ class PreviewTests(Building, TestCase):
         self.assertGreater(sum(1 for pixel in image.getdata() if pixel[0] > 180 and pixel[1] < 120), 500)
         self.assertGreater(sum(1 for pixel in image.getdata() if pixel[1] > pixel[0] + 60), 100000)
 
-    def test_unique_items_that_are_points_only_when_named(self):
+    def test_assets_that_are_points_only_when_named(self):
         positions.set_item_position(self.saw, None, local_point(31, -20))
         positions.set_item_position(self.unique_rectangle(), "area", geo.rectangle(local_point(20, -20), 2, 1))
         payload = level_payload(-1)
@@ -99,10 +99,10 @@ class PreviewTests(Building, TestCase):
         self.assertIsNone(preview.target({"p": "loc:x,"}, payload).feature)
 
     def unique_rectangle(self):
-        from inventory.models import Item, UniqueItem
+        from inventory.models import Item, Asset
         item = Item.objects.create(name="Workbench", kind=Item.Kind.SERIALIZED,
                                    measurement_unit=self.saw.item.measurement_unit)
-        self.bench = UniqueItem.objects.create(item=item, location=self.pallet)
+        self.bench = Asset.objects.create(item=item, location=self.pallet)
         return self.bench
 
     def test_a_marked_point_names_the_room(self):
@@ -171,5 +171,5 @@ class PreviewTests(Building, TestCase):
         self.assertIsNone(preview.render(payload, preview.Target()))
 
     def test_map_links_keep_the_target_in_the_query(self):
-        page = self.client.get(reverse("view_unique_item", args=[self.saw.pk])).content.decode()
+        page = self.client.get(reverse("view_asset", args=[self.saw.pk])).content.decode()
         self.assertIn(f'href="/map/-1/?p=loc:{self.pallet.pk}"', page)

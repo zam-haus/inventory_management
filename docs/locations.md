@@ -105,9 +105,8 @@ the location above it, a dot and its short name, also where a type has codes of 
 ## Long lists
 
 The location page shows a panel per kind of entry: **At this location …** with
-its search field, the overview of its contents and the photo, then quick-items, items, unique items and
-sub-locations; the items panel is called **Bulk items** there, as serialized items are listed as their unique
-items. The overview lists how many of each the location has ("12 bulk items"), each with the icon of its
+its search field, the overview of its contents and the photo, then quick-items, items, assets and
+sub-locations; the items panel is called **Bulk items** there, as serialized items are listed as their assets. The overview lists how many of each the location has ("12 bulk items"), each with the icon of its
 kind and linking to its panel; the panel's heading shows the same icon. Each list first shows 10 rows
 (`LOCATION_FIRST_ROWS`) and then one more row **Load more** to click, so that a long list does not push the next panels far
 down; once clicked, that list loads 50 rows at a time while scrolling towards its end (`location_rows`,
@@ -123,7 +122,7 @@ storage unit from the top down, the top one first and *a*, the lowest, last. Nar
 it finds of its kind, the best match first (items without category headings, each with its stock entries there;
 the sub-locations found by kind), and emptied, all of them again. Beside the heading **At this location …** a
 checkbox **Include all sub-locations** (on narrow screens *with sub-locations*), checked by default: the items and
-unique items of all locations below come with those right here, the items still by category; a row at a location
+assets of all locations below come with those right here, the items still by category; a row at a location
 below names it, with its code. Unchecked, only those right here (`?depth=0`, in the address only, so a link keeps it;
 the box belongs to the search form, `form=`, and a hidden field before it sends `depth=0` without JavaScript too;
 earlier addresses with a number of levels show all below). The sub-locations follow the box, too, in a panel per
@@ -144,12 +143,12 @@ these buttons, the overview or a link with its `#anchor`, jumps there without sm
 on the way do not load their further rows, and holds the panel in place while rows above it still load, until
 the reader scrolls (`location_detail.js`).
 
-The headings of the items, unique items and sub-locations stay at the top while their rows scroll past. Hovering
+The headings of the items, assets and sub-locations stay at the top while their rows scroll past. Hovering
 over a row marks it, as the arrow keys do; the keys go on from the end of one list into the next.
 
-Items, unique items and sub-locations are [result rows](search.md#result-rows), as in the search: an
+Items, assets and sub-locations are [result rows](search.md#result-rows), as in the search: an
 item with its amount here and the stock button beside it, its description and price below it, and its other
-places; a unique item with its usage level and notes; a sub-location with its code chip and its counts as in the
+places; an asset with its usage level and notes; a sub-location with its code chip and its counts as in the
 [location tree](trees.md). Their photos open below
 the row.
 
@@ -157,7 +156,7 @@ The items are grouped by category, sorted by its path and within it by name, tho
 category"); a heading names each category (`search.render.group_by_category`), so the rows do not repeat it. The
 headings stay at the top while their rows scroll past (`results.css` `.result-group`, as on a category's page,
 there below the search field), below the panel's heading. A further page of rows goes on with the category of
-the row before it: a heading only where the category changes. Unique items are not grouped; each names its
+the row before it: a heading only where the category changes. Assets are not grouped; each names its
 category.
 
 ## Moving contents and dissolving
@@ -168,6 +167,6 @@ sub-location, optionally including all descendants. The plan ends with two
 buttons, **Review and keep location** and **Review and delete location**; the one
 matching how the page was opened is highlighted, and keeping comes first, so
 pressing Enter never deletes. Deleting stays visible but disabled, saying why,
-while unique items are still stored at the location or its type or the user's
+while assets are still stored at the location or its type or the user's
 permissions do not allow it (see [Permissions](permissions.md)). Nothing changes
 until the reviewed plan is confirmed.

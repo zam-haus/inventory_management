@@ -200,7 +200,7 @@
 .map-place-hint {
     margin: .5rem 0 0;
 }
-/* The position in the grey box of a location's or unique item's page (place_inline.html): a small map beside the
+/* The position in the grey box of a location's or asset's page (place_inline.html): a small map beside the
    other fields; editing, the whole width with a larger map; on phones, the whole screen. */
 dl > div.map-place-cell {  /* wins over the grey boxes' rules for their fields */
     flex: 1 1 18rem;
@@ -562,7 +562,7 @@ body:has(.map-page-canvas) > .container {
     border: 0;
     text-align: left;
 }
-.map-edit-assign:disabled {  /* a unique item's: only shown */
+.map-edit-assign:disabled {  /* an asset's: only shown */
     opacity: 1;
     color: inherit;
 }

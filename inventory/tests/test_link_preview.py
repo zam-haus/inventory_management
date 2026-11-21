@@ -12,9 +12,9 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
 
-from ..models import Category, ItemImage, Location, UniqueItem
+from ..models import Category, ItemImage, Location, Asset
 from ..label_ids.testing import SETTINGS, InventoryFixture
-from .test_unique_items import UniqueItemFixture
+from .test_assets import AssetFixture
 
 
 def photo(name="photo.png"):
@@ -129,22 +129,22 @@ class LinkPreviewTests(MetaTags, InventoryFixture, TestCase):
 
 
 @override_settings(**SETTINGS)
-class UniqueItemPreviewTests(MetaTags, UniqueItemFixture, TestCase):
+class AssetPreviewTests(MetaTags, AssetFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.create_unique_items()
+        cls.create_assets()
         cls.extinguisher.description = "Foam, 6 litres."
         cls.extinguisher.procurement_source = "Shop of Robin"
         cls.extinguisher.save()
-        cls.unique_item.responsible_team = cls.team
-        cls.unique_item.responsible_user = cls.member
-        cls.unique_item.owner_user = cls.owner
-        cls.unique_item.notes = "Lent to Alex until Friday"
-        cls.unique_item.procurement_source = "Flea market"
-        cls.unique_item.save()
+        cls.asset.responsible_team = cls.team
+        cls.asset.responsible_user = cls.member
+        cls.asset.owner_user = cls.owner
+        cls.asset.notes = "Lent to Alex until Friday"
+        cls.asset.procurement_source = "Flea market"
+        cls.asset.save()
 
     def test_nothing_about_people(self):
-        tags = self.tags(self.unique_item.get_absolute_url())
+        tags = self.tags(self.asset.get_absolute_url())
         self.assertEqual(tags["og:title"], "Fire extinguisher K7R-4XD")
         self.assertEqual(tags["og:description"], "Foam, 6 litres.")
         text = " ".join(tags.values())
@@ -153,15 +153,15 @@ class UniqueItemPreviewTests(MetaTags, UniqueItemFixture, TestCase):
 
     def test_own_photo_first(self):
         ItemImage.objects.create(item=self.extinguisher, image=photo("general.png"))
-        general = self.tags(self.unique_item.get_absolute_url())["og:image"]
-        ItemImage.objects.create(item=self.extinguisher, unique_item=self.unique_item, image=photo("own.png"))
-        own = self.tags(self.unique_item.get_absolute_url())["og:image"]
+        general = self.tags(self.asset.get_absolute_url())["og:image"]
+        ItemImage.objects.create(item=self.extinguisher, asset=self.asset, image=photo("own.png"))
+        own = self.tags(self.asset.get_absolute_url())["og:image"]
         self.assertNotEqual(own, general)
         self.assertTrue(own.startswith("https://inv.zam.haus/media/cache/"))
 
     def test_disposed_says_so_without_why(self):
-        UniqueItem.objects.filter(pk=self.unique_item.pk).update(
+        Asset.objects.filter(pk=self.asset.pk).update(
             disposed_at=timezone.now(), disposal_note="Broken by Alex", location=None)
-        tags = self.tags(self.unique_item.get_absolute_url())
+        tags = self.tags(self.asset.get_absolute_url())
         self.assertEqual(tags["og:description"], "Disposed. Foam, 6 litres.")
         self.assertNotIn("Broken", " ".join(tags.values()))
