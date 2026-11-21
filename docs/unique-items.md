@@ -99,13 +99,14 @@ name (and its German label *Einzelobjekte*) with the objects.
 * `manage.py label_id_check --missing` lists unique items whose ID was retired and
   that need a replacement label.
 * **All unique items** (`/item/unique/`, *Unique items* in the navbar's *Items* menu; public): those in the
-  inventory by item, each with its location, its category and its logbook in brief (an open failure, each
-  inspection duty with its state, follow-ups due; `logbook_brief.html`), 50 a page. Filters: a location (with
-  everything in it, also by scanning its label), a category (with its subcategories) and *Logbook needs
-  attention*; the results follow as they change (`unique_item_list.js`, `?partial=1`), and so does the address.
-  Logged in: *Mine* (the default for anyone responsible for some) narrows them to those one is responsible for,
-  as in the [logbook](logbook.md) (directly, or through a team at the unique item or its location;
-  `logbook.responsible_filter`), *All* shows all.
+  inventory by item, as result rows like the search's (`results/list.html`: name and ZAMid, category, location,
+  photo), each with its responsible team and its logbook in brief (an open failure, each inspection duty with its
+  state, follow-ups due; `logbook_brief.html`); 50 at first, the next ones loaded while scrolling (`?offset=`).
+  Filters: a location (with everything in it, also by scanning its label) and a category (with its
+  subcategories), then chips like the search's kinds: *Logbook needs attention*; logged in also *Mine* (the
+  default for anyone responsible for some: those one is responsible for, as in the [logbook](logbook.md),
+  directly or through a team at the unique item or its location; `logbook.responsible_filter`) or *All*. The
+  results follow as the filters change (`unique_item_list.js`, `?partial=1`), and so does the address.
 * **Item search:** for serialized items, the locations column lists
   each unique item's name, label ID and location; searching for a unique item's name, or for a
   location name or identifier, also finds them.

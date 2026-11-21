@@ -22,6 +22,7 @@
                 {signal: request.signal, credentials: 'same-origin', headers: {Accept: 'text/html'}});
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             results.innerHTML = await response.text();
+            window.inventoryResults?.watch(results);  // the next rows load while scrolling (results.js)
             error.hidden = true;
         } catch (failure) {
             if (failure.name !== 'AbortError') error.hidden = false;

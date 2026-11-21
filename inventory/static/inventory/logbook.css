@@ -36,7 +36,8 @@
 .logbook-kind-filter, .logbook-priority-filter { width: auto; }
 .logbook-history { padding-top: 1rem; }
 
-.logbook-attention, .logbook-attention a { color: #997404; }
+/* The warning and its text in the warning colour; a link in it stays a link: blue (docs/design-rules.md). */
+.logbook-attention { color: #997404; }
 /* The priority of an inspection duty (logbook_priority.html): red for the safety of people, yellow to protect the machine. */
 .logbook-priority-high { color: #dc3545; }
 .logbook-priority-medium { color: #cc9a06; }

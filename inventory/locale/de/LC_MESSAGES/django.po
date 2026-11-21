@@ -6039,3 +6039,9 @@ msgstr "Noch keine Einzelobjekte im Inventar."
 
 msgid "No unique items match."
 msgstr "Keine passenden Einzelobjekte."
+
+msgid "Show unique items"
+msgstr "Einzelobjekte anzeigen"
+
+msgid "Whose unique items"
+msgstr "Wessen Einzelobjekte"

@@ -45,10 +45,18 @@
 .unique-item-from-item-description :is(h4, h5, h6) { font-size: .95rem; }
 .unique-item-from-item-description > :first-child { margin-top: 0; }
 
-/* The unique items page (unique_item_list.html): the filters in a row, each field wide enough for a location. */
-.unique-item-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
-.unique-item-filter-field { flex: 1 1 16rem; min-width: 0; max-width: 24rem; }
-@media (max-width: 575.98px) {
-    .unique-item-filter-field { flex-basis: 100%; max-width: none; }
-}
+/* The unique items page (unique_item_list.html): as wide as the search, the filters above result rows like its
+   (results.css); the choices are chips like the search's kinds (.result-kind-filter), a radio or checkbox each. */
+.unique-item-page { max-width: 48rem; margin: 0 auto; }
+.unique-item-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+.unique-item-filter-field { min-width: 0; }
+.unique-item-chips { align-items: center; }
+.unique-item-chip-group { display: inline-flex; gap: .4rem; }
+.unique-item-chips label.result-kind-filter { cursor: pointer; }
+.unique-item-chips label.result-kind-filter:hover { border-color: var(--bs-link-color); color: var(--bs-link-color); }
+.unique-item-chips .btn-check:checked + .result-kind-filter { border-color: #9ec5fe; background: #e7f0fb; color: #0a3a7a; }
+.unique-item-chips .btn-check:focus-visible + .result-kind-filter { outline: 2px solid var(--bs-link-color); outline-offset: 2px; }
+.unique-item-count { margin: 0 0 .5rem; color: #59636e; font-size: .875rem; }
 #unique-item-results[aria-busy="true"] { opacity: .6; transition: opacity .15s .15s; }
+/* A unique item's logbook in brief below its row (results/rows/team_logbook_brief.html). */
+.result-text .logbook-brief { margin-top: .25rem; }
