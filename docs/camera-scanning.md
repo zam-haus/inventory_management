@@ -40,6 +40,8 @@ The scanner dialog (`barcode_scanner.js`) works the same everywhere:
   `false` for scanned already, `'error'` for unusable.
 * The list below the camera keeps the codes taken (the last five); a failed scan shows
   above them, struck through, until the next scan.
+* To save battery, the camera is asked for 15 frames a second (enough to aim), and the
+  sound output is suspended a second after the scanner closes (woken again when it opens).
 * Where the camera has a light the browser can switch (most phones in Chrome), a
   flashlight button in the corner of the picture turns it on and off; it goes off with the
   camera.

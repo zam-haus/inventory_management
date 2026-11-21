@@ -68,14 +68,27 @@
         duplicate: {tones: [[700, 0, 0.07], [700, 0.12, 0.07]], vibrate: [40, 60, 40]},
         error: {tones: [[220, 0, 0.3, 'square']], vibrate: 250},
     };
+    // Longer than the longest feedback above, so a scan that closes the scanner still sounds in full.
+    const AUDIO_SLEEP_DELAY = 1000;
     let audio = null;
+    let audioSleep = null;
 
     // Created (or woken) while the user opens the scanner: browsers only allow sound after a gesture.
     function wakeAudio() {
+        window.clearTimeout(audioSleep);
         try {
             audio = audio || new AudioContext();
             if (audio.state === 'suspended') audio.resume();
         } catch { /* sound is optional */ }
+    }
+
+    // A running AudioContext keeps the audio output busy (and the battery draining) even when silent,
+    // so it is suspended once the scanner is closed.
+    function sleepAudio() {
+        window.clearTimeout(audioSleep);
+        audioSleep = window.setTimeout(() => {
+            if (audio && audio.state === 'running') audio.suspend().catch(() => {});
+        }, AUDIO_SLEEP_DELAY);
     }
 
     function feedback(kind) {
@@ -141,7 +154,12 @@
                 event.preventDefault();
                 close();
             });
-            dialog.addEventListener('close', stop);
+            // A close event arriving late, after the scanner was opened again, must not stop it.
+            dialog.addEventListener('close', () => {
+                if (dialog.open) return;
+                stop();
+                sleepAudio();
+            });
         }
 
         function setStatus(text, kind = '') {
@@ -205,6 +223,7 @@
 
         function close() {
             stop();
+            sleepAudio();
             if (dialog && dialog.open) dialog.close();
         }
 
@@ -267,7 +286,12 @@
             try {
                 const media = await navigator.mediaDevices.getUserMedia({
                     audio: false,
-                    video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}},
+                    // 15 frames a second are enough to aim and scan, and save the camera and the
+                    // preview about half their work (and battery) compared with the usual 30.
+                    video: {
+                        facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720},
+                        frameRate: {ideal: 15},
+                    },
                 });
                 if (current !== generation) {
                     media.getTracks().forEach(track => track.stop());
