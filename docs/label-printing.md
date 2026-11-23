@@ -2,7 +2,8 @@
 
 Labels for locations and items are printed from the inventory pages on Zebra (ZPL) and
 Brother P-touch printers. Printers are reached on the network (raw TCP, port 9100) or, when
-connected by USB, through a **print agent** on a computer next to them. Every job is logged with
+connected by USB or Bluetooth, through a **print agent** on a computer next to them; network printers the
+server cannot reach (e.g. in another network) are printed on by a print agent in their network. Every job is logged with
 what the printer reported: printed, failed (and why) or sent without confirmation.
 
 Every label is drawn by the server as an image, dot for dot at the printer's resolution, from a
@@ -148,7 +149,9 @@ right, so taking out stays visible longest.
      black and red.
 2. **Printers:** name, short name (used by the print agent), language, model (Brother: E550W,
    P700, P750W, P710BT, P900, P900W, P950NW, P910BT; sets the resolution), resolution (Zebra: 203/300/600 dpi), and the
-   connection: *network* with host and port, or *print agent*. Leave *reports its status* on
+   connection: *network, from the server* with host and port; *print agent (USB, Bluetooth)*, found by the
+   agent; or *network, via a print agent* with host, port and the agent that reaches it (see
+   [network printers via the agent](#network-printers-via-the-agent)). Leave *reports its status* on
    unless a printer cannot answer status requests. *Ask for its status every* (seconds, default
    60, 0: never): how often the worker checks a network printer between jobs. One printer is the default for the admin's
    print actions.
@@ -169,7 +172,7 @@ right, so taking out stays visible longest.
    * A Zebra cannot tell which labels are in it: set its **loaded labels** (label material it takes)
      whenever labels are changed: on its print agent's display (**Etiketten wählen**; in the admin the field
      is then read-only, as is the ribbon: the agent knows what is in its printers), for a network Zebra in
-     the admin. Only those are printed on, and only while the label length
+     the admin (one via a print agent: in the admin or on the agent's display). Only those are printed on, and only while the label length
      the printer measured (`~HS`, after calibration) matches their height within 2 mm; the width
      cannot be checked. The check is made when the dialog lists the labels and again right before a
      job is sent (also by print agents). Set its **loaded ribbon** likewise when changing ribbons: its material is
@@ -527,6 +530,17 @@ is no longer supported.)
    (as the admin's test print); a refusal (no label material it takes, printer inactive) is shown with its reason.
    Each job carries its subject's name (`subject`, e.g. the location), which the touch screen lists with the
    printer's jobs.
+7. <a id="network-printers-via-the-agent"></a>**Network printers via the agent** (since agent version 6.4):
+   a network printer the server cannot reach is added in **admin → Printers** with the connection *network, via a
+   print agent*, its host (name, IPv4 or IPv6 address, as the agent reaches it), port and agent. The poll's answer
+   names it among the agent's printers with `"network": {"host", "port", "model"}` (a Brother also with `dpi`; a
+   Zebra tells its model and resolution itself, `~HI`), under its short name, as it has no ID of its own. The
+   agent prints on it from then on (also before its next scan), checks it like its other printers and reports it
+   by its short name, so the printer from the admin gets its status and reported details, not a new one. Set to
+   another connection or deleted, the agent drops it with its next poll (and on switching servers). An agent
+   before 6.4 knows nothing of it: the printer is unavailable ("The print agent of this printer is too old for
+   network printers") until the agent is updated. Its labels and ribbon are set in the admin or on the agent's
+   display.
 
 Configuration: a JSON file, by default `label-agent/config.json` on the Pi's boot partition, else
 `/etc/label-agent/config.json`:
@@ -541,9 +555,10 @@ Configuration: a JSON file, by default `label-agent/config.json` on the Pi's boo
  "static_printers": [{"uid": "zebra-lan", "device": "tcp://192.0.2.10:9100", "language": "zpl"}]}
 ```
 
-`static_printers` adds printers the agent reaches otherwise (e.g. on the network, a Bluetooth printer
-on another RFCOMM channel as `bt://AA:BB:CC:DD:EE:FF/2`, or a fake printer); they are reported like USB
-printers under their `uid`. Trying it out on a laptop:
+`static_printers` adds printers the agent reaches otherwise (a Bluetooth printer on another RFCOMM channel as
+`bt://AA:BB:CC:DD:EE:FF/2`, or a fake printer); they are reported like USB printers under their `uid`. Network
+printers are better set up in the admin ([network printers via the agent](#network-printers-via-the-agent)): the
+Pi's configuration stays as it is (its system may be read-only). Trying it out on a laptop:
 `python3 -m label_printing.agent --server http://localhost:8000 --token …` (with
 `static_printers`, e.g. the simulator's, in a `--config` file). A server that redirects (e.g. another domain to
 `DEFAULT_URL`) is followed. The agent logs job numbers and sizes, not the labels' content.

@@ -35,6 +35,8 @@ MESSAGES = {
     "expired": _("Nobody picked up the job in time, so it was not printed."),
     "lease_expired": _("The print worker or agent did not report back."),
     "agent_offline": _("The print agent of this printer is offline."),
+    "agent_outdated": _("The print agent of this printer is too old for network printers: update it (version 6.4 "
+                        "or later)."),
     "inactive": _("The printer is switched off in the admin."),
     "wait_expired": _("No printer could print it in time, so it was not printed."),
     "subject_gone": _("What the label was for no longer exists."),

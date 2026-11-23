@@ -25,7 +25,7 @@ def rename(apps, old, new):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("label_printing", "0011_queue_as_an_offering"),
+        ("label_printing", "0012_network_printer_via_agent"),
     ]
 
     operations = [

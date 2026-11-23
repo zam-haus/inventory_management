@@ -11,7 +11,7 @@ entries and assets; its kind can only change while it has neither.
 
 Until migration `inventory.0058` assets were called **unique items** (model `UniqueItem`, field `unique_item`,
 subject type `"uniqueitem"`, search kind `unique`, addresses `/item/unique/…`). The migrations `inventory.0058`/`0059`,
-`maps.0007`/`0008` and `label_printing.0012` renamed the tables, columns, permission codenames, the change history's
+`maps.0007`/`0008` and `label_printing.0013` renamed the tables, columns, permission codenames, the change history's
 subject type and fields, the subject type, designs and rules of label templates, and the print jobs' subject types.
 The German front end keeps *Einzelobjekt*. The old names are not accepted any more: not in addresses (no redirects),
 search links, label designs, nor public data exports from before the rename. Rolling the database

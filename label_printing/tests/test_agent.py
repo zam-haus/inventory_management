@@ -7,12 +7,13 @@ import tempfile
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.test import LiveServerTestCase, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .. import services
-from ..agent import Link, Printers, Refused, servers_of
+from ..agent import Connection, Link, Printers, Refused, network_device, servers_of
 from ..api import printer_name
 from ..devices import usb
 from ..models import PrintAgent, Printer
@@ -217,6 +218,126 @@ class AgentApiTests(TestCase):
         self.assertEqual(self.post("print_agent_result", {"status": "maybe"}, pk=job.pk).status_code, 400)
 
 
+def network_zebra(agent, host="192.0.2.20", port=9100, slug="zebra-halle"):
+    """A Zebra in a network the server cannot reach, set up in the admin for the agent that can."""
+    printer = Printer.objects.create(name="Zebra Halle", slug=slug, language="zpl", transport="agent_network",
+                                     host=host, port=port, agent=agent)
+    medium = labels(printer, name="57 × 32", width_mm=57, height_mm=32)
+    return printer, medium
+
+
+@override_settings(**SETTINGS)
+class NetworkPrinterViaAgentTests(TestCase):
+    """Network printers the server cannot reach, set up in the admin with host, port and the agent that prints on
+    them: the poll's answer names them for the agent, which reports them by their short name."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.agent, cls.token = create_agent()
+        cls.printer, cls.medium = network_zebra(cls.agent)
+
+    def poll(self, version="6.4", printers=None):
+        return self.client.post(reverse("print_agent_poll"),
+                                json.dumps({"version": version, "busy": [], "printers": printers or {}}),
+                                content_type="application/json", headers={"Authorization": f"Bearer {self.token}"}
+                                ).json()
+
+    def test_needs_host_and_agent(self):
+        printer = Printer(name="Zebra", slug="zebra", language="zpl", transport="agent_network")
+        with self.assertRaises(ValidationError) as caught:
+            printer.clean()
+        self.assertEqual(set(caught.exception.message_dict), {"host", "agent"})
+        self.assertEqual(caught.exception.message_dict["agent"], ["Choose the print agent that prints on the printer."])
+        for host in ("192.0.2.20:9100", "tcp://zebra", "zebra halle", "zebra/1", "[fd00::20]", "fd00::20:9100x"):
+            printer = Printer(name="Zebra", slug="zebra", language="zpl", transport="agent_network", host=host,
+                              agent=self.agent)
+            with self.assertRaises(ValidationError, msg=host) as caught:
+                printer.clean()
+            self.assertEqual(set(caught.exception.message_dict), {"host"})
+        for host in (" zebra-halle.lan ", "192.0.2.20", "fd00::20"):
+            printer = Printer(name="Zebra", slug="zebra", language="zpl", transport="agent_network", host=host,
+                              agent=self.agent)
+            printer.clean()
+            self.assertEqual(printer.host, host.strip())
+
+    def test_poll_names_it_with_host_and_port(self):
+        Printer.objects.create(name="Brother Halle", slug="ptouch-halle", language="ptouch", model="P900W", dpi=360,
+                               transport="agent_network", host="fd00::21", port=9101, agent=self.agent)
+        # once on the agent, now reached by the server itself: not the agent's any more
+        Printer.objects.create(name="Zebra Büro", slug="zebra-buero", language="zpl", transport="network",
+                               host="192.0.2.30", agent=self.agent)
+        printers = self.poll()["printers"]
+        self.assertEqual(set(printers), {"zebra-halle", "ptouch-halle"})
+        self.assertEqual(printers["zebra-halle"]["network"], {"host": "192.0.2.20", "port": 9100, "model": ""})
+        self.assertEqual(printers["ptouch-halle"]["network"],
+                         {"host": "fd00::21", "port": 9101, "model": "P900W", "dpi": 360})
+
+    def test_reported_by_short_name(self):
+        status = {"ok": True, "errors": [], "label_length_dots": 256, "thermal_transfer": True}
+        self.poll(printers={"zebra-halle": {"device": "tcp://192.0.2.20:9100", "status": status,
+                                            "info": {"language": "zpl", "model": "GK420t", "dpi": 203}}})
+        self.assertEqual(Printer.objects.count(), 1)  # the printer from the admin, not a new one
+        self.printer.refresh_from_db()
+        self.assertEqual((self.printer.uid, self.printer.transport, self.printer.info["model"],
+                          self.printer.last_status["label_length_mm"]), (None, "agent_network", "GK420t", 32))
+        # another agent cannot claim it by its short name
+        _other, other_token = create_agent("other")
+        self.client.post(reverse("print_agent_poll"), json.dumps({"version": "6.4", "busy": [], "printers": {
+            "zebra-halle": {"info": {"language": "zpl"}}}}), content_type="application/json",
+            headers={"Authorization": f"Bearer {other_token}"})
+        self.printer.refresh_from_db()
+        self.assertEqual(self.printer.agent, self.agent)
+        self.assertEqual(Printer.objects.get(uid="zebra-halle").transport, "agent")  # a printer of its own
+
+    def test_jobs_only_for_agents_that_print_on_network_printers(self):
+        self.poll(version="6.3")
+        self.printer.refresh_from_db()
+        self.assertEqual(self.printer.unavailable_code(), "agent_outdated")
+        self.assertIn("update it (version 6.4 or later)", str(self.printer.unavailable_reason()))
+        with self.assertRaisesMessage(services.PrintError, "too old for network printers"):
+            services.submit(printer=self.printer, medium=self.medium, layout_key="test", subject_type="printer",
+                            subjects=[self.printer])
+        self.assertEqual(self.poll(version="6.4")["jobs"], [])
+        self.assertEqual(self.printer.unavailable_code(), "")
+        PrintAgent.objects.filter(pk=self.agent.pk).update(last_seen=timezone.now() - timedelta(seconds=31))
+        self.assertEqual(self.printer.unavailable_code(), "agent_offline")
+        self.poll()
+        job = services.submit(printer=self.printer, medium=self.medium, layout_key="test", subject_type="printer",
+                              subjects=[self.printer])
+        answer, = self.poll()["jobs"]
+        self.assertEqual((answer["id"], answer["printer"], answer["language"]), (job.pk, "zebra-halle", "zpl"))
+
+
+class NetworkDeviceTests(SimpleTestCase):
+    def test_addresses_of_network_printers_named_by_the_server(self):
+        self.assertEqual(network_device("192.0.2.20", 9100), "tcp://192.0.2.20:9100")
+        self.assertEqual(network_device("zebra.lan", 9101), "tcp://zebra.lan:9101")
+        self.assertEqual(network_device("fd00::20", 9100), "tcp://[fd00::20]:9100")
+        for host, port in (("", 9100), (None, 9100), ("a b", 9100), ("a/b", 9100), ("[::1]", 9100), ("zebra", 0),
+                           ("zebra", 70000), ("zebra", "9100"), ("zebra", True)):
+            with self.assertRaises(ValueError, msg=(host, port)):
+                network_device(host, port)
+
+    def test_printers_named_by_the_server_join_and_leave(self):
+        printers = Printers([{"uid": "static", "device": "tcp://192.0.2.1:9100", "language": "zpl"}], find=lambda: [])
+        printers.use_network({"zebra-halle": {"language": "zpl", "network": {"host": "192.0.2.20", "port": 9100,
+                                                                              "model": ""}},
+                              "ptouch-halle": {"language": "ptouch", "network": {"host": "192.0.2.21", "port": 9100,
+                                                                                  "model": "P900W", "dpi": 360}},
+                              "broken": {"language": "zpl", "network": {"host": "a b", "port": 9100}},
+                              "usb-0a5f-00a0-Z1": {"language": "zpl"}})
+        # printable at once, found with the next scan
+        self.assertEqual(printers.get("zebra-halle")["device"], "tcp://192.0.2.20:9100")
+        printers.identify = lambda printer: {}  # no Zebra there to ask
+        printers.scan()
+        self.assertEqual(set(printers.report()), {"static", "zebra-halle", "ptouch-halle"})
+        self.assertEqual(printers.report()["ptouch-halle"]["info"],
+                         {"language": "ptouch", "model": "P900W", "dpi": 360})
+        printers.use_network({})
+        printers.scan()
+        self.assertEqual((set(printers.report()), printers.get("zebra-halle")), ({"static"}, None))
+
+
 class UsbDiscoveryTests(SimpleTestCase):
     def fake_sysfs(self, devices):
         root = temporary_directory(self)
@@ -296,6 +417,45 @@ class AgentTests(SimulatedPrinters, LiveServerTestCase):
         job.refresh_from_db()
         self.assertEqual((job.status, job.claimed_by), ("done", "pi-lager"))  # the agent's name in the admin
         self.assertEqual(len(self.zebra_output.printed), 1)
+
+    def test_network_printer_from_the_admin(self):
+        """A printer set up in the admin as a network printer via this agent: named in the poll's answer, printed
+        on, checked and reported by its short name."""
+        printer = Printer.objects.create(name="Zebra Halle", slug="zebra-halle", language="zpl",
+                                         transport="agent_network", host="127.0.0.1", port=self.zebra_server.port,
+                                         agent=self.agent)
+        medium = labels(printer, name="57 × 32", width_mm=57, height_mm=32)
+        self.link.poll_once()  # the server learns the agent's version; the agent learns the printer
+        job = services.submit(printer=printer, medium=medium, layout_key="test", subject_type="printer",
+                              subjects=[printer])
+        self.assertTrue(self.link.poll_once())  # printed before any scan found it
+        self.printers.wait_idle()
+        job.refresh_from_db()
+        self.assertEqual((job.status, job.claimed_by), ("done", "pi-lager"))
+        self.assertEqual(len(self.zebra_output.printed), 1)
+
+        self.printers.static.clear()
+        self.printers.scan()
+        self.printers.check()
+        self.link.poll_once()
+        printer.refresh_from_db()
+        self.assertEqual((printer.info["model"], printer.last_status["ok"]), ("GK420t", True))
+        self.assertEqual(Printer.objects.filter(transport="agent_network").count(), 1)
+        self.assertEqual(Printer.objects.count(), 1)  # the static ones were never reported
+
+        # moved to the server (or deleted): the agent lets it go; switching servers forgets it too
+        Printer.objects.filter(pk=printer.pk).update(transport="network")
+        self.link.poll_once()
+        self.printers.scan()
+        self.assertNotIn("zebra-halle", self.printers.report())
+        Printer.objects.filter(pk=printer.pk).update(transport="agent_network")
+        self.link.poll_once()
+        connection = Connection([{"url": self.live_server_url, "token": "a"}, {"url": "http://192.0.2.9", "token": "b"}],
+                                self.printers, {}, "pi-test", link=lambda *args: type("Idle", (), {
+                                    "start": lambda link: None, "stop": lambda link: None})())
+        connection.link = self.link
+        self.assertTrue(connection.switch(1))
+        self.assertIsNone(self.printers.get("zebra-halle"))
 
     def test_deactivated_or_deleted_agent_is_refused(self):
         self.link.poll_once()

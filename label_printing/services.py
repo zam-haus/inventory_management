@@ -263,7 +263,7 @@ def jobs_for_agent(agent, busy=(), found=None):
     expire_stale()
     if not agent.is_active:
         return []
-    printers = (agent.printers.filter(is_active=True, transport=Printer.Transport.AGENT)
+    printers = (agent.printers.filter(is_active=True, transport__in=Printer.VIA_AGENT)
                 .exclude(uid__in=busy).exclude(slug__in=busy).select_related("loaded_medium", "loaded_ribbon"))
     found = {} if found is None else found
     return [job for printer in printers if (job := take(printer, agent.name, agent, found))]
@@ -412,7 +412,8 @@ def loaded_stock(printer):
 
 
 def agent_printers(agent):
-    """What the agent needs to know of its printers: name, whether active, how to check them; a Zebra's media and
+    """What the agent needs to know of its printers: name, whether active, how to check them; for a network printer
+    via the agent its host and port (Brother: model and resolution; a Zebra tells them itself); a Zebra's media and
     ribbons and which are loaded (to set them on the agent's display), and whether the ribbon suits the labels."""
     answer = {}
     materials = list(LabelStock.Ribbon.values)  # wax, wax/resin, resin
@@ -422,6 +423,11 @@ def agent_printers(agent):
     for printer in agent.printers.select_related("loaded_medium", "loaded_ribbon"):
         entry = {"name": printer.name, "active": printer.is_active, "language": printer.language,
                  "check_status": printer.reports_status, "offset_x": printer.offset_x, "offset_y": printer.offset_y}
+        if printer.transport == Printer.Transport.AGENT_NETWORK:  # the agent prints on it over the network
+            entry["network"] = {"host": printer.host, "port": printer.port, "model": printer.model,
+                                **({"dpi": printer.dpi} if printer.language == Printer.Language.PTOUCH else {})}
+        elif printer.transport != Printer.Transport.AGENT:
+            continue  # a printer of the agent's once, now reached by the server
         if printer.language == Printer.Language.PTOUCH:  # the tape it reported, by article number (TZe-231)
             ids = printer.loaded_stock_ids()  # the likeliest first
             stocks = sorted(LabelStock.objects.filter(pk__in=ids), key=lambda stock: ids.index(stock.pk))
