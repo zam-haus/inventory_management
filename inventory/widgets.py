@@ -1,9 +1,9 @@
 """Form widgets for the frontend."""
 from dal import autocomplete
 from django.contrib.admin.widgets import get_select2_language
-from django.forms import Media, Select, Textarea, TextInput
+from django.forms import ClearableFileInput, Media, MultiWidget, NumberInput, Select, Textarea, TextInput
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 
@@ -216,3 +216,50 @@ class MarkdownEditor(Textarea):
         attrs["data-uploading"] = gettext("Uploading the image…")
         attrs["data-image-label"] = gettext("Add image")
         return attrs
+
+
+class MultipleFileInput(ClearableFileInput):
+    """
+    Any number of files (forms.MultipleFileField). With JavaScript (multiple_files.js), each choice adds its files to
+    those chosen before, so files from different folders can be chosen one after another; the chosen files are listed
+    below the field, each with a button to remove it. Without it, each choice replaces the last.
+    """
+
+    allow_multiple_selected = True
+
+    class Media:
+        js = ["inventory/multiple_files.js"]
+
+    def build_attrs(self, *args, **kwargs):
+        attrs = super().build_attrs(*args, **kwargs)
+        attrs["data-multiple-files"] = ""
+        attrs["data-remove-label"] = gettext("Remove %(name)s")
+        attrs["data-remove-icon"] = escape(icon("x-lg"))  # escaped: safe markup would be put into the attribute as is
+        return attrs
+
+
+class IntervalInput(MultiWidget):
+    """A number and its unit side by side (forms.IntervalField); the value is in days, shown in the largest unit that
+    fits evenly (models.logbook.split_interval)."""
+
+    template_name = "inventory/widgets/interval.html"
+
+    def __init__(self, units, attrs=None):
+        super().__init__([NumberInput(attrs={"min": 1, "inputmode": "numeric", "class": "form-control"}),
+                          Select(choices=units, attrs={"class": "form-select"})], attrs)
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        # A class given to the whole (e.g. by django-bootstrap5) would reach both: the number is a field, the unit a select.
+        number, unit = context["widget"]["subwidgets"]
+        number["attrs"]["class"] = "form-control"
+        unit["attrs"]["class"] = "form-select interval-unit"
+        unit["attrs"]["aria-label"] = gettext("Unit")
+        return context
+
+    def id_for_label(self, id_):
+        return f"{id_}_0" if id_ else id_
+
+    def decompress(self, value):
+        from .models.logbook import split_interval
+        return list(split_interval(int(value))) if value else [None, 30]

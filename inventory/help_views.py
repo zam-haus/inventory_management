@@ -17,7 +17,7 @@ from .location_display import CATEGORY_ICONS
 from .models import Location, LocationType
 
 # Sections the contextual links point to ({% help_link %}); renaming one breaks those links.
-ANCHORS = ("ueberblick", "sachen", "zamid", "baum", "typen", "regeln", "codes")
+ANCHORS = ("ueberblick", "sachen", "zamid", "baum", "typen", "regeln", "codes", "logbuch")
 
 def help_link(anchor, text=None):
     """A quiet "More about this" link to one section of the help page ({% help_link %})."""

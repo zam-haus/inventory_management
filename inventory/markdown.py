@@ -18,6 +18,8 @@ MARKDOWN_FIELDS = [
     ("inventory.Item", "description"),
     ("inventory.Asset", "notes"),
     ("inventory.LogbookEntry", "text"),
+    ("inventory.LogbookTemplate", "text"),
+    ("inventory.LogbookTemplate", "guidance"),
 ]
 UNUSED_AFTER = datetime.timedelta(days=1)
 
@@ -27,10 +29,13 @@ def image_url_prefix():
     return settings.MEDIA_URL + MarkdownImage.FOLDER
 
 
-def is_used(image):
-    """Whether a Markdown text refers to the image, by its folder (its URL may be quoted in the text)."""
+def is_used(image, leaving_out=()):
+    """Whether a Markdown text refers to the image, by its folder (its URL may be quoted in the text); the texts of
+    the models in `leaving_out` (labels as in MARKDOWN_FIELDS) do not count."""
     folder = str(PurePosixPath(image.image.name).parent)
     for label, field in MARKDOWN_FIELDS:
+        if label in leaving_out:
+            continue
         model = apps.get_model(label)
         if model._base_manager.filter(**{f"{field}__contains": folder}).exists():
             return True

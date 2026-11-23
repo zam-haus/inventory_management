@@ -1,4 +1,4 @@
-{% load i18n icons actions mytemplatetags %}
+{% load i18n icons actions mytemplatetags navigation %}
 {# The logbook of an asset (logbook_views.panel_context, docs/logbook.md): what is to be done, then the entries. #}
 {# The buttons open the dialog (logbook_modal.html) prefilled through their data-logbook-* attributes (logbook.js). #}
 <section class="item-panel logbook" id="logbook" aria-labelledby="logbook-heading">
@@ -19,9 +19,8 @@
         <li class="logbook-todo-item logbook-state-{{ duty.state }}">
             <span class="logbook-todo-what">{% include "inventory/logbook_priority.html" with priority=duty.priority %}{{ duty.topic }}</span>
             <span class="logbook-todo-when">{% if duty.defect %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}defect found on {{ date }}{% endblocktrans %}{% elif duty.is_due %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}due since {{ date }}{% endblocktrans %}{% else %}{% blocktrans with date=duty.due_on|date:"SHORT_DATE_FORMAT" %}next on {{ date }}{% endblocktrans %}{% endif %}</span>
-            {% if logbook_form and perms.inventory.record_inspection %}{# the next one of the same kind; after a duty, an inspection #}
-            {% if duty.entry.kind == "maintenance" %}{% firstof "maintenance" as kind %}{% else %}{% firstof "inspection" as kind %}{% endif %}
-            <a class="btn btn-sm btn-success logbook-todo-action" href="{% url 'add_logbook_entry' object.pk %}?kind={{ kind }}&amp;topic={{ duty.topic|urlencode }}" data-modal-open="logbook-modal" data-logbook-kind="{{ kind }}" data-logbook-topic="{{ duty.topic }}">{% icon "clipboard-check" %} {% trans "Enter" %}</a>
+            {% if logbook_form and perms.inventory.record_inspection %}{# the next inspection or maintenance of the topic #}
+            <a class="btn btn-sm btn-success logbook-todo-action" href="{% url 'add_logbook_entry' object.pk %}?kind=inspection&amp;topic={{ duty.topic|urlencode }}" data-modal-open="logbook-modal" data-logbook-kind="inspection" data-logbook-topic="{{ duty.topic }}">{% icon "clipboard-check" %} {% trans "Enter" %}</a>
             {% endif %}
         </li>
         {% endfor %}
@@ -41,4 +40,5 @@
         {% include 'inventory/logbook_entry.html' %}
         {% endfor %}
     </ol>
+    <p class="logbook-help">{% help_link "logbuch" _("Which kind of entry fits?") %}</p>
 </section>

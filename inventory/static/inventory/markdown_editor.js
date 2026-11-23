@@ -4,13 +4,14 @@
 // the URL the server answers. The image button opens the device's file choice (on phones: camera or gallery)
 // instead of the editor's own image popup, which does not fit narrow screens. Without an upload URL (empty
 // data-markdown-editor) there is no image button, and pasted or dropped images are left out. Resetting the form
-// (e.g. closing its modal) resets the editor as well.
+// (e.g. closing its modal) resets the editor as well, and a "markdown-editor-update" event on the textarea has it show
+// the textarea's value set by a script.
 (() => {
     if (!window.toastui?.Editor) return;
     const language = (document.documentElement.lang || '').toLowerCase().startsWith('de') ? 'de-DE' : 'en-US';
     // Only what the rendering keeps (templatetags/mytemplatetags.py, MARKDOWN_TAGS); one group, so that all
     // buttons fit beside each other on a phone.
-    const toolbarItems = image => [['heading', 'bold', 'italic', 'ul', 'ol', 'link', ...(image ? [image] : [])]];
+    const toolbarItems = image => [['heading', 'bold', 'italic', 'ul', 'ol', 'task', 'link', ...(image ? [image] : [])]];
 
     function csrfToken(form) {
         return form?.querySelector('[name=csrfmiddlewaretoken]')?.value
@@ -30,6 +31,9 @@
     }
 
     function setup(textarea) {
+        // Once per field, even if a page loads this script twice (e.g. with the media of two forms).
+        if ('markdownEditorReady' in textarea.dataset) return;
+        textarea.dataset.markdownEditorReady = '';
         const holder = document.createElement('div');
         holder.className = 'markdown-editor';
         holder.dataset.observerPrivate = '';  // not for observers of the whole page (observer_guard.js)
@@ -91,6 +95,13 @@
             event.preventDefault();
             editor.focus();
         }));
+        // A script that sets the textarea's value (e.g. a template, logbook.js) has the editor show it; the textarea
+        // then holds it as the editor writes it (e.g. "* [ ]" for "- [ ]"), right away.
+        textarea.addEventListener('markdown-editor-update', () => {
+            editor.setMarkdown(textarea.value, false);
+            textarea.value = editor.getMarkdown();
+            changed = false;
+        });
         // Read the reset value after the reset (the "reset" event comes before it).
         textarea.form?.addEventListener('reset', () => queueMicrotask(() => {
             editor.setMarkdown(textarea.value, false);
@@ -99,5 +110,8 @@
         }));
     }
 
-    document.querySelectorAll('textarea[data-markdown-editor]').forEach(setup);
+    // Also where the script comes before the fields, e.g. in the admin's <head>.
+    const start = () => document.querySelectorAll('textarea[data-markdown-editor]').forEach(setup);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
 })();

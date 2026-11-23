@@ -138,7 +138,7 @@ TRACKED = {
     "itemfile": (("file", "description", "internal", "asset"), set()),
     "itembarcode": (("data", "type"), set()),
     # Without who did it (shown in the logbook only with view_changelog_actor) and when it was notified.
-    "logbookentry": (("kind", "topic", "result", "occurred_on", "interval_months", "next_due", "priority",
+    "logbookentry": (("kind", "topic", "result", "occurred_on", "interval_days", "next_due", "priority",
                       "follow_up_on"), set()),
 }
 # Shown by the action instead of as changed fields.

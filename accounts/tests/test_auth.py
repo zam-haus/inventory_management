@@ -40,6 +40,8 @@ class LocalMembershipTests(TestCase):
         expected -= {("inventory", "add_labeltemplaterule"), ("inventory", "change_labeltemplaterule")}
         # Former codes stay blocked; only admins add or remove them (docs/location-structure.md).
         expected -= {("inventory", "add_locationformercode"), ("inventory", "change_locationformercode")}
+        # Topic templates of the logbook are kept in the admin (docs/logbook.md).
+        expected -= {("inventory", "add_logbooktemplate"), ("inventory", "change_logbooktemplate")}
         # The cleanup of items and categories is an admin tool (docs/item-cleanup.md).
         expected -= {("inventory", "add_cleanupimport"), ("inventory", "change_cleanupimport")}
         # The printable inventory is internal (inventory/migrations/0029_print_inventory_permission).
@@ -48,6 +50,8 @@ class LocalMembershipTests(TestCase):
         expected.add(("inventory", "claim_labelid"))
         # The change log, without who made the changes (inventory/migrations/0046_change_log)
         expected.add(("inventory", "view_changelog"))
+        # Logbooks are not public: the local group sees them (inventory/migrations/0060_logbook)
+        expected.add(("inventory", "view_logbookentry"))
         # Label printing: printing only (label_printing/migrations/0002_grant_print_label)
         expected.add(("label_printing", "print_label"))
         self.assertEqual(actual, expected)

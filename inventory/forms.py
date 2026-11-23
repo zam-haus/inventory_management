@@ -6,15 +6,15 @@ from crispy_bootstrap5.bootstrap5 import FloatingField
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms import (
-    BooleanField, CharField, CheckboxInput, CheckboxSelectMultiple, ChoiceField, ClearableFileInput, DateInput,
+    BooleanField, CharField, CheckboxInput, CheckboxSelectMultiple, ChoiceField, DateInput,
     DecimalField, FileField, FileInput, Form, HiddenInput, IntegerField, ModelChoiceField, ModelForm,
-    ModelMultipleChoiceField, NullBooleanSelect, NumberInput, RadioSelect, Select, SelectMultiple, Textarea, TextInput,
-    UUIDField,
+    ModelMultipleChoiceField, MultiValueField, NullBooleanSelect, NumberInput, RadioSelect, Select, SelectMultiple, Textarea, TextInput,
+    TypedChoiceField, UUIDField,
 )
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from extra_views import InlineFormSetFactory
 from django.utils.html import format_html
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 from dal import autocomplete
 
 
@@ -27,7 +27,7 @@ from .models import (
     Asset, UsageLevel, LabelId, LogbookEntry, LogbookFile,
 )
 from .widgets import (NEW_ITEM_PREFIX, AutocompleteSelect, CategorySelect, ItemOrNewSelect, LabelCodeInput,
-                      LocationSelect, MarkdownEditor)
+                      IntervalInput, LocationSelect, MarkdownEditor, MultipleFileInput)
 from .label_ids import core as label_id_core, naming as label_id_naming, parsing as label_id_parsing
 from .label_ids.lookup import annotate_label_code
 
@@ -1477,10 +1477,6 @@ class MoveAssetForm(ModelForm):
         self.fields["location"].required = True
 
 
-class MultipleFileInput(ClearableFileInput):
-    allow_multiple_selected = True
-
-
 class MultipleFileField(FileField):
     """Any number of files; cleans to a list."""
 
@@ -1494,6 +1490,27 @@ class MultipleFileField(FileField):
         return [super().clean(data, initial)] if data else []
 
 
+class IntervalField(MultiValueField):
+    """An interval entered as a number of days, weeks (7 days), months (30) or years (365); cleans to days."""
+
+    UNITS = [(1, pgettext_lazy("interval unit", "days")), (7, pgettext_lazy("interval unit", "weeks")),
+             (30, pgettext_lazy("interval unit", "months")), (365, pgettext_lazy("interval unit", "years"))]
+
+    def __init__(self, **kwargs):
+        # From the model field (the parts check these) or the admin (its own widget): this field has its own.
+        for key in ("max_length", "min_value", "max_value", "step_size", "widget"):
+            kwargs.pop(key, None)
+        # Without a number there is no interval, whatever the unit says.
+        fields = (IntegerField(min_value=1, required=False),
+                  TypedChoiceField(choices=self.UNITS, coerce=int, required=False, empty_value=None))
+        super().__init__(fields, widget=IntervalInput(self.UNITS), require_all_fields=False, **kwargs)
+
+    def compress(self, data_list):
+        if not data_list or data_list[0] in (None, ""):
+            return None
+        return data_list[0] * (data_list[1] or 30)
+
+
 class LogbookEntryForm(ModelForm):
     """
     A new logbook entry of an asset (logbook_views). What a kind has no use for is dropped, so switching the
@@ -1501,19 +1518,19 @@ class LogbookEntryForm(ModelForm):
     outside company). Inspections, maintenance and inspection duties need inventory.record_inspection.
     """
 
-    CHAIN_FIELDS = ("topic", "result", "interval_months", "next_due", "priority")
+    CHAIN_FIELDS = ("topic", "result", "interval_days", "next_due", "priority")
 
     class Meta:
         model = LogbookEntry
-        fields = ["kind", "occurred_on", "topic", "result", "interval_months", "next_due", "priority",
+        fields = ["kind", "occurred_on", "topic", "result", "interval_days", "next_due", "priority",
                   "follow_up_on", "text", "performed_by_name", "follow_up_of"]
+        field_classes = {"interval_days": IntervalField}
         widgets = {
             "kind": Select(attrs={"data-logbook-kind": ""}),
             "occurred_on": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "topic": TextInput(attrs={"list": "logbook-topics", "autocomplete": "off"}),
             "result": RadioSelect,
-            "priority": RadioSelect,
-            "interval_months": NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
+            "priority": Select,  # beside the topic, which brings it (logbook.js)
             "next_due": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "follow_up_on": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "text": MarkdownEditor,
@@ -1533,7 +1550,12 @@ class LogbookEntryForm(ModelForm):
                  if value not in LogbookEntry.INSPECTION_KINDS or user.has_perm("inventory.record_inspection")]
         self.fields["kind"].choices = [("", "–"), *kinds]
         self.fields["result"].choices = LogbookEntry.Result.choices
-        self.fields["priority"].choices = [("", _("No priority")), *LogbookEntry.Priority.choices]
+        # Highest first; below it what each one is for, short enough beside the topic; the longer explanation is a
+        # tooltip (and on the help page).
+        priority = self.fields["priority"]
+        priority.choices = [*reversed(LogbookEntry.Priority.choices), ("", _("No priority"))]
+        priority.widget.attrs["title"] = priority.help_text
+        priority.help_text = _("Red: prevent injuries. Yellow: prevent damage to property.")
         self.fields["follow_up_of"].queryset = asset.logbook.filter(follow_up_on__isnull=False)
         name = self.fields["performed_by_name"]
         name.label = _("Done by someone else")
@@ -1549,7 +1571,7 @@ class LogbookEntryForm(ModelForm):
         cleaned = super().clean()
         kind = cleaned.get("kind")
         if kind not in LogbookEntry.DUTY_KINDS:
-            cleaned.update(topic="", result="", interval_months=None, next_due=None, priority=None)
+            cleaned.update(topic="", result="", interval_days=None, next_due=None, priority=None)
         else:
             cleaned["follow_up_on"] = None
         if kind == LogbookEntry.Kind.OBLIGATION:

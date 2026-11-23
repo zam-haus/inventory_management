@@ -7,7 +7,7 @@ from django.urls import reverse
 from accounts.models import Team
 from ..label_ids.testing import SETTINGS
 from ..models import Category, Item, Location, LogbookEntry, Asset
-from .test_logbook import TODAY, Kind, LogbookFixture, Result, days
+from .test_logbook import TODAY, Kind, LogbookFixture, Result, days, grant
 
 
 @override_settings(**SETTINGS, LOGBOOK_DUE_SOON_DAYS=30)
@@ -70,13 +70,19 @@ class AssetListTests(LogbookFixture, TestCase):
 
     def test_the_logbook_in_brief_and_needing_attention(self):
         self.entry(Kind.FAILURE, asset=self.other, text="Smoke")
-        self.entry(Kind.INSPECTION, on=days(-1), topic="DGUV V3", result=Result.OK, interval_months=12,
+        self.entry(Kind.INSPECTION, on=days(-1), topic="DGUV V3", result=Result.OK, interval_days=365,
                    priority=LogbookEntry.Priority.HIGH)
         response = self.client.get(self.url)
+        self.assertNotContains(response, "reported on")  # logbooks are not public
+        self.assertNotContains(response, 'name="attention"')
+        self.assertEqual(len(self.shown(self.client.get(self.url, {"attention": "on"}))), 4)  # no filter by them
+        grant(self.member, "view_logbookentry")
+        self.client.force_login(self.member)
+        response = self.client.get(self.url, {"view": "all"})
         self.assertContains(response, "reported on")
         self.assertContains(response, "DGUV V3: next on")
         self.assertNotContains(response, "Kim Tester")
-        attention = self.client.get(self.url, {"attention": "on"})
+        attention = self.client.get(self.url, {"attention": "on", "view": "all"})
         self.assertEqual(self.shown(attention), [self.other])
 
     def test_only_the_results_for_the_live_filter(self):

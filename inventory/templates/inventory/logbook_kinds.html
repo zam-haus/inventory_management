@@ -1,0 +1,4 @@
+{# When to use which kind of logbook entry ({% logbook_kinds %}). #}
+<dl class="logbook-kinds">
+    {% for kind, label, text in kinds %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
+</dl>

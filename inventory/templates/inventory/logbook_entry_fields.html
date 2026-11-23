@@ -1,4 +1,4 @@
-{% load i18n django_bootstrap5 %}
+{% load i18n django_bootstrap5 icons logbook_tags mytemplatetags %}
 {# The fields of a new logbook entry, in the dialog and on its own page (forms.LogbookEntryForm). #}
 {# data-logbook-show: the kinds a field is for (logbook.js shows only those); without JavaScript, all are shown. #}
 <div class="logbook-fields" data-logbook-fields>
@@ -11,21 +11,58 @@
         <div class="col-7">{% bootstrap_field form.kind %}</div>
         <div class="col-5">{% bootstrap_field form.occurred_on %}</div>
     </div>
-    <div data-logbook-show="inspection maintenance obligation">
-        {% bootstrap_field form.topic %}
-        <datalist id="logbook-topics">{% for preset in logbook_topics.values %}<option value="{{ preset.topic }}">{% endfor %}</datalist>
-        {{ logbook_topics|json_script:"logbook-topic-presets" }}
+    {# What the chosen kind is for (logbook.js shows the one of the kind), and all kinds to compare. #}
+    <div class="logbook-kind-help">
+        {% logbook_kind_texts as kind_texts %}
+        {% for kind, text in kind_texts %}<p class="form-text mt-0" data-logbook-show="{{ kind }}" hidden>{{ text }}</p>{% endfor %}
+        <details class="logbook-kinds-details">
+            <summary>{% icon "question-circle" %} {% trans "Which kind fits?" %}</summary>
+            {% logbook_kinds %}
+        </details>
     </div>
-    <div data-logbook-show="inspection maintenance">{% bootstrap_field form.result %}</div>
-    <div class="row g-2" data-logbook-show="inspection maintenance obligation">
-        <div class="col-5">{% bootstrap_field form.interval_months %}</div>
-        <div class="col-7">{% bootstrap_field form.next_due %}</div>
+    <div data-logbook-show="inspection obligation">
+        {# The priority beside the topic: the topic's previous entry or its template brings it (logbook.js). #}
+        <div class="row g-2">
+            <div class="col-sm-7">{% bootstrap_field form.topic %}</div>
+            <div class="col-sm-5">{% bootstrap_field form.priority %}</div>
+        </div>
+        {# Chips that fill in the topic (logbook.js), only for a new entry without a topic given (e.g. by "Enter" of a #}
+        {# due duty): those used for the item, then typical ones while the asset has few entries (topic_choices). #}
+        <div class="logbook-topic-choices" data-logbook-topic-choices hidden>
+            {% if logbook_topics.used %}
+                <div class="logbook-topic-group">
+                    <span class="logbook-topic-group-label">{% trans "Used for this item" %}</span>
+                    {% for preset in logbook_topics.used %}<button type="button" class="logbook-topic-choice" data-topic-choice="{{ preset.topic }}" aria-pressed="false">{{ preset.topic }}</button>{% endfor %}
+                </div>
+            {% endif %}
+            {% if logbook_topics.typical %}
+            <div class="logbook-topic-group">
+                <span class="logbook-topic-group-label">{% trans "Typical" %}</span>
+                {% for preset in logbook_topics.typical %}<button type="button" class="logbook-topic-choice" data-topic-choice="{{ preset.topic }}" aria-pressed="false">{{ preset.topic }}</button>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {# How the chosen topic is done (its template's guidance; logbook.js shows the one of the topic entered). #}
+        {% for key, guidance in logbook_topics.guidance %}
+        <aside class="logbook-guidance" data-guidance-topic="{{ key }}" hidden>
+            <p class="logbook-guidance-title">{% icon "info-circle" %} {% trans "How it is done" %}</p>
+            <div class="markdown">{{ guidance|markdown }}</div>
+        </aside>
+        {% endfor %}
+        <datalist id="logbook-topics">{% for preset in logbook_topics.presets.values %}<option value="{{ preset.topic }}">{% endfor %}</datalist>
+        {{ logbook_topics.presets|json_script:"logbook-topic-presets" }}
     </div>
-    <div data-logbook-show="inspection maintenance obligation">{% bootstrap_field form.priority %}</div>
     {% bootstrap_field form.text %}
-    <div data-logbook-show="failure repair incident note">{% bootstrap_field form.follow_up_on %}</div>
+    {# The result after the text, e.g. a checklist from the topic's template (logbook.js). #}
+    <div data-logbook-show="inspection">{% bootstrap_field form.result %}</div>
+    <div data-logbook-show="failure repair note">{% bootstrap_field form.follow_up_on %}</div>
     {% bootstrap_field form.performed_by_name %}
     {% bootstrap_field form.files %}
     {% if form.errors %}<p class="text-muted small">{% trans "Files chosen before have to be chosen again." %}</p>{% endif %}
     {% bootstrap_field form.files_internal %}
+    {# What comes next, at the end: after what was done and who did it. #}
+    <div class="row g-2" data-logbook-show="inspection obligation">
+        <div class="col-sm-6">{% bootstrap_field form.interval_days %}</div>
+        <div class="col-sm-6">{% bootstrap_field form.next_due %}</div>
+    </div>
 </div>

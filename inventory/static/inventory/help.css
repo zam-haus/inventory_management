@@ -158,3 +158,12 @@
 @media (prefers-reduced-motion: reduce) {
     .help-overlay.fade .modal-dialog, .help-overlay.fade:not(.show) { transform: none; transition: none; }
 }
+/* When to use which kind of logbook entry (logbook_kinds.html): in the help's logbook section and in the entry
+   dialog, so here, as help.css is on every page. */
+.logbook-kinds { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; font-size: .875rem; }
+.logbook-kinds dt { font-weight: 600; }
+.logbook-kinds dd { margin: 0; color: #495057; }
+@media (max-width: 575.98px) {
+    .logbook-kinds { grid-template-columns: 1fr; gap: 0; }
+    .logbook-kinds dd { margin-bottom: .5rem; }
+}

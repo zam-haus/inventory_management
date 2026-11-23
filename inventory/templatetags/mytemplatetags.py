@@ -15,8 +15,10 @@ register = template.Library()
 # Descriptions are public; everything else written in Markdown is removed.
 MARKDOWN_TAGS = {
     "p", "br", "strong", "em", "a", "ul", "ol", "li", "code", "pre", "blockquote",
-    "h3", "h4", "h5", "h6", "hr", "img",
+    "h3", "h4", "h5", "h6", "hr", "img", "input",
 }
+# A checklist item ("- [ ] …", "- [x] …"; _TaskList) starts with this; the box is shown, never edited.
+TASK = re.compile(r"\[([ xX])\] ")
 IMAGE = re.compile(r"<img\b[^>]*>")
 IMAGE_SOURCE = re.compile(r'\ssrc="[^"]+"')
 
@@ -47,6 +49,30 @@ class _HeadingsBelowTheSection(Treeprocessor):
 class _HeadingsBelowTheSectionExtension(Extension):
     def extendMarkdown(self, md):
         md.treeprocessors.register(_HeadingsBelowTheSection(md), "headings_below_the_section", 5)
+
+
+class _TaskList(Treeprocessor):
+    """Checklists as the editor writes them ("- [ ] open", "- [x] done"): each such list item starts with a ticked
+    or empty box (render_markdown makes every box a disabled checkbox)."""
+
+    def run(self, root):
+        for item in root.iter("li"):
+            holder = item[0] if len(item) and item[0].tag == "p" and not (item.text or "").strip() else item
+            match = TASK.match(holder.text or "")
+            if not match:
+                continue
+            box = holder.makeelement("input", {"type": "checkbox"})
+            if match[1] in "xX":
+                box.set("checked", "checked")
+            box.tail = " " + holder.text[match.end():]
+            holder.text = ""
+            holder.insert(0, box)
+            item.set("class", "task-list-item")
+
+
+class _TaskListExtension(Extension):
+    def extendMarkdown(self, md):
+        md.treeprocessors.register(_TaskList(md), "task_list", 4)
 def _embedded_images_only(tag, attribute, value):
     """Images only from the folder of embedded images (MarkdownImage), never from elsewhere."""
     if tag == "img" and attribute == "src" and (not value.startswith(image_url_prefix()) or ".." in value):
@@ -56,9 +82,14 @@ def _embedded_images_only(tag, attribute, value):
 
 def render_markdown(text):
     # nl2br keeps the line breaks of descriptions written before Markdown.
-    html = markdown_lib.markdown(text or "", extensions=["nl2br", "sane_lists", _HeadingsBelowTheSectionExtension()])
+    html = markdown_lib.markdown(text or "", extensions=[
+        "nl2br", "sane_lists", _HeadingsBelowTheSectionExtension(), _TaskListExtension()])
     html = nh3.clean(
-        html, tags=MARKDOWN_TAGS, attributes={"a": {"href", "title"}, "img": {"src", "alt", "title"}},
+        html, tags=MARKDOWN_TAGS,
+        attributes={"a": {"href", "title"}, "img": {"src", "alt", "title"}, "input": {"checked"}},
+        # Any input, also one written as HTML, is a checkbox that cannot be changed.
+        set_tag_attribute_values={"input": {"type": "checkbox", "disabled": "disabled"}},
+        allowed_classes={"li": {"task-list-item"}},
         url_schemes={"http", "https", "mailto"}, link_rel="nofollow noopener noreferrer",
         attribute_filter=_embedded_images_only,
     )

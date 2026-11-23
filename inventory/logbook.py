@@ -1,9 +1,9 @@
 """
 What the logbooks say is to be done (docs/logbook.md), and who is responsible for it.
 
-- An inspection duty is due on the next due date of the latest inspection, maintenance or inspection duty
+- An inspection duty is due on the next due date of the latest inspection (or maintenance) or inspection duty
   entry of its topic; right away after a defect; not at all once an entry sets no next date.
-- A failure stays open until a later repair or an inspection or maintenance without a defect.
+- A failure stays open until a later repair or an inspection (or maintenance) without a defect.
 - A follow-up is pending from its date until a later entry settles it (follow_up_of).
 
 Responsible for an asset are its responsible person and team; without them, the responsible teams of
@@ -22,6 +22,33 @@ from accounts.models import Team, email_addresses
 from .models import Location, LogbookEntry, Asset
 
 Kind, Result = LogbookEntry.Kind, LogbookEntry.Result
+Priority = LogbookEntry.Priority
+
+# Typical topics of inspections and maintenance, with the priority they suggest (docs/logbook.md: red for the safety
+# of people, yellow for protecting the machine); no interval, which depends on the asset. The dialog offers the
+# topics used most in the inventory and fills up from these, in this order, while few are used
+# (logbook_views.typical_topics).
+TYPICAL_TOPICS = [
+    ("DGUV V3", Priority.HIGH),
+    (_("Visual inspection"), Priority.HIGH),
+    (_("Lubrication"), Priority.MEDIUM),
+    (_("Guards and safety devices"), Priority.HIGH),
+    (_("Cleaning"), None),
+    (_("Oil change"), Priority.MEDIUM),
+    (_("Emergency stop"), Priority.HIGH),
+    (_("Filter change"), Priority.MEDIUM),
+    (_("Dust extraction"), Priority.HIGH),
+    (_("Belts and chains"), Priority.MEDIUM),
+    (_("Pressure vessel"), Priority.HIGH),
+    (_("Safety valve"), Priority.HIGH),
+    (_("Drain condensate"), Priority.MEDIUM),
+    (_("Ladder inspection"), Priority.HIGH),
+    (_("Fire extinguisher inspection"), Priority.HIGH),
+    (_("First aid kit"), Priority.HIGH),
+    (_("Calibration"), None),
+    (_("Battery care"), None),
+    (_("Software updates"), None),
+]
 
 
 @dataclass

@@ -27,6 +27,8 @@ from django.db import connection
 from django.db.migrations.loader import MigrationLoader
 from django.utils import timezone
 
+from . import markdown
+
 FORMAT_VERSION = 1
 REDACTED = "[redacted]"
 
@@ -46,6 +48,8 @@ EXCLUDED_MODELS = {
     "label_printing.lastlabel": "which template was chosen for each location, this installation's choices",
     "label_printing.labelstock": "label catalog, filled by migrations; local entries are configuration",
     "label_printing.ribbon": "ribbon catalog, filled by migrations; local entries are configuration",
+    "inventory.logbookentry": "logbooks are for members only (inventory.view_logbookentry)",
+    "inventory.logbookfile": "files of logbook entries, for members only like the logbooks",
 }
 
 
@@ -114,13 +118,15 @@ EXPORTED_MODELS = {
                                     if not change.get("internal") and not change["field"].startswith("owner")],
             "subject_label": lambda row: REDACTED if row["details"].get("internal") else row["subject_label"],
         },
+        "exclude": {"subject_type": "logbookentry"},  # what logbook entries said: members only, like the logbooks
     },
-    # Logbooks are shown on the assets' pages without who did what; their files like other files.
-    "inventory.logbookentry": {
-        "replace": {"performed_by": cleared, "performed_by_name": redacted_if("performed_by", "performed_by_name")},
+    # Topic templates of the logbook: checklists, nothing personal.
+    "inventory.logbooktemplate": {"replace": {}},
+    # Shown in the texts that embed them; those only logbook entries embed are for members only, like the logbooks.
+    "inventory.markdownimage": {
+        "replace": {"uploaded_by": cleared},
+        "keep": lambda image: markdown.is_used(image, leaving_out=("inventory.LogbookEntry",)),
     },
-    "inventory.logbookfile": {"replace": {}, "filter": {"internal": False}},
-    "inventory.markdownimage": {"replace": {"uploaded_by": cleared}},  # shown in the texts that embed them
     "inventory.labelid": {
         "replace": {"note": emptied, "created_by": cleared, "assigned_by": cleared, "retired_by": cleared},
     },
@@ -200,7 +206,9 @@ def export_rows():
     for model in exported_models():
         spec = EXPORTED_MODELS[model._meta.label_lower]
         replace = spec.get("replace", {})
-        queryset = model._base_manager.filter(**spec.get("filter", {})).order_by("pk")
+        queryset = model._base_manager.filter(**spec.get("filter", {})).exclude(**spec.get("exclude", {})).order_by("pk")
+        if keep := spec.get("keep"):  # what a query cannot ask
+            queryset = [instance for instance in queryset if keep(instance)]
         for row in serializers.serialize("python", queryset, use_natural_foreign_keys=True,
                                          use_natural_primary_keys=True):
             original = row["fields"]

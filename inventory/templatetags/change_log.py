@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.text import Truncator
 from django.utils.translation import gettext as _, ngettext
 
+from ..logbook_views import can_view as can_view_logbooks
 from .. import location_display
 from ..icons import type_icon
 from ..change_log import APP_FIELDS, FORMER_FIELDS, SUMMARY_FIELDS, actor_label, last_placed, stamp
@@ -161,7 +162,10 @@ def change_log_panel(context, page):
     if not user.has_perm("inventory.view_changelog") or settings.CHANGE_LOG_SHOWN <= 0:
         return {"change_log_entries": []}
     condition, admin_filter = page_filter(page)
-    entries = (ChangeLog.objects.filter(condition)
+    entries = ChangeLog.objects.filter(condition)
+    if not can_view_logbooks(user):
+        entries = entries.exclude(subject_type="logbookentry")  # logbooks are not public
+    entries = (entries
                .select_related("actor", "item", "asset__item", "location__type", "other_location__type")
                [:settings.CHANGE_LOG_SHOWN])
     admin_url = ""

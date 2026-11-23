@@ -4,3 +4,6 @@
     height: auto;
     border-radius: var(--bs-border-radius);
 }
+/* Checklists ("- [ ] …", mytemplatetags._TaskList): the box instead of the bullet. */
+.markdown li.task-list-item { list-style: none; }
+.markdown li.task-list-item > input, .markdown li.task-list-item > p > input { margin: 0 .4em 0 -1.4em; vertical-align: -.1em; }

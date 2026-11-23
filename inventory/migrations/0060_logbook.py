@@ -2,6 +2,7 @@
 
 import django.core.validators
 import django.db.models.deletion
+import django.db.models.functions.text
 import django.utils.timezone
 import inventory.models.item
 import inventory.models.markdown_image
@@ -10,7 +11,7 @@ from django.db import migrations, models
 
 
 def grant_logbook(apps, schema_editor):
-    """The local group enters logbook entries and embeds images; CHANGE_LOG_ACTOR_GROUP sees what is due.
+    """The local group sees and enters logbook entries and embeds images; CHANGE_LOG_ACTOR_GROUP sees what is due.
     Inspections (record_inspection) and deleting entries are granted one by one."""
     alias = schema_editor.connection.alias
     Group = apps.get_model("auth", "Group")
@@ -24,11 +25,45 @@ def grant_logbook(apps, schema_editor):
         return found
 
     local, _ = Group.objects.using(alias).get_or_create(name=settings.LOCAL_GROUP_NAME)
-    local.permissions.add(permission("logbookentry", "add_logbookentry", "Can add logbook entry"),
+    local.permissions.add(permission("logbookentry", "view_logbookentry", "Can view logbook entry"),
+                          permission("logbookentry", "add_logbookentry", "Can add logbook entry"),
                           permission("markdownimage", "add_markdownimage", "Can add embedded image"))
     active, _ = Group.objects.using(alias).get_or_create(name=settings.CHANGE_LOG_ACTOR_GROUP)
     active.permissions.add(permission("logbookentry", "view_logbooks",
                                       "Can see the logbooks of all assets: what is to be done and what happened"))
+
+
+# Topic templates to start with (LogbookTemplate); kept in the admin afterwards.
+TEMPLATES = [
+    {"topic": "Leiterprüfung", "interval_days": 365, "priority": 2, "text": """- [ ] Holme und Wangen ohne Risse, Verformungen oder Korrosion
+- [ ] Sprossen und Stufen fest, nicht verbogen, rutschhemmend
+- [ ] Gelenke und Beschläge leichtgängig, rasten sicher ein
+- [ ] Spreizsicherung (Ketten, Gurte) vollständig und unbeschädigt
+- [ ] Leiterfüße und Fußkappen vollständig, nicht abgenutzt
+- [ ] Plattform und Geländer (falls vorhanden) fest
+- [ ] Kennzeichnung und Gebrauchsanleitung lesbar
+- [ ] Prüfplakette erneuert
+""", "guidance": """Prüfen darf eine **befähigte Person**. Was bei der Sicht- und Funktionsprüfung zu prüfen ist, steht mit Checkliste in der [DGUV Information 208-016 „Die Verwendung von Leitern und Tritten“](https://publikationen.dguv.de/regelwerk/dguv-informationen/450/die-verwendung-von-leitern-und-tritten).
+
+Eine Leiter mit Mangel sofort sperren und kennzeichnen, bis sie repariert oder ausgesondert ist.
+"""},
+    {"topic": "DGUV V3", "interval_days": None, "priority": 2, "text": """- [ ] Sichtprüfung: Gehäuse, Leitung, Stecker, Knickschutz und Zugentlastung unbeschädigt
+- [ ] Schutzleiterwiderstand gemessen: … Ω
+- [ ] Isolationswiderstand gemessen: … MΩ
+- [ ] Schutzleiter- oder Berührungsstrom gemessen: … mA
+- [ ] Funktionsprüfung
+- [ ] Prüfplakette angebracht
+""", "guidance": """Prüfen darf eine **Elektrofachkraft**, mit geeigneten Mess- und Prüfgeräten auch eine elektrotechnisch unterwiesene Person unter ihrer Leitung und Aufsicht. Ablauf, Messungen und Grenzwerte: [DGUV Information 203-070 „Wiederkehrende Prüfungen ortsveränderlicher elektrischer Betriebsmittel – Fachwissen für Prüfpersonen“](https://publikationen.dguv.de/regelwerk/dguv-informationen/246/wiederkehrende-pruefungen-ortsveraenderlicher-elektrischer-betriebsmittel-fachwissen-fuer-pruefpersone).
+
+Wie oft geprüft wird, ergibt sich aus der Gefährdungsbeurteilung: [DGUV Information 203-071 „Wiederkehrende Prüfungen elektrischer Anlagen und Betriebsmittel – Organisation durch den Unternehmer“](https://publikationen.dguv.de/widgets/pdf/download/article/787).
+"""},
+]
+
+def add_templates(apps, schema_editor):
+    LogbookTemplate = apps.get_model("inventory", "LogbookTemplate")
+    for template in TEMPLATES:
+        LogbookTemplate.objects.using(schema_editor.connection.alias).get_or_create(
+            topic=template["topic"], defaults=template)
 
 
 class Migration(migrations.Migration):
@@ -56,12 +91,10 @@ class Migration(migrations.Migration):
                     "kind",
                     models.CharField(
                         choices=[
-                            ("inspection", "Inspection"),
-                            ("maintenance", "Maintenance"),
+                            ("inspection", "Inspection or maintenance"),
                             ("obligation", "Inspection duty"),
                             ("failure", "Failure"),
                             ("repair", "Repair"),
-                            ("incident", "Incident"),
                             ("note", "Note"),
                         ],
                         max_length=12,
@@ -94,13 +127,13 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "interval_months",
-                    models.PositiveSmallIntegerField(
+                    "interval_days",
+                    models.PositiveIntegerField(
                         blank=True,
-                        help_text="The next one is due this many months later. Empty: none is due.",
+                        help_text="The next one is due this long after. Empty: irregularly, none is due.",
                         null=True,
                         validators=[django.core.validators.MinValueValidator(1)],
-                        verbose_name="interval (months)",
+                        verbose_name="interval",
                     ),
                 ),
                 (
@@ -300,5 +333,37 @@ class Migration(migrations.Migration):
                 fields=["asset", "-occurred_on"], name="logbook_asset_idx"
             ),
         ),
+        migrations.CreateModel(
+            name="LogbookTemplate",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("topic", models.CharField(
+                    help_text="An inspection or maintenance topic of the logbook, as entered there, e.g. “DGUV V3”; "
+                              "compared without case.", max_length=100, verbose_name="topic")),
+                ("text", models.TextField(
+                    blank=True, verbose_name="text",
+                    help_text="Markdown; a checklist is written as “- [ ] item”. Taken over into a new entry whose "
+                              "text is empty.")),
+                ("guidance", models.TextField(
+                    blank=True, verbose_name="how it is done",
+                    help_text="Markdown, e.g. who may do it and a link to the information of the accident insurance. "
+                              "Shown in the dialog while the topic is chosen, not kept with the entry.")),
+                ("interval_days", models.PositiveIntegerField(
+                    blank=True, null=True, validators=[django.core.validators.MinValueValidator(1)],
+                    help_text="Suggested for assets without entries of the topic.", verbose_name="interval")),
+                ("priority", models.PositiveSmallIntegerField(
+                    blank=True, choices=[(1, "Yellow (medium)"), (2, "Red (high)")], null=True,
+                    verbose_name="priority")),
+            ],
+            options={
+                "verbose_name": "logbook topic template",
+                "verbose_name_plural": "logbook topic templates",
+                "ordering": ("topic",),
+                "constraints": [models.UniqueConstraint(
+                    django.db.models.functions.text.Lower("topic"), name="logbook_template_topic_unique",
+                    violation_error_message="There is a template for this topic.")],
+            },
+        ),
         migrations.RunPython(grant_logbook, migrations.RunPython.noop),
+        migrations.RunPython(add_templates, migrations.RunPython.noop),
     ]

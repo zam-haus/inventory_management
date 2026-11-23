@@ -5657,10 +5657,11 @@ msgid "The image could not be uploaded."
 msgstr "Das Bild konnte nicht hochgeladen werden."
 
 
+#, python-format
 msgid "every month"
-msgid_plural "every %(months)s months"
+msgid_plural "every %(count)d months"
 msgstr[0] "jeden Monat"
-msgstr[1] "alle %(months)s Monate"
+msgstr[1] "alle %(count)d Monate"
 
 msgid "The logbook of %(counter)s asset needs attention."
 msgid_plural "The logbooks of %(counter)s assets need attention."
@@ -6045,3 +6046,217 @@ msgstr "Einzelobjekte anzeigen"
 
 msgid "Whose assets"
 msgstr "Wessen Einzelobjekte"
+
+#: inventory/widgets.py
+#, python-format
+msgid "Remove %(name)s"
+msgstr "%(name)s entfernen"
+
+#: inventory/logbook.py
+msgid "Visual inspection"
+msgstr "Sichtprüfung"
+
+#: inventory/logbook.py
+msgid "Guards and safety devices"
+msgstr "Schutzeinrichtungen"
+
+#: inventory/logbook.py
+msgid "Emergency stop"
+msgstr "Not-Aus"
+
+#: inventory/logbook.py
+msgid "Dust extraction"
+msgstr "Absaugung"
+
+#: inventory/logbook.py
+msgid "Pressure vessel"
+msgstr "Druckbehälter"
+
+#: inventory/logbook.py
+msgid "Safety valve"
+msgstr "Sicherheitsventil"
+
+#: inventory/logbook.py
+msgid "Ladder inspection"
+msgstr "Leiterprüfung"
+
+#: inventory/logbook.py
+msgid "Fire extinguisher inspection"
+msgstr "Feuerlöscherprüfung"
+
+#: inventory/logbook.py
+msgid "First aid kit"
+msgstr "Verbandkasten"
+
+#: inventory/logbook.py
+msgid "Lubrication"
+msgstr "Schmierung"
+
+#: inventory/logbook.py
+msgid "Oil change"
+msgstr "Ölwechsel"
+
+#: inventory/logbook.py
+msgid "Filter change"
+msgstr "Filterwechsel"
+
+#: inventory/logbook.py
+msgid "Belts and chains"
+msgstr "Riemen und Ketten"
+
+#: inventory/logbook.py
+msgid "Drain condensate"
+msgstr "Kondensat ablassen"
+
+#: inventory/logbook.py
+msgid "Cleaning"
+msgstr "Reinigung"
+
+#: inventory/logbook.py
+msgid "Calibration"
+msgstr "Kalibrierung"
+
+#: inventory/logbook.py
+msgid "Battery care"
+msgstr "Akkupflege"
+
+#: inventory/logbook.py
+msgid "Software updates"
+msgstr "Software-Updates"
+
+#: inventory/logbook.py
+msgid "Used for this item"
+msgstr "Bisher bei dieser Sache"
+
+#: inventory/logbook.py
+msgid "Typical"
+msgstr "Typisch"
+
+#: inventory/models/logbook.py
+#, python-format
+msgid "every year"
+msgid_plural "every %(count)d years"
+msgstr[0] "jedes Jahr"
+msgstr[1] "alle %(count)d Jahre"
+
+#: inventory/models/logbook.py
+#, python-format
+msgid "every week"
+msgid_plural "every %(count)d weeks"
+msgstr[0] "jede Woche"
+msgstr[1] "alle %(count)d Wochen"
+
+#: inventory/models/logbook.py
+#, python-format
+msgid "every day"
+msgid_plural "every %(count)d days"
+msgstr[0] "jeden Tag"
+msgstr[1] "alle %(count)d Tage"
+
+#: inventory
+msgid "interval"
+msgstr "Intervall"
+
+#: inventory
+msgid "The next one is due this long after. Empty: irregularly, none is due."
+msgstr "So lange danach ist die nächste fällig. Leer: unregelmäßig, keine nächste fällig."
+
+
+
+#: inventory
+msgid "Starts a duty without doing it now, e.g. when it is put into service or with the date from an inspection sticker. Without an interval and a next date, it ends the duty."
+msgstr "Beginnt eine Pflicht, ohne sie jetzt zu erledigen, z. B. bei der Inbetriebnahme oder mit dem Datum von einer Prüfplakette. Ohne Intervall und nächste Fälligkeit beendet sie die Pflicht."
+
+#: inventory
+msgid "It does not work (any more) or is not safe to use. Stays open until a repair, or an inspection or maintenance without a defect; the people responsible are told right away."
+msgstr "Es funktioniert nicht (mehr) oder ist nicht sicher benutzbar. Bleibt offen bis zu einer Reparatur oder einer Prüfung oder Wartung ohne Mangel; die Verantwortlichen erfahren es sofort."
+
+#: inventory
+msgid "Something was fixed, e.g. a part replaced. Closes an open failure."
+msgstr "Etwas wurde repariert, z. B. ein Teil getauscht. Schließt einen offenen Ausfall."
+
+
+
+#: inventory
+msgid "Unit"
+msgstr "Einheit"
+
+#: inventory
+msgid "Which kind fits?"
+msgstr "Welche Art passt?"
+
+#: inventory
+msgid "Which kind of entry fits?"
+msgstr "Welche Art von Eintrag passt?"
+
+#: inventory/forms.py
+msgctxt "interval unit"
+msgid "days"
+msgstr "Tage"
+
+#: inventory/forms.py
+msgctxt "interval unit"
+msgid "weeks"
+msgstr "Wochen"
+
+#: inventory/forms.py
+msgctxt "interval unit"
+msgid "months"
+msgstr "Monate"
+
+#: inventory/forms.py
+msgctxt "interval unit"
+msgid "years"
+msgstr "Jahre"
+
+#: inventory/models/logbook.py
+msgid "Inspection or maintenance"
+msgstr "Prüfung/Wartung"
+
+#: inventory/models/logbook.py
+msgid "Checked or maintained, with a result, e.g. the DGUV V3 test, a check of the guards, an oil change or cleaning; the topic says which. Continues its topic: the next one is due after the interval."
+msgstr "Geprüft oder gewartet, mit Ergebnis, z. B. die DGUV-V3-Prüfung, die Prüfung der Schutzeinrichtungen, ein Ölwechsel oder die Reinigung; was genau, sagt das Thema. Setzt das Thema fort: Die nächste ist nach dem Intervall fällig."
+
+#: inventory/models/logbook.py
+msgid "Anything else worth knowing, e.g. a near miss or wrong use, how it is set up, new accessories, where the manual is, an appointment."
+msgstr "Alles andere, was man wissen sollte, z. B. ein Beinahe-Unfall oder falsche Benutzung, wie es eingerichtet ist, neues Zubehör, wo die Anleitung liegt, ein Termin."
+
+#: inventory/models/logbook.py
+msgid "logbook topic template"
+msgstr "Logbuch-Themenvorlage"
+
+#: inventory/models/logbook.py
+msgid "logbook topic templates"
+msgstr "Logbuch-Themenvorlagen"
+
+#: inventory/models/logbook.py
+msgid "An inspection or maintenance topic of the logbook, as entered there, e.g. “DGUV V3”; compared without case."
+msgstr "Ein Prüf- oder Wartungsthema des Logbuchs, wie es dort eingetragen wird, z. B. „DGUV V3“; ohne Unterschied zwischen Groß- und Kleinschreibung."
+
+#: inventory/models/logbook.py
+msgid "Markdown; a checklist is written as “- [ ] item”. Taken over into a new entry whose text is empty."
+msgstr "Markdown; eine Checkliste schreibt man als „- [ ] Punkt“. Wird in einen neuen Eintrag übernommen, dessen Text leer ist."
+
+#: inventory/models/logbook.py
+msgid "Suggested for assets without entries of the topic."
+msgstr "Vorschlag für Einzelobjekte ohne Einträge zu diesem Thema."
+
+#: inventory/models/logbook.py
+msgid "There is a template for this topic."
+msgstr "Für dieses Thema gibt es schon eine Vorlage."
+
+#: inventory
+msgid "how it is done"
+msgstr "Hinweise zur Durchführung"
+
+#: inventory
+msgid "How it is done"
+msgstr "Zur Durchführung"
+
+#: inventory
+msgid "Markdown, e.g. who may do it and a link to the information of the accident insurance. Shown in the dialog while the topic is chosen, not kept with the entry."
+msgstr "Markdown, z. B. wer es machen darf und ein Link auf die Information der Berufsgenossenschaft bzw. Unfallkasse. Wird im Dialog gezeigt, solange das Thema gewählt ist, und nicht mit dem Eintrag gespeichert."
+
+#: inventory/forms.py
+msgid "Red: prevent injuries. Yellow: prevent damage to property."
+msgstr "Rot: Personenschäden vermeiden. Gelb: Sachschäden vermeiden."

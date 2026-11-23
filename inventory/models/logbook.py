@@ -1,33 +1,47 @@
 """
-The logbook of an asset (docs/logbook.md): what people enter by hand, such as inspections, maintenance,
-inspection duties, failures, repairs, incidents and notes.
+The logbook of an asset (docs/logbook.md): what people enter by hand: inspections or maintenance, inspection
+duties, failures, repairs and notes. Only kinds that need their own data, logic or display are kinds; what was
+inspected or maintained is the topic, what happened the text.
 
 Inspections, maintenance and inspection duties form one chain per topic (e.g. "DGUV V3"): the latest entry
 says when the next one is due. Any other entry can ask to be followed up once; a later entry that refers to
 it settles the follow-up. The website only adds entries; the admin can delete them, which the change log
 records. Status, due dates and who is responsible are worked out in inventory/logbook.py.
 """
-import calendar
 import datetime
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
+from django.db.models.functions import Lower
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, ngettext
 
 from .item import Document
 
 
-def add_months(date, months):
-    """The date `months` later; the 31st becomes the last day of a shorter month."""
-    month = date.month - 1 + months
-    year, month = date.year + month // 12, month % 12 + 1
-    return datetime.date(year, month, min(date.day, calendar.monthrange(year, month)[1]))
+# The units an interval is entered in, as days (the interval is kept in days): years, months, weeks, days.
+INTERVAL_UNITS = (365, 30, 7, 1)
+
+
+def split_interval(days):
+    """(count, unit in days) in the largest unit that fits evenly, e.g. 730 → (2, 365), 90 → (3, 30)."""
+    unit = next(unit for unit in INTERVAL_UNITS if days % unit == 0)
+    return days // unit, unit
+
+
+def interval_text(days):
+    """'every 2 years', 'every month', 'every 10 days', …"""
+    count, unit = split_interval(days)
+    texts = {365: ngettext("every year", "every %(count)d years", count),
+             30: ngettext("every month", "every %(count)d months", count),
+             7: ngettext("every week", "every %(count)d weeks", count),
+             1: ngettext("every day", "every %(count)d days", count)}
+    return texts[unit] % {"count": count}
 
 
 def normalize_topic(topic):
@@ -36,12 +50,10 @@ def normalize_topic(topic):
 
 class LogbookEntry(models.Model):
     class Kind(models.TextChoices):
-        INSPECTION = "inspection", _("Inspection")
-        MAINTENANCE = "maintenance", _("Maintenance")
+        INSPECTION = "inspection", _("Inspection or maintenance")
         OBLIGATION = "obligation", _("Inspection duty")
         FAILURE = "failure", _("Failure")
         REPAIR = "repair", _("Repair")
-        INCIDENT = "incident", _("Incident")
         NOTE = "note", _("Note")
 
     class Result(models.TextChoices):
@@ -53,9 +65,9 @@ class LogbookEntry(models.Model):
         MEDIUM = 1, _("Yellow (medium)")
         HIGH = 2, _("Red (high)")
 
-    # Kinds that belong to the chain of a topic; inspections and maintenance have a result.
-    DUTY_KINDS = (Kind.INSPECTION, Kind.MAINTENANCE, Kind.OBLIGATION)
-    CHECK_KINDS = (Kind.INSPECTION, Kind.MAINTENANCE)
+    # Kinds that belong to the chain of a topic; an inspection or maintenance has a result.
+    DUTY_KINDS = (Kind.INSPECTION, Kind.OBLIGATION)
+    CHECK_KINDS = (Kind.INSPECTION,)
     # Kinds that need inventory.record_inspection.
     INSPECTION_KINDS = DUTY_KINDS
 
@@ -72,9 +84,10 @@ class LogbookEntry(models.Model):
                     "entries with the same topic continue each other."),
     )
     result = models.CharField(_("result"), max_length=8, choices=Result.choices, blank=True)
-    interval_months = models.PositiveSmallIntegerField(
-        _("interval (months)"), null=True, blank=True, validators=[MinValueValidator(1)],
-        help_text=_("The next one is due this many months later. Empty: none is due."),
+    # In days; entered in days, weeks (7), months (30) or years (365): forms.IntervalField.
+    interval_days = models.PositiveIntegerField(
+        _("interval"), null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text=_("The next one is due this long after. Empty: irregularly, none is due."),
     )
     next_due = models.DateField(
         _("next due"), null=True, blank=True,
@@ -122,6 +135,10 @@ class LogbookEntry(models.Model):
         return f"{label}: {self.topic}" if self.topic else str(label)
 
     @property
+    def interval_display(self):
+        return interval_text(self.interval_days) if self.interval_days else ""
+
+    @property
     def is_duty(self):
         return self.kind in self.DUTY_KINDS
 
@@ -132,9 +149,9 @@ class LogbookEntry(models.Model):
     def fill_defaults(self):
         """The topic cleaned up, the next due date from the interval and the account's name kept."""
         self.topic = normalize_topic(self.topic)
-        if (self.next_due is None and self.interval_months and self.occurred_on
+        if (self.next_due is None and self.interval_days and self.occurred_on
                 and (self.kind == self.Kind.OBLIGATION or self.result == self.Result.OK)):
-            self.next_due = add_months(self.occurred_on, self.interval_months)
+            self.next_due = self.occurred_on + datetime.timedelta(days=self.interval_days)
         if self.performed_by_id and not self.performed_by_name:
             user = self.performed_by
             self.performed_by_name = user.get_full_name() or user.get_username()
@@ -153,7 +170,7 @@ class LogbookEntry(models.Model):
             if self.follow_up_on:
                 errors["follow_up_on"] = _("Inspections and maintenance are followed up by their next due date.")
         else:
-            for name in ("topic", "result", "interval_months", "next_due"):
+            for name in ("topic", "result", "interval_days", "next_due"):
                 if getattr(self, name):
                     errors[name] = _("Only inspections, maintenance and inspection duties have this.")
             if self.priority:
@@ -182,6 +199,66 @@ class LogbookEntry(models.Model):
     def save(self, *args, **kwargs):
         self.fill_defaults()
         super().save(*args, **kwargs)
+
+
+class LogbookTemplate(models.Model):
+    """Logbook topic template: what a new inspection or maintenance of a topic of the logbook starts with
+    (docs/logbook.md): its text, typically a checklist,
+    the interval and priority it suggests where the asset's own entries suggest none, and how it is done (shown in
+    the dialog, not kept with the entry). Kept in the admin."""
+
+    topic = models.CharField(
+        _("topic"), max_length=100,
+        help_text=_("An inspection or maintenance topic of the logbook, as entered there, e.g. “DGUV V3”; compared "
+                    "without case."))
+    text = models.TextField(
+        _("text"), blank=True,
+        help_text=_("Markdown; a checklist is written as “- [ ] item”. Taken over into a new entry whose text is empty."))
+    guidance = models.TextField(
+        _("how it is done"), blank=True,
+        help_text=_("Markdown, e.g. who may do it and a link to the information of the accident insurance. Shown in "
+                    "the dialog while the topic is chosen, not kept with the entry."))
+    interval_days = models.PositiveIntegerField(
+        _("interval"), null=True, blank=True, validators=[MinValueValidator(1)],
+        help_text=_("Suggested for assets without entries of the topic."))
+    priority = models.PositiveSmallIntegerField(
+        _("priority"), choices=LogbookEntry.Priority.choices, null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("logbook topic template")
+        verbose_name_plural = _("logbook topic templates")
+        ordering = ("topic",)
+        constraints = [models.UniqueConstraint(Lower("topic"), name="logbook_template_topic_unique",
+                                               violation_error_message=_("There is a template for this topic."))]
+
+    def __str__(self):
+        return self.topic
+
+    def save(self, *args, **kwargs):
+        self.topic = normalize_topic(self.topic)
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        self.topic = normalize_topic(self.topic)
+
+
+# When to use which kind (the dialog and the help page, logbook_tags.logbook_kinds).
+KIND_HELP = {
+    LogbookEntry.Kind.INSPECTION: _(
+        "Checked or maintained, with a result, e.g. the DGUV V3 test, a check of the guards, an oil change or "
+        "cleaning; the topic says which. Continues its topic: the next one is due after the interval."),
+    LogbookEntry.Kind.OBLIGATION: _(
+        "Starts a duty without doing it now, e.g. when it is put into service or with the date from an inspection "
+        "sticker. Without an interval and a next date, it ends the duty."),
+    LogbookEntry.Kind.FAILURE: _(
+        "It does not work (any more) or is not safe to use. Stays open until a repair, or an inspection or "
+        "maintenance without a defect; the people responsible are told right away."),
+    LogbookEntry.Kind.REPAIR: _("Something was fixed, e.g. a part replaced. Closes an open failure."),
+    LogbookEntry.Kind.NOTE: _(
+        "Anything else worth knowing, e.g. a near miss or wrong use, how it is set up, new accessories, where the "
+        "manual is, an appointment."),
+}
 
 
 @receiver(pre_delete, sender=settings.AUTH_USER_MODEL, dispatch_uid="logbook_forget_deleted_account")

@@ -37,8 +37,10 @@
                 <label class="result-kind-filter" for="assets-all">{% trans "All" %}</label>
             </span>
             {% endif %}
+            {% if show_logbooks %}{# logbooks are not public (logbook_views.can_view) #}
             <input type="checkbox" class="btn-check" name="attention" value="on" id="{{ form.attention.id_for_label }}"{% if form.attention.value %} checked{% endif %}>
             <label class="result-kind-filter" for="{{ form.attention.id_for_label }}">{% icon "exclamation-triangle" %} {{ form.attention.label }}</label>
+            {% endif %}
             <button type="submit" class="btn btn-sm btn-secondary" data-asset-filter-submit>{% trans "Show assets" %}</button>
         </div>
     </form>

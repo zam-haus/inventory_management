@@ -15,6 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q, Value
 from django.db.models.functions import Coalesce, Lower
+from django.forms import Media
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -75,7 +76,8 @@ class AssetListView(TemplateView):
             assets = assets.filter(
                 Q(item__category=category) | Q(item__category__full_name__startswith=f"{category.full_name}/"))
         statuses = None
-        if filters.get("attention"):
+        show_logbooks = logbook_views.can_view(self.request.user)
+        if filters.get("attention") and show_logbooks:
             statuses = logbook.statuses(assets.values_list("pk", flat=True))
             assets = assets.filter(pk__in=[pk for pk, status in statuses.items() if status.needs_attention])
         assets = (annotate_label_code(assets)
@@ -84,13 +86,14 @@ class AssetListView(TemplateView):
         offset = request_offset(self.request)
         objects = list(assets[offset:offset + self.PER_PAGE + 1])
         more, objects = len(objects) > self.PER_PAGE, objects[:self.PER_PAGE]
-        statuses = statuses if statuses is not None else logbook.statuses(objects)
+        if show_logbooks:
+            statuses = statuses if statuses is not None else logbook.statuses(objects)
         for asset in objects:
-            asset.logbook_status = statuses[asset.pk]
+            asset.logbook_status = statuses[asset.pk] if show_logbooks else None
         inherit_responsible_teams(objects)
         params = {key: value for key, value in self.request.GET.items() if key not in ("partial", "offset")}
         context.update(
-            form=form, view=view, has_mine=has_mine, offset=offset,
+            form=form, view=view, has_mine=has_mine, offset=offset, show_logbooks=show_logbooks,
             count=assets.count() if not offset else None,
             entries=search.render.listed("asset", objects),
             next_url=page_url(reverse("assets"), **params, offset=offset + self.PER_PAGE) if more else None,
@@ -130,6 +133,9 @@ class DetailAssetView(DetailView):
         if not asset_responsibility_denied(self.request.user, self.object):
             context.setdefault("responsibility_form", forms.AssetResponsibilityForm(instance=self.object))
         context.update(logbook_views.panel_context(self.object, self.request.user))
+        # The dialogs' scripts and styles once: several forms bring the same Markdown editor.
+        dialogs = (context.get(name) for name in ("move_form", "notes_form", "logbook_form"))
+        context["dialog_media"] = sum((form.media for form in dialogs if form), Media())
         return context
 
 

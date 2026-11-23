@@ -9,9 +9,7 @@
     <link rel="stylesheet" href="{% static 'inventory/change_log.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/media_gallery.css' %}">
     <link rel="stylesheet" href="{% static 'inventory/logbook.css' %}">
-    {% if move_form %}{{ move_form.media.css }}{% endif %}
-    {% if notes_form %}{{ notes_form.media.css }}{% endif %}
-    {% if logbook_form %}{{ logbook_form.media.css }}{% endif %}
+    {{ dialog_media.css }}
 {% endblock %}
 
 {% block title %}{{ object }}{% endblock %}
@@ -169,7 +167,7 @@
             </div>
 
             <div class="item-main">
-                {% include 'inventory/logbook_panel.html' %}
+                {% if logbook_visible %}{% include 'inventory/logbook_panel.html' %}{% endif %}
                 {% change_log_panel object %}
             </div>
         </div>
@@ -193,17 +191,12 @@
     <script src="{% static 'inventory/location_detail.js' %}"></script>
     <script src="{% static 'inventory/photo_editor.js' %}"></script>
     <script src="{% static 'inventory/quick_add.js' %}"></script>
-    {% if move_form %}
-        {% include 'inventory/jquery.html' %}
-        {{ move_form.media.js }}
-        <script src="{% static 'inventory/asset_move.js' %}"></script>
-    {% endif %}
+    {% if move_form %}{% include 'inventory/jquery.html' %}{% endif %}
+    {# The scripts of the move, notes and logbook dialogs, each once (AssetDetailView.dialog_media). #}
     {# The responsibility's person search comes with the move dialog's scripts (the same permission). #}
-    {% if notes_form %}{{ notes_form.media.js }}{% endif %}
+    {{ dialog_media.js }}
+    {% if move_form %}<script src="{% static 'inventory/asset_move.js' %}"></script>{% endif %}
     {% if notes_form or responsibility_form %}<script src="{% static 'inventory/location_field_editor.js' %}"></script>{% endif %}
-    {% if logbook_form %}
-        {{ logbook_form.media.js }}
-        <script src="{% static 'inventory/logbook.js' %}"></script>
-    {% endif %}
+    {% if logbook_form %}<script src="{% static 'inventory/logbook.js' %}"></script>{% endif %}
     {% if not object.is_disposed %}{% slot "asset_detail.scripts" %}{% endif %}
 {% endblock %}

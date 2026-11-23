@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views import View
@@ -11,24 +12,108 @@ from django.views.generic import TemplateView
 
 from . import logbook, logbook_notify
 from .forms import LogbookEntryForm
-from .models import Item, LogbookEntry, Asset
+from .models import Item, LogbookEntry, LogbookTemplate, Asset
 
 PERSON_PERMISSION = "inventory.view_changelog_actor"
+# Logbooks are not public: seeing an asset's logbook, what it says is due and its files needs this (local group),
+# or seeing the logbooks of all assets (view_logbooks).
+VIEW_PERMISSION = "inventory.view_logbookentry"
+
+
+def can_view(user):
+    return user.has_perm(VIEW_PERMISSION) or user.has_perm("inventory.view_logbooks")
 
 
 def topic_presets(asset):
-    """{topic (case-insensitive): {topic, interval_months, priority}} from the latest entry of each topic,
+    """{topic (case-insensitive): {topic, interval_days, priority}} from the latest entry of each topic,
     of this asset first, else of others of the same item; for the topic list and prefilling."""
     presets = {}
     entries = (LogbookEntry.objects.filter(asset__item_id=asset.item_id,
                                            kind__in=LogbookEntry.DUTY_KINDS)
-               .order_by("occurred_on", "created_at", "pk").values("asset_id", "topic", "interval_months",
+               .order_by("occurred_on", "created_at", "pk").values("asset_id", "topic", "interval_days",
                                                                    "priority"))
     own = {}
     for entry in entries:
         target = own if entry["asset_id"] == asset.pk else presets
-        target[entry["topic"].casefold()] = {key: entry[key] for key in ("topic", "interval_months", "priority")}
+        target[entry["topic"].casefold()] = {key: entry[key] for key in ("topic", "interval_days", "priority")}
     return {**presets, **own}
+
+
+# How many typical topics the dialog offers, and while the asset has fewer entries than this.
+TYPICAL_SHOWN = 3
+TYPICAL_WHILE_ENTRIES_BELOW = 5
+
+
+def typical_topics(known, templates=None):
+    """[{topic, priority}]: the TYPICAL_SHOWN topics of inspections, maintenance and inspection duties used on the
+    most assets of the whole inventory, leaving out those in `known` (casefolded); while few are used, the topics
+    with a template (LogbookTemplate), then logbook.TYPICAL_TOPICS fill up in this order. A topic suggests the
+    highest priority it was given, else that of its template or of TYPICAL_TOPICS; an interval only from its
+    template (otherwise it depends on the asset)."""
+    if templates is None:
+        templates = template_presets()
+    counts = {}  # key: assets
+    spellings = {}  # key: {topic: assets}
+    highest = {}  # key: priority
+    rows = (LogbookEntry.objects.filter(kind__in=LogbookEntry.DUTY_KINDS).exclude(topic="")
+            .values("topic").annotate(assets=Count("asset", distinct=True), highest=Max("priority")))
+    for row in rows:
+        key = row["topic"].casefold()
+        counts[key] = counts.get(key, 0) + row["assets"]
+        spelling = spellings.setdefault(key, {})
+        spelling[row["topic"]] = spelling.get(row["topic"], 0) + row["assets"]
+        highest[key] = max(filter(None, (highest.get(key), row["highest"])), default=None)
+    builtin = {key: (template["topic"], template["priority"]) for key, template in templates.items()}
+    for topic, priority in logbook.TYPICAL_TOPICS:
+        builtin.setdefault(str(topic).casefold(), (str(topic), priority))
+    order = list(builtin)
+    ranked = sorted((set(counts) | set(builtin)) - known, key=lambda key: (
+        -counts.get(key, 0), order.index(key) if key in builtin else len(order), key))
+    choices = []
+    for key in ranked[:TYPICAL_SHOWN]:
+        # Each topic as most assets spell it.
+        topic = max(spellings[key], key=spellings[key].get) if key in spellings else builtin[key][0]
+        priority = highest.get(key)
+        if priority is None and key in builtin:
+            priority = builtin[key][1]
+        choices.append({"topic": topic, "priority": priority})
+    return choices
+
+
+def template_presets():
+    """{topic (case-insensitive): {topic, text, guidance, interval_days, priority}} of the topic templates
+    (LogbookTemplate)."""
+    return {template["topic"].casefold(): template
+            for template in LogbookTemplate.objects.values("topic", "text", "guidance", "interval_days", "priority")}
+
+
+def topic_choices(asset):
+    """The topics the dialog offers (logbook_entry_fields.html): those used for the item (topic_presets), then the
+    typical ones (typical_topics) that are not among them, while the asset has fewer than TYPICAL_WHILE_ENTRIES_BELOW
+    entries; and all of them by topic (case-insensitive) for
+    prefilling: a used one's interval and priority come first (a priority it lacks from its template), then what a
+    template or a typical topic suggests ("suggests": only what is set); a template's text is taken over into an empty text; and how each topic with a
+    template is done ("guidance", shown while it is chosen)."""
+    templates = template_presets()
+    used = sorted(topic_presets(asset).values(), key=lambda preset: preset["topic"].casefold())
+    known = {preset["topic"].casefold() for preset in used}
+    typical = []
+    if asset.logbook.count() < TYPICAL_WHILE_ENTRIES_BELOW:  # a logbook just begun; later its own topics suffice
+        typical = [{**choice, "suggests": True} for choice in typical_topics(known, templates)]
+    presets = {preset["topic"].casefold(): preset for preset in typical}
+    for key, template in templates.items():
+        presets[key] = {**presets.get(key, {}), **{name: value for name, value in template.items()
+                                                    if value not in (None, "") and name != "guidance"},
+                        "suggests": True}
+    for preset in used:
+        key = preset["topic"].casefold()
+        template = templates.get(key, {})
+        presets[key] = {**preset, **({"text": template["text"]} if template.get("text") else {})}
+        # The previous entry's priority; without one, its template's (an interval left out means irregularly).
+        if preset["priority"] is None and template.get("priority") is not None:
+            presets[key]["priority"] = template["priority"]
+    guidance = [(key, template["guidance"]) for key, template in templates.items() if template["guidance"].strip()]
+    return {"used": used, "typical": typical, "presets": presets, "guidance": guidance}
 
 
 def entry_form(asset, user, data=None, files=None, preset=None):
@@ -36,13 +121,16 @@ def entry_form(asset, user, data=None, files=None, preset=None):
     initial = {}
     if preset:
         initial = {key: preset[key] for key in ("kind", "topic", "follow_up_of") if preset.get(key)}
-        if (defaults := topic_presets(asset).get(initial.get("topic", "").casefold())):
-            initial.update(interval_months=defaults["interval_months"], priority=defaults["priority"])
+        if (defaults := topic_choices(asset)["presets"].get(initial.get("topic", "").casefold())):
+            initial.update({key: defaults[key] for key in ("interval_days", "priority", "text")
+                            if key in defaults and not (defaults.get("suggests") and defaults[key] in (None, ""))})
     return LogbookEntryForm(data, files, asset=asset, user=user, initial=initial)
 
 
 def panel_context(asset, user):
     """What the logbook panel of the asset's page shows."""
+    if not can_view(user):
+        return {}
     status = logbook.status(asset)
     entries = list(asset.logbook.select_related("follow_up_of", "performed_by").prefetch_related("files"))
     # Marks: a check after a defect of its topic is a re-inspection.
@@ -54,9 +142,9 @@ def panel_context(asset, user):
             defect.add(key)
         elif entry.is_check:
             defect.discard(key)
-    context = {"logbook_status": status, "logbook_entries": entries,
+    context = {"logbook_visible": True, "logbook_status": status, "logbook_entries": entries,
                "logbook_show_person": user.has_perm(PERSON_PERMISSION),
-               "logbook_topics": topic_presets(asset)}
+               "logbook_topics": topic_choices(asset)}
     if not asset.is_disposed and user.has_perm("inventory.add_logbookentry"):
         context["logbook_form"] = entry_form(asset, user)
     return context
@@ -74,7 +162,7 @@ class LogbookEntryCreateView(PermissionRequiredMixin, View):
         settles = form["follow_up_of"].value()
         settles = asset.logbook.filter(pk=settles).first() if str(settles or "").isdigit() else None
         return render(request, self.template_name, {"object": asset, "form": form, "settles": settles,
-                                                    "logbook_topics": topic_presets(asset)}, status=status)
+                                                    "logbook_topics": topic_choices(asset)}, status=status)
 
     def get(self, request, pk):
         asset = self.get_asset(pk)

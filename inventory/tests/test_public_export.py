@@ -17,7 +17,7 @@ from .. import public_export
 from ..label_ids.testing import SETTINGS, InventoryFixture, make_id
 from ..actor import acting_as
 from accounts.models import Team
-from ..models import ChangeLog, Item, ItemFile, LabelId, Location, LogbookEntry, Asset
+from ..models import ChangeLog, Item, ItemFile, LabelId, Location, LogbookEntry, MarkdownImage, Asset
 
 
 class ExportFixture(InventoryFixture):
@@ -42,7 +42,7 @@ class ExportFixture(InventoryFixture):
                                     file=ContentFile(b"%PDF-1.4 manual", name="manual.pdf"))
             ItemFile.objects.create(item=self.item, description="Invoice of Robin Private", internal=True,
                                     file=ContentFile(b"%PDF-1.4 invoice", name="invoice.pdf"))
-            # Who did it is not exported; the entry is, as visitors see it.
+            # Logbooks are for members only: not exported, nor their entries in the change log.
             LogbookEntry.objects.create(asset=self.asset, kind=LogbookEntry.Kind.NOTE,
                                         text="Battery replaced", performed_by=self.owner)
         Team.objects.create(group=Group.objects.create(name="Wood"), emails="robin@example.org")
@@ -122,16 +122,29 @@ class PublicExportTests(ExportFixture, TestCase):
         self.assertEqual({(fields["actor"], fields["actor_name"], fields["note"]) for fields in log},
                          {(None, public_export.REDACTED, ""), (None, "", "")})
         changes = {change["field"]: change for fields in log for change in fields["changes"]}
-        # Owners and internal values left out; the logbook entry's values are public.
-        self.assertEqual(set(changes), {"purpose", "kind", "occurred_on"})
+        # Owners and internal values left out, and the logbook entry's values.
+        self.assertEqual(set(changes), {"purpose"})
         self.assertEqual(changes["purpose"]["after"], "Drills")
         attached = {fields["subject_label"] for fields in log if fields["action"] == "attached"}
         self.assertEqual(attached, {"Manual", public_export.REDACTED})  # the internal file's name is left out
-        entry, = [fields for (model, _pk), fields in rows.items() if model == "inventory.logbookentry"]
-        self.assertEqual((entry["text"], entry["performed_by"], entry["performed_by_name"]),
-                         ("Battery replaced", None, public_export.REDACTED))
         team, = [fields for (model, _pk), fields in rows.items() if model == "accounts.team"]
         self.assertEqual(team["emails"], "")
+
+    def test_logbooks_and_images_only_they_embed_are_left_out(self):
+        public, private = (MarkdownImage.objects.create(image=ContentFile(b"GIF89a", name=f"{name}.gif"))
+                           for name in ("public", "private"))
+        folder = lambda image: str(Path(image.image.name).parent)
+        self.item.description = f"![Drill](/media/{folder(public)}/public.gif)"
+        self.item.save()
+        LogbookEntry.objects.create(asset=self.asset, kind=LogbookEntry.Kind.NOTE, performed_by_name="Workshop",
+                                    text=f"![Crack](/media/{folder(private)}/private.gif) ![Drill](/media/{folder(public)}/public.gif)")
+        self.export(str(self.out / "export"))
+        rows = self.rows(self.out / "export")
+        self.assertFalse([row for row in rows if row["model"] in ("inventory.logbookentry", "inventory.logbookfile")])
+        self.assertFalse([row for row in rows if row["model"] == "inventory.changelog"
+                          and row["fields"]["subject_type"] == "logbookentry"])
+        self.assertEqual([row["fields"]["image"] for row in rows if row["model"] == "inventory.markdownimage"],
+                         [public.image.name])
 
     def test_internal_documents_are_left_out(self):
         self.export(str(self.out / "export"))

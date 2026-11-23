@@ -1,5 +1,5 @@
 {% extends 'inventory/help/help_base.html' %}
-{% load icons %}
+{% load icons logbook_tags %}
 {# German version; help_en.html says the same in English: change both together. #}
 
 {% block help %}
@@ -15,6 +15,7 @@
         <a href="#typen">Standorttypen</a>
         <a href="#regeln">Was worin stehen kann</a>
         <a href="#codes">Codes lesen</a>
+        <a href="#logbuch">Logbuch</a>
     </nav>
 </header>
 
@@ -149,5 +150,18 @@
         </div>
     </div>
     <p class="help-aside">Einmal vergebene Codes bleiben beim Standort. Ein alter Code führt auch nach einer Umbenennung noch zum richtigen Ort. Einzelobjekte haben statt eines Standortcodes ihre {{ label_id_name }}.</p>
+</section>
+
+<section id="logbuch" aria-labelledby="h-logbuch">
+    <h2 id="h-logbuch">Das Logbuch eines Einzelobjekts</h2>
+    <p>Jedes Einzelobjekt hat ein Logbuch: was geprüft, gewartet, kaputt oder repariert wurde und was sonst passiert ist. Daraus ergibt sich, was als Nächstes fällig und was noch offen ist. Einträge werden nur hinzugefügt, nie geändert; ein Fehler wird mit einem neuen Eintrag richtiggestellt.</p>
+    <h3>Welche Art passt?</h3>
+    {% logbook_kinds %}
+    <h3>Themen und Intervalle</h3>
+    <p>Prüfungen, Wartungen und Prüfpflichten haben ein Thema, z. B. „DGUV V3“ oder „Ölwechsel“. Einträge mit demselben Thema setzen einander fort: Der neueste sagt, wann es das nächste Mal fällig ist, nach dem Intervall in Tagen, Wochen, Monaten oder Jahren. Ohne Intervall wird es unregelmäßig erledigt, und nichts wird fällig. Nach einem Mangel ist sofort eine Nachprüfung fällig.</p>
+    <h3>Priorität</h3>
+    <p><strong>Rot: Personenschäden vermeiden</strong>, also alles, was die Sicherheit von Personen betrifft. <strong>Gelb: Sachschäden vermeiden</strong>, mindestens alles, was die Maschine schützt. Ohne Priorität ist die niedrigste Stufe.</p>
+    <h3>Wiedervorlage</h3>
+    <p>Ausfälle, Reparaturen und Notizen können an einem Tag wieder vorgelegt werden. Bis ein späterer Eintrag sie erledigt („Erledigen“), stehen sie bei dem, was zu tun ist.</p>
 </section>
 {% endblock %}

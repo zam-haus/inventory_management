@@ -1,5 +1,5 @@
 {% extends 'inventory/help/help_base.html' %}
-{% load icons %}
+{% load icons logbook_tags %}
 {# English version; help_de.html says the same in German: change both together. #}
 
 {% block help %}
@@ -15,6 +15,7 @@
         <a href="#typen">Location types</a>
         <a href="#regeln">What goes where</a>
         <a href="#codes">Reading codes</a>
+        <a href="#logbuch">Logbook</a>
     </nav>
 </header>
 
@@ -149,5 +150,18 @@
         </div>
     </div>
     <p class="help-aside">Codes stay with their location once given. An old code still leads to the right place after a rename. Assets have their {{ label_id_name }} instead of a location code.</p>
+</section>
+
+<section id="logbuch" aria-labelledby="h-logbuch">
+    <h2 id="h-logbuch">The logbook of an asset</h2>
+    <p>Every asset has a logbook: what was inspected, maintained, broken or repaired, and what else happened. From it follows what is due next and what is still open. Entries are only added, never changed; a mistake is corrected with a new entry.</p>
+    <h3>Which kind fits?</h3>
+    {% logbook_kinds %}
+    <h3>Topics and intervals</h3>
+    <p>Inspections, maintenance and inspection duties have a topic, e.g. “DGUV V3” or “Oil change”. Entries with the same topic continue each other: the latest says when it is due next, after the interval in days, weeks, months or years. Without an interval it is done irregularly, and nothing becomes due. After a defect, a re-inspection is due right away.</p>
+    <h3>Priority</h3>
+    <p><strong>Red: prevent injuries</strong>, anything that concerns the safety of people. <strong>Yellow: prevent damage to property</strong>, at least anything that protects the machine. No priority is the lowest.</p>
+    <h3>Follow-ups</h3>
+    <p>Failures, repairs and notes can ask to be followed up on a day. Until a later entry settles them (“Settle”), they are listed with what is to be done.</p>
 </section>
 {% endblock %}

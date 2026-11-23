@@ -1,26 +1,35 @@
 # Logbook
 
 Every asset has a logbook (`inventory.LogbookEntry`): what people enter by hand about it, such as
-inspections, maintenance, failures, repairs, incidents and notes. From the logbook follow when the next
+inspections or maintenance, failures, repairs and notes. From the logbook follow when the next
 inspection is due, which failures are still open and what is to be followed up; the people responsible
 for the asset are told by email. The [change log](change-log.md) records changes of the inventory
 by itself; the logbook is what people report.
 
 ## Entries
 
-| Kind | For | Has |
-|---|---|---|
-| Inspection (*Prüfung*) | e.g. a DGUV V3 test of an electric tool | topic, result, interval, next due date, priority |
-| Maintenance (*Wartung*) | e.g. oiling a chain, changing a filter | the same |
-| Inspection duty (*Prüfpflicht*) | starting (or ending) a duty without an inspection, e.g. when a machine is put into service, or with the next date from an inspection sticker | topic, interval, next due date, priority |
-| Failure (*Ausfall*) | something does not work (any more) | an optional follow-up date |
-| Repair (*Reparatur*) | something was repaired | the same |
-| Incident (*Besonderes Vorkommnis*) | anything else worth knowing | the same |
-| Note (*Notiz*) | | the same |
+| Kind | For | Has | Does |
+|---|---|---|---|
+| Inspection or maintenance (*Prüfung/Wartung*) | e.g. a DGUV V3 test, checking the guards, an oil change; the topic says which | topic, result, interval, next due date, priority | continues its topic; *Defect found* makes it due right away and tells the people responsible; *OK* closes a failure |
+| Inspection duty (*Prüfpflicht*) | starting (or ending) a duty without an inspection, e.g. when a machine is put into service, or with the next date from an inspection sticker | topic, interval, next due date, priority (no result) | starts or ends the duty of its topic; closes no failure |
+| Failure (*Ausfall*) | something does not work (any more) or is not safe to use | an optional follow-up date | stays open, tells the people responsible right away, takes the asset's highest priority |
+| Repair (*Reparatur*) | something was repaired | the same | closes an open failure |
+| Note (*Notiz*) | anything else worth knowing, e.g. a near miss | the same | nothing of its own |
+
+Only what needs its own data, logic or display is a kind of its own: inspections and maintenance were one kind
+from the start of the logbook, as the topic already says what was done; a near miss or an accident is a note,
+whose text says what happened (it would become a kind of its own once it should do something, e.g. tell
+the people responsible right away).
+
+When to use which kind (`models/logbook.py`, `KIND_HELP`) is told in the dialog: the chosen kind's line below the
+field, all of them under *Which kind fits?*; and on the [help page](help-page.md) (section *Logbuch*, linked
+at the end of the logbook panel), with topics, intervals, priorities and follow-ups.
 
 Every entry has a date (not in the future), a text with the [Markdown editor](markdown.md) (images
 included), files (e.g. an inspection report; internal by default) and who did it: the user who enters it,
-unless they name someone else, e.g. an outside company.
+unless they name someone else, e.g. an outside company. Files can be chosen several at a time and one choice
+after another, e.g. from different folders: each choice adds to the list below the field, where each file can
+be removed again (`multiple_files.js`, for every `MultipleFileInput`).
 
 The website only adds entries; it cannot change or delete them. Mistakes are corrected by a new entry, or
 deleted in the admin by someone with `inventory.delete_logbookentry`; the change log keeps what the
@@ -33,14 +42,38 @@ case) continue each other. The latest of them by date (then by when it was enter
 entered later changes nothing) says what is due:
 
 - result *OK* or an inspection duty: due on its next due date, which is the date plus the interval unless
-  given;
+  given. The interval is kept in days and entered as days, weeks (7 days), months (30) or years (365); it is
+  shown in the largest of these that fits evenly (730 days: every 2 years). Without one, the topic is done
+  irregularly;
 - result *Defect found*: due right away, until a later inspection or maintenance of the topic is OK
   (shown as *re-inspection*);
 - no next due date and no interval: no duty any more (an inspection duty entry without both ends a duty).
 
-An asset can have several topics; there is nothing to set up on the item. The dialog suggests the
-topics of the asset and of the other assets of the same item, and takes over their interval and
-priority. Duties due within `LOGBOOK_DUE_SOON_DAYS` count as coming up.
+An asset can have several topics; there is nothing to set up on the item. Below the topic, a new entry without a
+topic given (not by *Enter* of a due duty, nor `?topic=`) offers chips to tap: first the topics used for the item
+(on this asset or another one of the item), whose interval and priority it takes over; then, while the asset has
+fewer than 5 entries (`TYPICAL_WHILE_ENTRIES_BELOW`), three typical topics: those used on the most assets of
+the inventory (inspections, maintenance and inspection duties), filled up from the topics with a template, then
+`logbook.TYPICAL_TOPICS`, while few are used (`logbook_views.typical_topics`). A typical topic suggests the highest priority it was given, or
+the built-in one (red for the safety of people, yellow for the machine), and no interval, which depends on the
+asset. Any other topic can be typed. Duties due within `LOGBOOK_DUE_SOON_DAYS` count as coming up.
+
+**Topic templates** (*Logbuch-Themenvorlagen*, `LogbookTemplate`, kept in the admin beside the logbook entries) say what a new entry of a topic
+starts with: a text, typically a [checklist](markdown.md) of what to check, and optionally an interval and a
+priority; and *how it is done* (Markdown, e.g. who may do it and a link to the information of the accident
+insurance), which the dialog shows below the topic while it is chosen, with links opening in a new tab; it is
+never kept with the entry. Choosing the topic in the dialog (by its chip or by typing it) takes the text over while the entry's
+text is empty; a text that is still exactly the template of the topic before is replaced by the new topic's
+template, or emptied if that topic has none; a text someone changed stays. The priority is a choice beside the topic,
+which brings it (from the topic's previous entry; if that has none or there is none, from its template), with
+what the colours are for below it (red: prevent injuries, yellow: prevent damage to property); the result comes after the text, the
+interval and next due date at the end, after who did it and the files. The interval and
+priority are suggested where the asset's own entries of the topic suggest none, and topics with a template come
+first among the typical topics while few are used. One template per topic (without case; on SQLite only ASCII
+letters are compared without case). Migration `inventory.0060` brings *Leiterprüfung* (yearly, red; DGUV
+Information 208-016) and *DGUV V3* (red, no interval: it depends on the device and where it is used; DGUV
+Information 203-070 and 203-071). Their checklists name what to check, not limit values: those are in the linked
+information.
 
 The **priority** of a duty is optional, marked by a shield in its colour:
 
@@ -104,12 +137,17 @@ Mails name the assets and what is to be done, with links, but never who entered 
 
 | Who | Can |
 |---|---|
-| Everyone | see the logbook of an asset, without who did what |
-| Local group (`add_logbookentry`, from migration `inventory.0060`) | enter failures, repairs, incidents and notes |
+| Everyone | nothing: logbooks are not public |
+| Local group (`view_logbookentry`, `add_logbookentry`, from migration `inventory.0060`) | see the logbook of an asset (what is due, entries, files, its entries in the change log), without who did what; enter failures, repairs and notes |
 | `inventory.record_inspection` (granted one by one) | also enter inspections, maintenance and inspection duties |
-| `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all assets (to do and history) and who did what |
+| `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all assets (to do and history; also each asset's) and who did what |
 | `inventory.view_internal_details` | open internal files |
 | `inventory.delete_logbookentry` (granted one by one) | delete entries in the admin |
+
+Without the permission to see logbooks (`logbook_views.can_view`), the asset's page, the item's page and the
+assets page show nothing of them (no panel, no notice before use, no marks, no *Logbook needs attention* filter),
+their files are refused and the change log leaves their entries out. The [public data export](data-export.md)
+leaves logbooks out as well.
 
 Who did something is personal data of members: it is shown only with `inventory.view_changelog_actor`, like
 who made a change in the change log, and never in mails. The name is kept with the entry; when the account

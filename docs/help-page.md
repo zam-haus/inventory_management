@@ -1,7 +1,9 @@
 # Help page
 
 `/help/` (`inventory/help_views.py`) explains items, locations and assets to users: bulk or unique, the
-label ID, nested locations, location types, what goes where and how to read codes. It is public and linked in the
+label ID, nested locations, location types, what goes where, how to read codes, and the logbook of an asset
+(which kind of entry fits, from `models/logbook.py` `KIND_HELP` via `{% logbook_kinds %}`, the same list as in the
+entry dialog). It is public and linked in the
 navbar menu (`question-circle`).
 
 ## Content
@@ -22,7 +24,7 @@ navbar menu (`question-circle`).
 quiet "More about this" link to one section. The section IDs are fixed in `help_views.ANCHORS`; an unknown one
 raises an error. Links are on the item page (assets), the new-item form (kind), the asset page (label
 ID, missing ID), the location page (code, type properties with the type's description), adding a container and the
-label ID lookup.
+label ID lookup, and the logbook panel (`logbuch`).
 
 ## As a layer over the page
 

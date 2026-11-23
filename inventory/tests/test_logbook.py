@@ -12,10 +12,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Team
-from .. import logbook
+from .. import logbook, logbook_views
 from ..actor import acting_as
 from ..label_ids.testing import SETTINGS, InventoryFixture
-from ..models import ChangeLog, Item, Location, LocationType, LogbookEntry, Asset, add_months
+from ..models import (ChangeLog, Item, Location, LocationType, LogbookEntry, LogbookTemplate, Asset, interval_text,
+                      split_interval)
 
 Kind, Result, Priority = LogbookEntry.Kind, LogbookEntry.Result, LogbookEntry.Priority
 TODAY = datetime.date(2026, 6, 15)
@@ -58,20 +59,21 @@ class LogbookEntryTests(LogbookFixture, TestCase):
     def setUpTestData(cls):
         cls.create_logbook()
 
-    def test_add_months_keeps_the_day_or_takes_the_last_one(self):
-        self.assertEqual(add_months(datetime.date(2026, 1, 31), 1), datetime.date(2026, 2, 28))
-        self.assertEqual(add_months(datetime.date(2027, 12, 31), 2), datetime.date(2028, 2, 29))
-        self.assertEqual(add_months(datetime.date(2026, 11, 15), 14), datetime.date(2028, 1, 15))
+    def test_an_interval_is_shown_in_the_largest_unit_that_fits(self):
+        self.assertEqual([split_interval(days) for days in (730, 365, 90, 14, 10)],
+                         [(2, 365), (1, 365), (3, 30), (2, 7), (10, 1)])
+        self.assertEqual([interval_text(days) for days in (730, 30, 7, 1, 3)],
+                         ["every 2 years", "every month", "every week", "every day", "every 3 days"])
 
     def test_next_due_from_the_interval(self):
-        entry = self.entry(Kind.INSPECTION, topic=" DGUV   V3 ", result=Result.OK, interval_months=12)
+        entry = self.entry(Kind.INSPECTION, topic=" DGUV   V3 ", result=Result.OK, interval_days=365)
         self.assertEqual(entry.topic, "DGUV V3")
         self.assertEqual(entry.next_due, datetime.date(2027, 6, 15))
-        duty = self.entry(Kind.OBLIGATION, topic="Chain", interval_months=3)
-        self.assertEqual(duty.next_due, datetime.date(2026, 9, 15))
+        duty = self.entry(Kind.OBLIGATION, topic="Chain", interval_days=90)
+        self.assertEqual(duty.next_due, datetime.date(2026, 9, 13))
 
     def test_a_defect_has_no_next_due_date(self):
-        entry = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.DEFECT, interval_months=12)
+        entry = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.DEFECT, interval_days=365)
         self.assertIsNone(entry.next_due)
         with self.assertRaises(ValidationError) as raised:
             self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.DEFECT, next_due=days(10))
@@ -81,9 +83,9 @@ class LogbookEntryTests(LogbookFixture, TestCase):
         cases = [
             (Kind.INSPECTION, {}, {"topic", "result"}),
             (Kind.OBLIGATION, {"topic": "X", "result": Result.OK}, {"result"}),
-            (Kind.NOTE, {"topic": "X", "interval_months": 3, "priority": Priority.HIGH}, {"topic", "interval_months",
+            (Kind.NOTE, {"topic": "X", "interval_days": 90, "priority": Priority.HIGH}, {"topic", "interval_days",
                                                                                           "priority"}),
-            (Kind.MAINTENANCE, {"topic": "X", "result": Result.OK, "follow_up_on": days(5)}, {"follow_up_on"}),
+            (Kind.INSPECTION, {"topic": "X", "result": Result.OK, "follow_up_on": days(5)}, {"follow_up_on"}),
             (Kind.NOTE, {"follow_up_on": TODAY}, {"follow_up_on"}),
             (Kind.NOTE, {"on": days(1)}, {"occurred_on"}),
             (Kind.NOTE, {"performed_by": None}, {"performed_by_name"}),
@@ -115,8 +117,8 @@ class LogbookEntryTests(LogbookFixture, TestCase):
         self.assertEqual(entry.performed_by_name, "Kim Tester")
 
     def test_a_deleted_account_stays_named_on_inspection_entries_only(self):
-        inspection = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_months=12)
-        duty = self.entry(Kind.OBLIGATION, topic="Chain", interval_months=3)
+        inspection = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_days=365)
+        duty = self.entry(Kind.OBLIGATION, topic="Chain", interval_days=90)
         failure = self.entry(Kind.FAILURE)
         other_person = self.entry(Kind.NOTE, performed_by=self.member)
         self.inspector.delete()
@@ -131,18 +133,18 @@ class LogbookEntryTests(LogbookFixture, TestCase):
         active = Group.objects.get(name=settings.CHANGE_LOG_ACTOR_GROUP)
         logbook_permissions = lambda group: set(group.permissions.filter(
             content_type__model__in=("logbookentry", "markdownimage")).values_list("codename", flat=True))
-        self.assertEqual(logbook_permissions(local), {"add_logbookentry", "add_markdownimage"})
+        self.assertEqual(logbook_permissions(local), {"view_logbookentry", "add_logbookentry", "add_markdownimage"})
         self.assertEqual(logbook_permissions(active), {"view_logbooks"})
 
     def test_entries_are_in_the_change_log_with_what_they_said(self):
         with acting_as(self.member):
-            entry = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_months=12)
+            entry = self.entry(Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_days=365)
         log = ChangeLog.objects.get(subject_type="logbookentry", subject_id=entry.pk)
         self.assertEqual((log.action, log.asset, log.actor), (ChangeLog.Action.CREATED, self.asset,
                                                                     self.member))
-        self.assertEqual(log.subject_label, "Inspection: DGUV V3")
+        self.assertEqual(log.subject_label, "Inspection or maintenance: DGUV V3")
         fields = {change["field"]: change["after"] for change in log.changes}
-        self.assertEqual(set(fields), {"kind", "topic", "result", "occurred_on", "interval_months", "next_due"})
+        self.assertEqual(set(fields), {"kind", "topic", "result", "occurred_on", "interval_days", "next_due"})
         self.assertNotIn("Kim", str(log.changes))
         # Telling the responsible people is no change.
         LogbookEntry.objects.get(pk=entry.pk).save()
@@ -165,30 +167,30 @@ class LogbookStatusTests(LogbookFixture, TestCase):
 
     def test_an_inspection_duty_starts_with_any_of_its_entries(self):
         self.assertEqual(self.status().duties, [])
-        self.entry(Kind.OBLIGATION, on=days(-80), topic="DGUV V3", interval_months=3)
+        self.entry(Kind.OBLIGATION, on=days(-80), topic="DGUV V3", interval_days=90)
         duty, = self.status().duties
-        self.assertEqual((duty.due_on, duty.state), (add_months(days(-80), 3), "soon"))
+        self.assertEqual((duty.due_on, duty.state), (days(-80) + datetime.timedelta(days=90), "soon"))
 
     def test_the_latest_entry_of_a_topic_decides(self):
-        self.entry(Kind.INSPECTION, on=days(-400), topic="DGUV V3", result=Result.OK, interval_months=12)
+        self.entry(Kind.INSPECTION, on=days(-400), topic="DGUV V3", result=Result.OK, interval_days=365)
         self.assertEqual(self.status().duties[0].state, "due")
         self.entry(Kind.INSPECTION, on=days(-10), topic="dguv v3", result=Result.DEFECT)
         duty, = self.status().duties
         self.assertEqual((duty.state, duty.due_on), ("defect", days(-10)))
         self.assertTrue(self.status().needs_attention)
-        self.entry(Kind.INSPECTION, on=days(-2), topic="DGUV V3", result=Result.OK, interval_months=12)
+        self.entry(Kind.INSPECTION, on=days(-2), topic="DGUV V3", result=Result.OK, interval_days=365)
         duty, = self.status().duties
-        self.assertEqual((duty.state, duty.due_on), ("ok", add_months(days(-2), 12)))
+        self.assertEqual((duty.state, duty.due_on), ("ok", days(-2) + datetime.timedelta(days=365)))
         self.assertFalse(self.status().needs_attention)
 
     def test_an_entry_made_later_about_an_earlier_day_does_not_hide_a_newer_one(self):
-        self.entry(Kind.INSPECTION, on=days(-5), topic="DGUV V3", result=Result.OK, interval_months=12)
+        self.entry(Kind.INSPECTION, on=days(-5), topic="DGUV V3", result=Result.OK, interval_days=365)
         self.entry(Kind.INSPECTION, on=days(-300), topic="DGUV V3", result=Result.DEFECT)
         self.assertEqual(self.status().duties[0].state, "ok")
 
     def test_topics_are_separate_and_a_duty_can_end(self):
-        self.entry(Kind.OBLIGATION, topic="DGUV V3", interval_months=12)
-        self.entry(Kind.MAINTENANCE, on=days(-60), topic="Chain", result=Result.OK, interval_months=1)
+        self.entry(Kind.OBLIGATION, topic="DGUV V3", interval_days=365)
+        self.entry(Kind.INSPECTION, on=days(-60), topic="Chain", result=Result.OK, interval_days=30)
         self.assertEqual([duty.topic for duty in self.status().duties], ["Chain", "DGUV V3"])
         self.entry(Kind.OBLIGATION, topic="Chain")
         self.assertEqual([duty.topic for duty in self.status().duties], ["DGUV V3"])
@@ -207,7 +209,7 @@ class LogbookStatusTests(LogbookFixture, TestCase):
         self.assertIsNone(self.status().failure)
 
     def test_a_follow_up_is_pending_until_settled(self):
-        pending = self.entry(Kind.INCIDENT, on=days(-5), follow_up_on=days(-1))
+        pending = self.entry(Kind.NOTE, on=days(-5), follow_up_on=days(-1))
         later = self.entry(Kind.NOTE, on=days(-5), follow_up_on=days(20))
         self.assertEqual(self.status().follow_ups, [pending, later])
         self.assertEqual(self.status().due_follow_ups, [pending])
@@ -216,10 +218,10 @@ class LogbookStatusTests(LogbookFixture, TestCase):
 
     def test_points_are_grouped_with_the_highest_priority_first(self):
         self.entry(Kind.FAILURE, asset=self.other, on=days(-1))
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_months=12)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_months=12, priority=Priority.MEDIUM)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
-        self.entry(Kind.OBLIGATION, on=days(-300), topic="Label", interval_months=12)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_days=365)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_days=365, priority=Priority.MEDIUM)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_days=365, priority=Priority.HIGH)
+        self.entry(Kind.OBLIGATION, on=days(-300), topic="Label", interval_days=365)
         self.entry(Kind.NOTE, on=days(-1), follow_up_on=TODAY)
         self.entry(Kind.NOTE, on=days(-1), follow_up_on=days(200))
         groups = logbook.points([self.asset, self.other], horizon_days=None, today=TODAY)
@@ -346,8 +348,8 @@ class LogbookViewTests(LogbookFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.create_logbook()
-        grant(cls.member, "add_logbookentry")
-        grant(cls.inspector, "add_logbookentry", "record_inspection")
+        grant(cls.member, "view_logbookentry", "add_logbookentry")
+        grant(cls.inspector, "view_logbookentry", "add_logbookentry", "record_inspection")
         cls.viewer = get_user_model().objects.create_user(username="viewer")
         cls.page = reverse("view_asset", args=[cls.asset.pk])
         cls.add = reverse("add_logbook_entry", args=[cls.asset.pk])
@@ -364,23 +366,41 @@ class LogbookViewTests(LogbookFixture, TestCase):
         self.client.force_login(user)
         return self.client.post(self.add, {"occurred_on": TODAY.isoformat(), **data})
 
-    def test_the_page_shows_the_logbook_and_who_did_it_only_with_the_permission(self):
-        self.entry(Kind.INSPECTION, on=days(-400), topic="DGUV V3", result=Result.OK, interval_months=12,
+    def test_the_page_shows_the_logbook_only_with_the_permission_and_who_did_it_only_with_another(self):
+        self.entry(Kind.INSPECTION, on=days(-400), topic="DGUV V3", result=Result.OK, interval_days=365,
                    priority=Priority.HIGH, text="All **fine**")
+        for user in (None, self.viewer):  # logbooks are not public, nor for every account
+            if user:
+                self.client.force_login(user)
+            page = self.client.get(self.page)
+            self.assertNotContains(page, 'id="logbook"')
+            self.assertNotContains(page, "fine")
+            self.assertNotContains(page, "Check the logbook before using it")
+        grant(self.viewer, "view_logbookentry")
         page = self.client.get(self.page)
         self.assertContains(page, 'id="logbook"')
         self.assertContains(page, "<strong>fine</strong>", html=True)
         self.assertContains(page, "Check the logbook before using it")
         self.assertContains(page, 'class="logbook-priority logbook-priority-high"')
         self.assertNotContains(page, "Kim Tester")
-        self.assertNotContains(page, 'id="logbook-modal"')
-        self.assertNotContains(page, "New logbook entry")  # guests do not see what they cannot do
-        self.client.force_login(self.viewer)
-        page = self.client.get(self.page)
         self.assertContains(page, "New logbook entry")  # as a disabled button
         self.assertNotContains(page, 'id="logbook-modal"')
         grant(self.viewer, "view_changelog_actor")
         self.assertContains(self.client.get(self.page), "Kim Tester")
+
+    def test_files_and_change_log_entries_only_with_the_permission(self):
+        self.post(self.member, kind=Kind.NOTE, text="Secret place", files_internal="",
+                  files=[SimpleUploadedFile("manual.txt", b"manual")])
+        file = LogbookEntry.objects.get().files.get()
+        self.client.logout()
+        self.assertEqual(self.client.get(file.get_absolute_url()).status_code, 302)  # to the login
+        grant(self.viewer, "view_changelog")
+        self.client.force_login(self.viewer)
+        self.assertEqual(self.client.get(file.get_absolute_url()).status_code, 403)
+        self.assertNotContains(self.client.get(self.page), "Secret place")
+        grant(self.viewer, "view_logbookentry")
+        self.assertEqual(self.client.get(file.get_absolute_url()).status_code, 200)
+        self.assertContains(self.client.get(self.page), "Secret place")
 
     def test_the_dialog_offers_inspections_only_with_the_permission(self):
         self.client.force_login(self.member)
@@ -389,14 +409,38 @@ class LogbookViewTests(LogbookFixture, TestCase):
         self.assertContains(page, '<option value="failure">')
         self.assertNotContains(page, '<option value="inspection">')
         self.client.force_login(self.inspector)
-        self.assertContains(self.client.get(self.page), '<option value="inspection">')
+        page = self.client.get(self.page)
+        self.assertContains(page, '<option value="inspection">Inspection or maintenance</option>')
+        # Only kinds that need their own data, logic or display (docs/logbook.md).
+        self.assertEqual([value for value, _label in page.context["logbook_form"].fields["kind"].choices if value],
+                         ["inspection", "obligation", "failure", "repair", "note"])
+
+    def test_the_dialogs_load_the_markdown_editor_once(self):
+        # Twice, every Markdown field got two editors (the notes and the logbook dialog bring the same scripts).
+        grant(self.member, "change_asset")
+        self.client.force_login(self.member)
+        page = self.client.get(self.page)
+        self.assertContains(page, 'name="notes"')
+        self.assertContains(page, 'id="logbook-modal"')
+        self.assertContains(page, "inventory/markdown_editor.js", count=1)
+        self.assertContains(page, "inventory/multiple_files.js", count=1)
+
+    def test_files_can_be_chosen_one_after_another(self):
+        # multiple_files.js adds each choice to the files chosen before; it needs these attributes.
+        self.client.force_login(self.member)
+        field = self.client.get(self.page).context["logbook_form"]["files"]
+        html = str(field)
+        self.assertIn("multiple", html)
+        self.assertIn("data-multiple-files", html)
+        self.assertIn('data-remove-label="Remove %(name)s"', html)
+        self.assertIn("bi-x-lg", html)
 
     def test_entering_a_failure(self):
         response = self.post(self.member, kind=Kind.FAILURE, text="Does not start", follow_up_on=days(7),
-                             topic="ignored", interval_months="3", priority="2")
+                             topic="ignored", interval_days_0="3", interval_days_1="30", priority="2")
         self.assertRedirects(response, self.page + "#logbook", fetch_redirect_response=False)
         entry = LogbookEntry.objects.get()
-        self.assertEqual((entry.kind, entry.performed_by, entry.performed_by_name, entry.topic, entry.interval_months,
+        self.assertEqual((entry.kind, entry.performed_by, entry.performed_by_name, entry.topic, entry.interval_days,
                           entry.follow_up_on, entry.priority),
                          (Kind.FAILURE, self.member, "Alex Example", "", None, days(7), None))
 
@@ -404,14 +448,14 @@ class LogbookViewTests(LogbookFixture, TestCase):
         response = self.post(self.member, kind=Kind.INSPECTION, topic="DGUV V3", result=Result.OK)
         self.assertEqual(response.status_code, 400)
         self.assertFalse(LogbookEntry.objects.exists())
-        self.post(self.inspector, kind=Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_months="12",
+        self.post(self.inspector, kind=Kind.INSPECTION, topic="DGUV V3", result=Result.OK, interval_days_0="1", interval_days_1="365",
                   performed_by_name="Outside Electrics Ltd", priority="2")
         entry = LogbookEntry.objects.get()
         self.assertEqual((entry.performed_by, entry.performed_by_name, entry.next_due, entry.priority),
-                         (None, "Outside Electrics Ltd", add_months(TODAY, 12), Priority.HIGH))
-        self.post(self.inspector, kind=Kind.MAINTENANCE, topic="Chain", result=Result.OK, priority="")
+                         (None, "Outside Electrics Ltd", TODAY + datetime.timedelta(days=365), Priority.HIGH))
+        self.post(self.inspector, kind=Kind.INSPECTION, topic="Chain", result=Result.OK, priority="")
         self.assertIsNone(LogbookEntry.objects.get(topic="Chain").priority)  # optional: no priority is the lowest
-        self.assertEqual(self.post(self.inspector, kind=Kind.MAINTENANCE, topic="Chain", result=Result.OK,
+        self.assertEqual(self.post(self.inspector, kind=Kind.INSPECTION, topic="Chain", result=Result.OK,
                                    priority="0").status_code, 400)  # there is no explicit low priority
 
     def test_mistakes_show_the_page_again(self):
@@ -432,7 +476,7 @@ class LogbookViewTests(LogbookFixture, TestCase):
         self.assertEqual(self.client.get(files[0].get_absolute_url()).status_code, 200)
 
     def test_settling_a_follow_up(self):
-        pending = self.entry(Kind.INCIDENT, on=days(-3), follow_up_on=days(-1), text="Cable worn")
+        pending = self.entry(Kind.NOTE, on=days(-3), follow_up_on=days(-1), text="Cable worn")
         self.client.force_login(self.member)
         page = self.client.get(self.page)
         self.assertContains(page, f'data-logbook-follow-up-of="{pending.pk}"')
@@ -442,12 +486,120 @@ class LogbookViewTests(LogbookFixture, TestCase):
         self.assertEqual(logbook.status(self.asset).follow_ups, [])
 
     def test_a_topic_brings_its_interval_also_from_other_assets_of_the_item(self):
-        self.entry(Kind.OBLIGATION, asset=self.other, topic="DGUV V3", interval_months=24, priority=Priority.MEDIUM)
+        self.entry(Kind.OBLIGATION, asset=self.other, topic="DGUV V3", interval_days=730, priority=Priority.MEDIUM)
         self.client.force_login(self.inspector)
         page = self.client.get(self.add, {"kind": "inspection", "topic": "dguv v3"})
         form = page.context["form"]
-        self.assertEqual((form.initial["interval_months"], form.initial["priority"]), (24, Priority.MEDIUM))
+        self.assertEqual((form.initial["interval_days"], form.initial["priority"]), (730, Priority.MEDIUM))
         self.assertContains(page, '<option value="DGUV V3">')
+
+    def test_the_topics_used_for_the_item_come_before_typical_ones(self):
+        self.entry(Kind.OBLIGATION, asset=self.other, topic="Oil change", interval_days=180)
+        self.entry(Kind.INSPECTION, topic="Chain", result=Result.OK)
+        self.client.force_login(self.inspector)
+        page = self.client.get(self.page)
+        choices = page.context["logbook_topics"]
+        self.assertEqual([preset["topic"] for preset in choices["used"]], ["Chain", "Oil change"])
+        # Three; without other logbooks those with a template (from the migration), then the built-in ones, without
+        # those used for the item.
+        self.assertEqual([preset["topic"] for preset in choices["typical"]],
+                         ["DGUV V3", "Leiterprüfung", "Visual inspection"])
+        self.assertEqual(choices["presets"]["oil change"]["interval_days"], 180)  # a used one with its interval
+        self.assertEqual(choices["presets"]["dguv v3"]["priority"], Priority.HIGH)
+        self.assertContains(page, 'data-topic-choice="Chain" aria-pressed="false">Chain</button>')
+        self.assertContains(page, 'data-topic-choice="DGUV V3" aria-pressed="false">DGUV V3</button>')
+        self.assertContains(page, '<option value="Visual inspection">')
+        # A typical topic suggests its priority when the dialog is opened for it, but no interval.
+        form = self.client.get(self.add, {"kind": "inspection", "topic": "dguv v3"}).context["form"]
+        self.assertEqual(form.initial["priority"], Priority.HIGH)
+        self.assertIsNone(form.initial["interval_days"])
+
+    def test_the_interval_in_days_weeks_months_or_years_and_the_highest_priority_first(self):
+        self.post(self.inspector, kind=Kind.INSPECTION, topic="Chain", result=Result.OK,
+                  interval_days_0="2", interval_days_1="7")
+        entry = LogbookEntry.objects.get()
+        self.assertEqual((entry.interval_days, entry.next_due), (14, days(14)))
+        self.assertContains(self.client.get(self.page), "every 2 weeks")
+        self.assertEqual(self.post(self.inspector, kind=Kind.INSPECTION, topic="Chain", result=Result.OK,
+                                   interval_days_0="2", interval_days_1="5").status_code, 400)  # no such unit
+        self.post(self.inspector, kind=Kind.INSPECTION, topic="Oil", result=Result.OK, interval_days_0="",
+                  interval_days_1="365")  # irregularly: the unit alone is no interval
+        self.assertIsNone(LogbookEntry.objects.get(topic="Oil").interval_days)
+        form = self.client.get(self.add, {"kind": "inspection", "topic": "chain"}).context["form"]
+        self.assertIn('value="2"', str(form["interval_days"]))
+        self.assertIn('<option value="7" selected>weeks</option>', str(form["interval_days"]))
+        self.assertEqual([value for value, _label in form.fields["priority"].choices],
+                         [Priority.HIGH, Priority.MEDIUM, ""])
+
+    def test_typical_topics_only_while_the_logbook_is_young(self):
+        self.client.force_login(self.inspector)
+        for number in range(4):
+            self.entry(Kind.NOTE, on=days(-number), text=f"Note {number}", performed_by=None, performed_by_name="Kim")
+        self.assertTrue(self.client.get(self.page).context["logbook_topics"]["typical"])
+        self.entry(Kind.NOTE, text="The fifth", performed_by=None, performed_by_name="Kim")
+        choices = self.client.get(self.page).context["logbook_topics"]
+        self.assertEqual(choices["typical"], [])
+        self.assertIn("leiterprüfung", choices["presets"])  # its template still fills in a topic typed
+
+    def test_a_topic_template_brings_its_checklist_interval_and_priority(self):
+        template = LogbookTemplate.objects.get(topic="Leiterprüfung")  # from the migration
+        self.assertIn("- [ ] Sprossen und Stufen fest", template.text)
+        self.client.force_login(self.inspector)
+        presets = self.client.get(self.page).context["logbook_topics"]["presets"]
+        self.assertEqual({key: presets["leiterprüfung"][key] for key in ("interval_days", "priority", "suggests")},
+                         {"interval_days": 365, "priority": Priority.HIGH, "suggests": True})
+        self.assertEqual(presets["leiterprüfung"]["text"], template.text)
+        self.assertNotIn("guidance", presets["leiterprüfung"])  # shown, never taken over into the entry
+        # How it is done: shown in the dialog while the topic is chosen, with a link to the DGUV information.
+        page = self.client.get(self.page)
+        self.assertContains(page, 'data-guidance-topic="leiterprüfung" hidden')
+        self.assertContains(page, "https://publikationen.dguv.de/regelwerk/dguv-informationen/450/")
+        self.assertNotIn("dguv.de", template.text)
+        form = self.client.get(self.add, {"kind": "inspection", "topic": "leiterprüfung"}).context["form"]
+        self.assertEqual((form.initial["text"], form.initial["interval_days"]), (template.text, 365))
+        # The asset's own entries decide the interval and a priority they have; the template still brings its text,
+        # and its priority where they have none.
+        self.entry(Kind.INSPECTION, topic="Leiterprüfung", result=Result.OK, interval_days=180)
+        preset = self.client.get(self.page).context["logbook_topics"]["presets"]["leiterprüfung"]
+        self.assertEqual((preset["interval_days"], preset["priority"], preset["text"], preset.get("suggests")),
+                         (180, Priority.HIGH, template.text, None))
+        self.entry(Kind.INSPECTION, topic="Leiterprüfung", result=Result.OK, interval_days=180,
+                   priority=Priority.MEDIUM)
+        preset = self.client.get(self.page).context["logbook_topics"]["presets"]["leiterprüfung"]
+        self.assertEqual(preset["priority"], Priority.MEDIUM)
+        # The DGUV V3 template sets no interval: none is suggested.
+        form = self.client.get(self.add, {"kind": "inspection", "topic": "DGUV V3"}).context["form"]
+        self.assertIsNone(form.initial["interval_days"])
+        self.assertIn("Schutzleiterwiderstand", form.initial["text"])
+
+    def test_topic_templates_are_kept_in_the_admin_one_per_topic(self):
+        with self.assertRaises(ValidationError):
+            LogbookTemplate(topic=" leiterprüfung ").full_clean()  # SQLite lowers only ASCII letters
+        admin = get_user_model().objects.create_superuser(username="admin", password="x")
+        self.client.force_login(admin)
+        page = self.client.get(reverse("admin:inventory_logbooktemplate_add"))
+        self.assertContains(page, 'name="interval_days_0"')
+        self.assertContains(page, "data-markdown-editor")
+        response = self.client.post(reverse("admin:inventory_logbooktemplate_add"), {
+            "topic": "  Sicherheitsventil ", "text": "- [ ] bläst ab", "interval_days_0": "6",
+            "interval_days_1": "30", "priority": "2"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(LogbookTemplate.objects.get(topic="Sicherheitsventil").interval_days, 180)
+
+    def test_typical_topics_are_those_used_on_the_most_assets(self):
+        saw = Item.objects.create(name="Table saw", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit)
+        saws = [Asset.objects.create(item=saw, location=self.location) for _number in range(3)]
+        for asset in saws:
+            self.entry(Kind.INSPECTION, asset=asset, topic="Riving knife", result=Result.OK, priority=Priority.MEDIUM)
+        for asset in saws[:2]:
+            self.entry(Kind.INSPECTION, asset=asset, topic="riving knife", result=Result.OK, priority=Priority.HIGH)
+            self.entry(Kind.INSPECTION, asset=asset, topic="Blade", result=Result.OK)
+        typical = logbook_views.typical_topics(known=set())
+        self.assertEqual([choice["topic"] for choice in typical], ["Riving knife", "Blade", "DGUV V3"])
+        self.assertEqual(typical[0]["priority"], Priority.HIGH)  # the highest given
+        self.assertEqual(typical[2]["priority"], Priority.HIGH)  # a built-in one's
+        known = logbook_views.typical_topics(known={"riving knife"})
+        self.assertNotIn("Riving knife", [choice["topic"] for choice in known])
 
     def test_no_entries_for_removed_assets_and_no_editing(self):
         self.other.dispose(Asset.DisposalReason.SCRAPPED)
@@ -495,7 +647,7 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
 
     def test_mine_shows_everything_coming_up_all_within_the_horizon(self):
         Asset.objects.filter(pk=self.asset.pk).update(responsible_team=self.wood)
-        self.entry(Kind.OBLIGATION, on=days(-1), topic="DGUV V3", interval_months=12)  # due in a year
+        self.entry(Kind.OBLIGATION, on=days(-1), topic="DGUV V3", interval_days=365)  # due in a year
         self.entry(Kind.FAILURE, asset=self.other, text="Smoke")
         self.client.force_login(self.member)
         page = self.client.get(self.url)
@@ -509,9 +661,9 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
         self.assertNotContains(page, "Kim Tester")
 
     def test_all_is_the_default_without_responsibility_and_filters(self):
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_months=12, priority=Priority.MEDIUM)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_months=12, asset=self.other)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_days=365, priority=Priority.HIGH)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="Guard", interval_days=365, priority=Priority.MEDIUM)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="Brakes", interval_days=365, asset=self.other)
         self.client.force_login(self.member)
         page = self.client.get(self.url)
         self.assertEqual(page.context["view"], "all")
@@ -531,7 +683,7 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
         Asset.objects.filter(pk=self.asset.pk).update(responsible_team=self.wood)
         self.entry(Kind.NOTE, on=days(-3), text="Battery replaced")
         self.entry(Kind.FAILURE, on=days(-1), asset=self.other, text="Smoke from the motor")
-        self.entry(Kind.INSPECTION, on=days(-2), topic="DGUV V3", result=Result.OK, interval_months=12)
+        self.entry(Kind.INSPECTION, on=days(-2), topic="DGUV V3", result=Result.OK, interval_days=365)
         self.other.dispose(Asset.DisposalReason.SCRAPPED)  # its history stays
         self.client.force_login(self.member)
         page = self.client.get(self.url, {"tab": "history", "view": "all"})
@@ -559,6 +711,11 @@ class LogbookOverviewTests(LogbookFixture, TestCase):
     def test_the_item_page_tells_which_logbooks_need_attention(self):
         self.entry(Kind.FAILURE, text="Smoke")
         url = reverse("view_item", args=[self.drill.pk])
+        page = self.client.get(url)
+        self.assertNotContains(page, "needs attention")  # logbooks are not public
+        self.assertNotContains(page, "Check the logbook")
+        grant(self.inspector, "view_logbookentry")
+        self.client.force_login(self.inspector)
         page = self.client.get(url)
         self.assertContains(page, "The logbook of 1 asset needs attention.")
         self.assertContains(page, "Check the logbook")
@@ -625,7 +782,7 @@ class LogbookNotificationTests(LogbookFixture, TestCase):
     def test_the_digest_tells_new_entries_once_and_what_is_due_every_time(self):
         from ..logbook_notify import send_digest
         self.entry(Kind.NOTE, text="Battery replaced", performed_by=self.member)
-        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_months=12, priority=Priority.HIGH)
+        self.entry(Kind.OBLIGATION, on=days(-400), topic="DGUV V3", interval_days=365, priority=Priority.HIGH)
         self.entry(Kind.FAILURE, asset=self.other)  # nobody responsible, no fallback
         run = send_digest()
         self.assertEqual(sorted(run.digests), ["wood-leads@example.org", "wood@example.org"])

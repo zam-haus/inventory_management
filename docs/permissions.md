@@ -23,8 +23,8 @@ location type that cannot be moved, and renders nothing for guests.
 The [cleanup](item-cleanup.md) of items and categories in the admin checks the permissions of each
 change it applies.
 
-In the [logbook](logbook.md#permissions-and-personal-data) of an asset, the local group enters failures,
-repairs, incidents and notes (`add_logbookentry`); inspections, maintenance and inspection duties need
+Logbooks are not public: the [logbook](logbook.md#permissions-and-personal-data) of an asset is seen by the
+local group (`view_logbookentry`), which also enters failures, repairs and notes (`add_logbookentry`); inspections, maintenance and inspection duties need
 `inventory.record_inspection`, deleting entries (admin only) `inventory.delete_logbookentry`, both granted one
 by one. The logbooks of all assets (`/logbook/`) need `inventory.view_logbooks`, which migration `inventory.0060` grants to
 `CHANGE_LOG_ACTOR_GROUP`. Embedding images in Markdown texts needs `inventory.add_markdownimage` (local group,

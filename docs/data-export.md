@@ -67,7 +67,8 @@ that is not personal, such as the change log without who acted, or location type
 | Data | In the export |
 |---|---|
 | User accounts (names, emails, directory data, passwords) | left out; developers create their own |
-| Who did something (change log, label IDs, logbook entries) | cleared; recorded names become `[redacted]` |
+| Who did something (change log, label IDs) | cleared; recorded names become `[redacted]` |
+| Logbook entries and their files, and their entries in the change log | left out (for members only) |
 | Owners of assets | account and contact cleared; the first name becomes `[redacted]`, so "not ZAM property" stays visible |
 | Responsible person of assets | cleared (responsible team kept) |
 | Notes in the change log and on label IDs | emptied |
@@ -79,7 +80,8 @@ that is not personal, such as the change log without who acted, or location type
 | Printers, print agents, print jobs | left out (network addresses, tokens, who printed what) |
 | Email addresses of teams (logbook notifications) | emptied |
 | Who uploaded an embedded image | cleared |
-| Items, locations, photos, public documents, descriptions, asset notes, logbook entries, embedded images | kept (public on the website) |
+| Items, locations, photos, public documents, descriptions, asset notes, embedded images | kept (public on the website) |
+| Topic templates of the logbook (checklists) | kept (nothing personal) |
 
 The rules are in [`inventory/public_export.py`](../inventory/public_export.py): every model is
 listed as exported or excluded; of exported models, the fields to replace are listed, and all

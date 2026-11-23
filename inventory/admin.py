@@ -24,7 +24,9 @@ from label_printing.layouts import designs as label_designs
 
 from . import icons, models
 from .numbered_location_views import create_numbered_container
-from .forms import AdminItemLocationForm, AdminLocationForm
+from .forms import AdminItemLocationForm, AdminLocationForm, IntervalField
+from .widgets import MarkdownEditor
+from .markdown import MARKDOWN_FIELDS
 from .soft_delete import SoftDeleteModel
 from .soft_delete_admin import DeletedObjectFilter, SoftDeleteAdminMixin
 from .actor import current_request
@@ -37,6 +39,16 @@ from .label_ids.lookup import annotate_label_code
 
 admin.site.register(models.MeasurementUnit)
 
+
+
+class MarkdownFieldsAdminMixin:
+    """The fields written in Markdown (markdown.MARKDOWN_FIELDS) get the website's editor (WYSIWYG, widgets.MarkdownEditor)
+    instead of a plain textarea."""
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if (db_field.model._meta.label, db_field.name) in MARKDOWN_FIELDS:
+            kwargs["widget"] = MarkdownEditor(attrs={"rows": 8})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 class LocationTypeAdminForm(forms.ModelForm):
     """The icon chosen among the vendored ones (icons.available)."""
@@ -680,7 +692,7 @@ class ItemFileInline(DocumentInlineMixin, admin.TabularInline):
     extra = 0
 
 
-class ItemAdmin(ClaimOnAddMixin, SoftDeleteAdminMixin, admin.ModelAdmin):
+class ItemAdmin(MarkdownFieldsAdminMixin, ClaimOnAddMixin, SoftDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("name", "kind", "category", "deleted_status")
     list_filter = (*SoftDeleteAdminMixin.list_filter, "kind", "category")
     search_fields = ("name", "description")
@@ -748,7 +760,7 @@ class AssetImageInline(admin.TabularInline):
 
 
 @admin.register(models.Asset)
-class AssetAdmin(admin.ModelAdmin):
+class AssetAdmin(MarkdownFieldsAdminMixin, admin.ModelAdmin):
     list_display = ("__str__", "label_code_display", "location", "responsible_team", "disposed_at")
     # Not by item: the filter listed every item (search by its name instead).
     list_filter = ("responsible_team", ("disposed_at", admin.EmptyFieldListFilter))
@@ -834,7 +846,7 @@ class LogbookEntryAdmin(admin.ModelAdmin):
     list_filter = ("kind", "result", "priority", "occurred_on")
     date_hierarchy = "occurred_on"
     search_fields = ("topic", "text", "asset__item__name", "asset__name")
-    fields = ("asset", "kind", "occurred_on", "topic", "result", "interval_months", "next_due",
+    fields = ("asset", "kind", "occurred_on", "topic", "result", "interval_days", "next_due",
               "priority", "follow_up_on", "follow_up_of", "text", "performed_by", "performed_by_name",
               "created_at", "notified_at")
     readonly_fields = fields
@@ -855,6 +867,27 @@ class LogbookEntryAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class LogbookTemplateForm(forms.ModelForm):
+    class Meta:
+        model = models.LogbookTemplate
+        fields = ("topic", "text", "guidance", "interval_days", "priority")
+        field_classes = {"interval_days": IntervalField}
+        widgets = {"text": MarkdownEditor, "guidance": MarkdownEditor}
+
+
+@admin.register(models.LogbookTemplate)
+class LogbookTemplateAdmin(MarkdownFieldsAdminMixin, admin.ModelAdmin):
+    """What new inspections or maintenance of a topic start with in the logbook dialog (docs/logbook.md); named
+    "logbook topic templates", so they stand beside the logbook entries."""
+    form = LogbookTemplateForm
+    list_display = ("topic", "interval", "priority")
+    search_fields = ("topic", "text")
+
+    @admin.display(description=_("interval"), ordering="interval_days")
+    def interval(self, obj):
+        return models.interval_text(obj.interval_days) if obj.interval_days else "–"
 
 
 @admin.register(models.MarkdownImage)

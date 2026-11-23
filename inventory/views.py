@@ -26,6 +26,7 @@ from django.views import View
 from django.views.generic import DetailView, RedirectView, TemplateView, UpdateView
 
 from . import codes, forms, link_preview, location_display, logbook, models, search, trees
+from .logbook_views import can_view as can_view_logbooks
 from .location_lookup import resolve_location_reference
 from .permissions import (
     QUICK_ITEM_PERMISSIONS, ASSET_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
@@ -661,7 +662,15 @@ class ItemDocumentView(DocumentView):
 
 
 class LogbookDocumentView(DocumentView):
+    """Logbooks are not public (logbook_views.can_view), their files neither."""
     model = models.LogbookFile
+
+    def get(self, request, pk):
+        if not can_view_logbooks(request.user):
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
+            raise PermissionDenied
+        return super().get(request, pk)
 
 
 class DetailItemView(DetailView):
@@ -682,11 +691,13 @@ class DetailItemView(DetailView):
             ).order_by("location__locatable_identifier", "pk"))
             inherit_responsible_teams(context["assets"])
             context["disposed_count"] = self.object.assets.filter(disposed_at__isnull=False).count()
-            # What their logbooks say is to be done (logbook_panel.html on their pages; a mark on each row).
-            statuses = logbook.statuses(context["assets"])
-            for asset in context["assets"]:
-                asset.logbook_status = statuses[asset.pk]
-            context["logbook_attention"] = sum(status.needs_attention for status in statuses.values())
+            # What their logbooks say is to be done (logbook_panel.html on their pages; a mark on each row), for
+            # those who may see logbooks.
+            if can_view_logbooks(self.request.user):
+                statuses = logbook.statuses(context["assets"])
+                for asset in context["assets"]:
+                    asset.logbook_status = statuses[asset.pk]
+                context["logbook_attention"] = sum(status.needs_attention for status in statuses.values())
             # As result rows (results/entries.html); the item's own photos are on this page already.
             context["asset_entries"] = search.render.listed("asset", context["assets"], item_photos=False)
             return context

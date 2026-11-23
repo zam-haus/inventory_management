@@ -47,3 +47,27 @@
 @media (max-width: 575.98px) {
     .logbook-todo, .logbook-entries { padding-left: 1rem; padding-right: 1rem; }
 }
+/* The topics offered below the topic field (logbook.js): chips like the assets page's filters (asset.css). */
+.logbook-topic-choices { display: grid; gap: .4rem; margin: -.5rem 0 1rem; }
+.logbook-topic-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.logbook-topic-group-label { color: #59636e; font-size: .8125rem; margin-right: .15rem; }
+.logbook-topic-choice { display: inline-flex; align-items: center; min-height: 32px; padding: .15rem .7rem;
+    border: 1px solid #ced4da; border-radius: 1.2rem; background: #fff; color: #59636e; font-size: .875rem; }
+.logbook-topic-choice:hover { border-color: var(--bs-link-color); color: var(--bs-link-color); }
+.logbook-topic-choice[aria-pressed="true"] { border-color: #9ec5fe; background: #e7f0fb; color: #0a3a7a; }
+.logbook-topic-choice:focus-visible { outline: 2px solid var(--bs-link-color); outline-offset: 2px; }
+/* When to use which kind, under the kind in the dialog; the list itself (logbook_kinds.html) is styled in help.css. */
+.logbook-kind-help { margin: -.5rem 0 1rem; }
+.logbook-kind-help .form-text { margin-bottom: .25rem; }
+/* The toggle looks like the quiet help links ("More about this", actions.css .help-link). */
+.logbook-kinds-details summary { width: fit-content; color: #59636e; font-size: .875rem; cursor: pointer; list-style: none; }
+.logbook-kinds-details summary::-webkit-details-marker { display: none; }
+.logbook-kinds-details summary:hover, .logbook-kinds-details summary:focus-visible { color: var(--bs-link-color); text-decoration: underline; }
+.logbook-kinds-details[open] summary { margin-bottom: .4rem; }
+/* The link to the help page's logbook section, at the end of the panel. */
+.logbook-help { margin: -.5rem 1.2rem 1rem; }
+/* How the chosen topic is done (its template's guidance, logbook_entry_fields.html): information, not part of the entry. */
+.logbook-guidance { margin: -.25rem 0 1rem; padding: .6rem .85rem; border-left: .25rem solid #adb5bd; border-radius: .35rem;
+    background: #f8f9fa; font-size: .875rem; }
+.logbook-guidance-title { margin: 0 0 .25rem; font-weight: 600; color: #495057; }
+.logbook-guidance .markdown > :last-child { margin-bottom: 0; }

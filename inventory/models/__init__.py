@@ -16,7 +16,7 @@ from .asset import Asset, get_asset_upload_path
 from .label_id import LabelId, LabelIdAccess, LabelIdImmutable
 from .change_log import ChangeLog
 from .cleanup import CleanupImport
-from .logbook import LogbookEntry, LogbookFile, add_months
+from .logbook import LogbookEntry, LogbookFile, LogbookTemplate, interval_text, split_interval
 from .markdown_image import MarkdownImage
 
 __all__ = [
@@ -28,6 +28,6 @@ __all__ = [
     "LabelId", "LabelIdAccess", "LabelIdImmutable",
     "ChangeLog",
     "CleanupImport",
-    "LogbookEntry", "LogbookFile", "add_months",
+    "LogbookEntry", "LogbookFile", "LogbookTemplate", "interval_text", "split_interval",
     "MarkdownImage",
 ]

@@ -9,7 +9,7 @@
         {% if entry.result %}<span class="logbook-result logbook-result-{{ entry.result }}">{{ entry.get_result_display }}</span>{% endif %}
         {% if entry.is_retest %}<span class="logbook-tag">{% trans "re-inspection" %}</span>{% endif %}
     </p>
-    {% if entry.next_due %}<p class="logbook-line">{% blocktrans with date=entry.next_due|date:"SHORT_DATE_FORMAT" %}Next due on {{ date }}{% endblocktrans %}{% if entry.interval_months %} ({% blocktrans count months=entry.interval_months %}every month{% plural %}every {{ months }} months{% endblocktrans %}){% endif %}</p>
+    {% if entry.next_due %}<p class="logbook-line">{% blocktrans with date=entry.next_due|date:"SHORT_DATE_FORMAT" %}Next due on {{ date }}{% endblocktrans %}{% if entry.interval_days %} ({{ entry.interval_display }}){% endif %}</p>
     {% elif entry.kind == "obligation" %}<p class="logbook-line">{% trans "No inspection due any more." %}</p>{% endif %}
     {% if entry.follow_up_on %}<p class="logbook-line">{% icon "alarm" %} {% blocktrans with date=entry.follow_up_on|date:"SHORT_DATE_FORMAT" %}Follow-up on {{ date }}{% endblocktrans %}</p>{% endif %}
     {% if entry.follow_up_of %}<p class="logbook-line">{% blocktrans with followed=entry.follow_up_of date=entry.follow_up_of.occurred_on|date:"SHORT_DATE_FORMAT" %}Settles the follow-up of “{{ followed }}” ({{ date }}){% endblocktrans %}</p>{% endif %}
