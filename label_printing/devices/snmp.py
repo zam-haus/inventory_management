@@ -75,7 +75,7 @@ def get(host, oid, community="public", port=DEFAULT_PORT, timeout=2.0):
         try:
             sock.sendto(get_request(oid, community, request_id), (host, port))
             data, _address = sock.recvfrom(4096)
-        except OSError:  # timeout (socket.timeout before Python 3.10), unreachable
+        except OSError:  # timed out (TimeoutError), unreachable
             return None
     try:
         values = _values(data)

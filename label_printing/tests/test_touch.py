@@ -262,6 +262,83 @@ class TouchTests(SimpleTestCase):
                                            ("offsets", ZEBRA["uid"], -1, 4)])
         self.assertIn("y 4", self.texts())
 
+    def open_printer(self):
+        self.touch.show_tab("printers")
+        self.touch.show_printer(ZEBRA["uid"])
+        self.touch.drag(-10_000)
+
+    def test_a_printer_renamed_on_the_keyboard(self):
+        self.open_printer()
+        self.press("Umbenennen")
+        self.assertIn("Zebra Lager|", self.texts())  # the name so far, to change
+        for _ in "Lager":
+            self.press("⌫")
+        for key in ("⇧", "W", "e", "r", "k"):  # (⇧: the next one a capital)
+            self.press(key)
+        self.assertIn("Zebra Werk|", self.texts())
+        self.press("Leeren")
+        self.assertNotIn("Speichern", self.labels())  # nothing to save: shown, but not to tap
+        self.assertIn("Speichern", [item.label for item in self.items("button")])
+        self.assertIn("Q", self.labels())  # a capital letter first
+        for key in ("Z", "-", "1"):
+            self.press(key)
+        self.press("Leerzeichen")
+        self.press("Leerzeichen")
+        self.press("Speichern")
+        self.assertEqual(self.link.calls, [("printer", ZEBRA["uid"], {"name": "Z-1"})])
+        self.assertEqual(self.touch.dialogs, [])
+        self.assertIn("Z-1", self.texts())
+        self.press("Umbenennen")
+        self.press("x")
+        self.press("Abbrechen")  # nothing saved
+        self.assertEqual(len(self.link.calls), 1)
+        self.assertIn("Z-1", self.texts())
+
+    def test_a_long_name_shows_its_end(self):
+        self.link.settings[ZEBRA["uid"]]["name"] = "Zebra " + "x" * 50 + " Ende"
+        self.open_printer()
+        self.press("Umbenennen")
+        shown = [text for text in self.texts() if text.endswith("|")]
+        self.assertTrue(shown[0].startswith("…") and shown[0].endswith(" Ende|"), shown)
+        for _ in range(10):
+            self.press("a")
+        self.press("Speichern")
+        self.assertEqual(len(self.link.calls[0][2]["name"]), 64)  # no longer than the server takes
+
+    def test_a_printer_found_is_activated_on_its_page(self):
+        self.link.settings[ZEBRA["uid"]]["active"] = False
+        self.press("Drucker")
+        self.assertIn("USB · inaktiv: auf seiner Seite aktivieren", self.texts())
+        self.touch.show_printer(ZEBRA["uid"])
+        self.assertNotIn("Deaktivieren", self.labels())
+        self.link.todo = "Set the labels loaded in it on the print agent's display."
+        self.press("Aktivieren")
+        self.assertEqual(self.link.calls, [("printer", ZEBRA["uid"], {"active": True})])
+        self.assertEqual(self.touch.dialogs[-1].title, "Zebra Lager ist aktiviert")  # and what is still to do
+        self.assertEqual(self.touch.dialogs[-1].text, self.link.todo)
+        self.press("OK")
+        self.assertIn("Deaktivieren", self.labels())
+
+    def test_deactivating_asks_first(self):
+        self.open_printer()
+        self.press("Deaktivieren")
+        self.assertEqual(self.link.calls, [])
+        self.assertEqual(self.touch.dialogs[-1].title, "Zebra Lager deaktivieren?")
+        self.press("Abbrechen")
+        self.assertEqual(self.link.calls, [])
+        self.press("Deaktivieren")
+        self.press("Deaktivieren")  # in the dialog
+        self.assertEqual(self.link.calls, [("printer", ZEBRA["uid"], {"active": False})])
+        self.assertIn("Aktivieren", self.labels())
+
+    def test_a_refusal_is_shown_in_full(self):
+        self.link.settings[ZEBRA["uid"]]["active"] = False
+        self.link.refusal = "Choose one of E550W, P700."
+        self.open_printer()
+        self.press("Aktivieren")
+        self.assertEqual((self.touch.dialogs[-1].title, self.touch.dialogs[-1].text),
+                         ("Nicht aktiviert", "Choose one of E550W, P700."))
+
     def test_all_printers_paused_and_aborted(self):
         self.queue_job()
         self.press("Alle fortsetzen")

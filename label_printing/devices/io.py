@@ -99,7 +99,7 @@ class SocketDevice(Device):
         self.sock.settimeout(max(timeout, 0.001))
         try:
             return self.sock.recv(size)
-        except socket.timeout:  # TimeoutError since Python 3.10, a separate OSError before
+        except TimeoutError:  # nothing came in time
             return b""
         except OSError as error:
             raise DeviceError(f"{self}: {error}") from error

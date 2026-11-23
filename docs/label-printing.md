@@ -453,7 +453,7 @@ take in time is dropped, not piled up.
 
 `label_printing/agent.py` runs on a computer next to the printers (e.g. a Raspberry Pi; setting
 one up, with Bluetooth, the optional touch screen and a read-only system:
-[ops/raspberry-pi/](../ops/raspberry-pi/README.md)). It needs Python 3.9+ and only `label_printing/agent.py`,
+[ops/raspberry-pi/](../ops/raspberry-pi/README.md)). It needs Python 3.13+ (Raspberry Pi OS trixie; it refuses to start on older ones) and only `label_printing/agent.py`,
 `label_printing/station.py`, `label_printing/touch.py` and `label_printing/devices/`: no Django, no database;
 the touch screen needs `python3-pygame`, Bluetooth `python3-dbus` and `python3-gi` (without them it runs
 without). What the display shows and does is `station.Station`; the touch screen's layout (`touch.py`) is plain
@@ -478,7 +478,8 @@ is no longer supported.)
    model and resolution filled in where known (Brother by USB ID, Zebra by asking it, `~HI`).
    Brother P-touch printers with Bluetooth (named `PT-…BT`) are paired (by themselves, or confirmed on the
    agent's display) and reported with an ID from their Bluetooth address (`bt-a1b2c3d4e5f6`).
-   Name them, check the model and **Activate** them; mark label material that is not in a printer as on hand. A printer found
+   Name them, check the model and **Activate** them (in the admin, or on the agent's touch screen: see 6.); mark label
+   material that is not in a printer as on hand. A printer found
    again (unplugged and plugged in, the agent restarted) stays as it is, active or not; one that
    has moved to another agent moves along and stays active if it was. An agent may report at
    most `PRINT_AGENT_MAX_PRINTERS` new printers.
@@ -529,7 +530,12 @@ is no longer supported.)
    `"calibration"`), which waits for that printer and is drawn when it takes it, on the labels loaded in it then
    (as the admin's test print); a refusal (no label material it takes, printer inactive) is shown with its reason.
    Each job carries its subject's name (`subject`, e.g. the location), which the touch screen lists with the
-   printer's jobs.
+   printer's jobs. Since agent version 6.5 a printer's page also has **Umbenennen** (a keyboard over the whole
+   screen) and **Aktivieren** or **Deaktivieren** (asks first): `POST /print/api/agent/printers/settings`,
+   `{"printer": uid, "name": …, "active": true}` (each optional). Activating checks the printer as the admin's action
+   does (e.g. a Brother found without its model: the reason is shown, the model is set in the admin) and answers what is
+   still to be done before it prints (`todo`: no label material on hand it takes, a Zebra's labels to set). Only the
+   agent's own printers (connected to it or via it), not one now printed on by the server.
 7. <a id="network-printers-via-the-agent"></a>**Network printers via the agent** (since agent version 6.4):
    a network printer the server cannot reach is added in **admin → Printers** with the connection *network, via a
    print agent*, its host (name, IPv4 or IPv6 address, as the agent reaches it), port and agent. The poll's answer

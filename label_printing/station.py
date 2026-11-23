@@ -1,8 +1,8 @@
 """
 What the print agent's touch screen (touch.py) shows and does, apart from how it looks: the printers' and the
 server's state in words, the network, and the actions (pause, go on, abort, labels and ribbon loaded in a Zebra,
-test and calibration labels), run so that the display stays responsive. Plain Python, no Django; the texts are
-German, like the people standing at the printers.
+test and calibration labels, a printer's name and activating it), run so that the display stays responsive.
+Plain Python, no Django; the texts are German, like the people standing at the printers.
 """
 import base64
 import logging
@@ -149,7 +149,7 @@ class Station:
         if not settings:
             return "neu, wird gemeldet"
         if not settings.get("active"):
-            return "inaktiv: im Admin aktivieren"
+            return "inaktiv: auf seiner Seite aktivieren"
         loaded = self.loaded_text(uid, status)
         return "✓ bereit" + (f", {loaded}" if loaded else "")
 
@@ -362,6 +362,35 @@ class Station:
         def run():
             problem = link.set_offsets(uid, offset_x, offset_y)
             self.tell(f"✗ {problem}" if problem else "Versatz gespeichert", 5 if problem else 3)
+        self.background(run)
+
+    def rename(self, uid, name):
+        """The printer's name, saved on the server in the background."""
+        link = self.link
+
+        def run():
+            _todo, problem = link.set_printer(uid, name=name)
+            if problem:
+                self.refused("Name nicht gespeichert", problem)
+            else:
+                self.tell("Name gespeichert")
+        self.tell("speichere ...", 10)
+        self.background(run)
+
+    def set_active(self, uid, active):
+        """Activate the printer (the server checks it first) or deactivate it, in the background."""
+        link = self.link
+        done = "aktiviert" if active else "deaktiviert"
+
+        def run():
+            todo, problem = link.set_printer(uid, active=active)
+            if problem:
+                self.refused(f"Nicht {done}", problem)
+            elif todo:
+                self.refused(f"{self.printer_name(uid)} ist {done}", todo)
+            else:
+                self.tell(done)
+        self.tell("speichere ...", 10)
         self.background(run)
 
     def do(self, action, uid, note):

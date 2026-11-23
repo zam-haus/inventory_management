@@ -39,9 +39,10 @@ This copies to `label-agent/` on the boot partition:
 | `install.sh` | installs the service; added to `cmdline.txt` so the Pi runs it once on its next boot and reboots (like Raspberry Pi Imager's `firstrun.sh`) |
 | `update.sh` | on every start of the service: copies the code from the boot partition to `/opt/label-agent`, installs what is missing of `python3-dbus`, `python3-gi`, `bluez`, `libnss-systemd`, `python3-pygame`, `fonts-dejavu-core`, `libegl1`, `libegl-mesa0`, `libgles2`, `libgl1-mesa-dri`, `libopengl0` (and `overlayroot` for read-only) with apt, keeps the service files, the log in RAM (`journald.conf.d/label-agent.conf`) and group `bluetooth`'s access to BlueZ (`/etc/dbus-1/system.d/label-agent-bluetooth.conf`) in place, lets group `video` switch the backlight, puts saved Bluetooth pairings back and switches read-only on or off |
 
-The Pi needs a network connection to the server; Python 3 comes with Raspberry Pi OS (3.9 on
-bullseye is enough). Works on an installed card as well as on a fresh image (with user, network
-and SSH set up as usual, e.g. by Raspberry Pi Imager, also with its cloud-init files from trixie on).
+The Pi needs a network connection to the server and Raspberry Pi OS trixie, whose Python 3.13 the agent needs
+(on bullseye or bookworm it logs that and does not start: put a new image on the card). Works on an installed card
+as well as on a fresh image (with user, network and SSH set up as usual, e.g. by Raspberry Pi Imager with its
+cloud-init files).
 The packages are installed on the first start with network (the install boot has none); until then the
 agent runs without display and Bluetooth, and `systemctl restart label-agent` tries again. With
 `"read_only": true` the Pi then reboots once more into the read-only system.
@@ -52,7 +53,8 @@ agent runs without display and Bluetooth, and `systemctl restart label-agent` tr
    host name and address.
 2. Plug in the printers. They appear under **Printers**, inactive: name them, check model and
    resolution (what labels they take is filled in from the model), **Activate**, and mark the label
-   material there is as on hand (**Label material**).
+   material there is as on hand (**Label material**). Naming and activating also work on the touch screen
+   (the printer's page: **Umbenennen**, **Aktivieren**).
 3. Print a test label (printer list, action **Print a test label**).
 
 ## Bluetooth printers
@@ -84,7 +86,7 @@ Tabs at the bottom; long pages scroll by dragging:
 | Tab | Shows and does |
 |---|---|
 | Aufträge | what needs someone first (labels to load in a printer, **Sind eingelegt** on a Zebra; a ribbon that does not suit a Zebra's labels, **Farbband wählen**), then each printer's jobs (the one printing with how many labels went out, and the material, e.g. TZe-231) with **Pausieren/Anhalten** or **Fortsetzen**, **Abbrechen** (asks again) and ✕ for a single job; then the jobs waiting for a printer that a printer here could print with the right labels (first which labels to put into which printer, e.g. "18-mm-Band einlegen · P-touch Werkstatt oder Brother PT-P700", then the job), each with its countdown (tap: it waits longer) and ✕; then the last 25 finished jobs (**Erledigt**); a job tapped shows its page with previews of its labels and their counts, and **Nochmal drucken** for a finished one; **Alle anhalten** / **Alle fortsetzen** and **Alle abbrechen** (tap twice). The tab shows how many things need someone. |
-| Drucker | the printers with connection (USB, Bluetooth, network) and state (a Brother's tape with its article number), also those the server expects here but not found ("nicht gefunden"); on the card **Etiketten** (Zebra) or **Abschneiden** (Brother: feed and cut, as its cutter button); tap one for its page: state, model, what is loaded (a Zebra's labels with the ribbon set as loaded), its jobs, pause/go on, abort, **Etiketten wählen** and **Farbband wählen** (Zebra), **Testetikett drucken** and **Kalibrieretikett drucken**, and the offsets with − and + (after a calibration label) |
+| Drucker | the printers with connection (USB, Bluetooth, network) and state (a Brother's tape with its article number), also those the server expects here but not found ("nicht gefunden"); on the card **Etiketten** (Zebra) or **Abschneiden** (Brother: feed and cut, as its cutter button); tap one for its page: state, model, what is loaded (a Zebra's labels with the ribbon set as loaded), its jobs, pause/go on, abort, **Etiketten wählen** and **Farbband wählen** (Zebra), **Testetikett drucken** and **Kalibrieretikett drucken**, the offsets with − and + (after a calibration label), **Umbenennen** (a keyboard over the whole screen) and **Aktivieren** / **Deaktivieren** (asks first; activating is checked by the server, as in the admin, and says what is still to be done) |
 | Verbindung | the server (connected, or why not) and **Stattdessen für … arbeiten** for each other configured server (asks again; until the agent starts again, everything is asked of the new server as after a reboot; not while a printer has jobs), the network addresses, Bluetooth, the agent's name and version, and whether the system is read-only |
 | Bluetooth | the printers paired and found, **Drucker suchen**, **Koppeln**, **Entkoppeln** (asks again) |
 

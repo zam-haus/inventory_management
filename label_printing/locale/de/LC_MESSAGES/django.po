@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 11:06+0100\n"
+"POT-Creation-Date: 2026-11-23 23:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,7 +42,7 @@ msgstr "Größe"
 msgid "Zebra"
 msgstr "Zebra"
 
-#: admin.py:36 admin.py:307 models.py:123
+#: admin.py:36 admin.py:302 models.py:123
 msgid "printers"
 msgstr "Drucker"
 
@@ -171,80 +171,71 @@ msgstr "gemeldete Angaben"
 msgid "Activate (printers found by an agent)"
 msgstr "Freischalten (von einem Agenten gefundene Drucker)"
 
-#: admin.py:231
+#: admin.py:229
 #, python-format
 msgid "Its print agent %(agent)s is not active yet."
 msgstr "Sein Druckagent %(agent)s ist noch nicht freigeschaltet."
 
-#: admin.py:235
-msgid "Set the labels loaded in it on the print agent's display."
-msgstr ""
-"Lege auf dem Display des Druckagenten fest, welche Etiketten eingelegt sind."
-
-#: admin.py:236
-msgid "Set the labels loaded in it."
-msgstr "Lege fest, welche Etiketten eingelegt sind."
-
-#: admin.py:237
+#: admin.py:232
 #, python-format
 msgid "%(printer)s is active."
 msgstr "%(printer)s ist freigeschaltet."
 
-#: admin.py:239 models.py:663
+#: admin.py:234 models.py:663
 msgid "status"
 msgstr "Status"
 
-#: admin.py:244
+#: admin.py:239
 msgid "Held on the print agent."
 msgstr "Am Druckagenten angehalten."
 
-#: admin.py:245
+#: admin.py:240
 msgid "Goes on with the next poll."
 msgstr "Wird mit der nächsten Abfrage fortgesetzt."
 
-#: admin.py:250
+#: admin.py:245
 msgid "Go on (printers held on their print agent)"
 msgstr "Fortsetzen (am Druckagenten angehaltene Drucker)"
 
-#: admin.py:258
+#: admin.py:253
 msgid "Print a test label"
 msgstr "Testetikett drucken"
 
-#: admin.py:260
+#: admin.py:255
 msgid "test label"
 msgstr "Testetikett"
 
-#: admin.py:262
+#: admin.py:257
 msgid "Print a calibration label (lines numbered by row)"
 msgstr "Kalibrieretikett drucken (Linien mit Zeilennummern)"
 
-#: admin.py:264
+#: admin.py:259
 msgid "calibration label"
 msgstr "Kalibrieretikett"
 
-#: admin.py:275
+#: admin.py:270
 #, python-format
 msgid "%(printer)s: %(what)s %(status)s"
 msgstr "%(printer)s: %(what)s – %(status)s"
 
-#: admin.py:278
+#: admin.py:273
 msgid "Check the printer status"
 msgstr "Druckerstatus abfragen"
 
-#: admin.py:298
+#: admin.py:293
 msgid "Activate"
 msgstr "Freischalten"
 
-#: admin.py:301
+#: admin.py:296
 #, python-format
 msgid "%(count)d print agents active."
 msgstr "%(count)d Druckagenten freigeschaltet."
 
-#: admin.py:303
+#: admin.py:298
 msgid "online"
 msgstr "online"
 
-#: admin.py:321
+#: admin.py:316
 #, python-brace-format
 msgid ""
 "Token of {agent}, shown only now. Put this into the agent's configuration "
@@ -253,40 +244,40 @@ msgstr ""
 "Token von {agent}, wird nur jetzt angezeigt. In die Konfiguration des "
 "Agenten eintragen (config.json, \"servers\"): <code>{entry}</code>"
 
-#: admin.py:324
+#: admin.py:319
 msgid "Give a new token (the old one stops working)"
 msgstr "Neuen Token erzeugen (der alte gilt dann nicht mehr)"
 
-#: admin.py:334
+#: admin.py:329
 msgid "labels out of date"
 msgstr "Etiketten veraltet"
 
-#: admin.py:339 admin.py:367
+#: admin.py:334 admin.py:362
 msgid "out of date"
 msgstr "veraltet"
 
-#: admin.py:363 models.py:664
+#: admin.py:358 models.py:664
 msgid "result"
 msgstr "Ergebnis"
 
-#: admin.py:373
+#: admin.py:368
 msgid "Print these labels again, as they are now"
 msgstr "Diese Etiketten neu drucken, wie sie jetzt sind"
 
-#: admin.py:381
+#: admin.py:376
 #, python-format
 msgid "Job %(old)s printed again as job %(new)s."
 msgstr "Auftrag %(old)s als Auftrag %(new)s neu gedruckt."
 
-#: admin.py:383
+#: admin.py:378
 msgid "Pause (jobs a print agent is printing)"
 msgstr "Pausieren (Aufträge, die ein Druckagent druckt)"
 
-#: admin.py:387
+#: admin.py:382
 msgid "Go on (paused jobs)"
 msgstr "Fortsetzen (pausierte Aufträge)"
 
-#: admin.py:391
+#: admin.py:386
 msgid "Abort"
 msgstr "Abbrechen"
 
@@ -729,7 +720,7 @@ msgstr "Es gibt nichts zu drucken."
 msgid "These labels cannot be printed here."
 msgstr "Diese Etiketten lassen sich hier nicht drucken."
 
-#: dialog.py:325 services.py:701
+#: dialog.py:325 services.py:734
 #, python-format
 msgid "%(printer)s does not take these labels."
 msgstr "%(printer)s nimmt diese Etiketten nicht."
@@ -1283,7 +1274,9 @@ msgstr "Netzwerkdrucker brauchen einen Host."
 
 #: models.py:248
 msgid "Give a host name or an IP address, without spaces, port or slashes."
-msgstr "Gib einen Hostnamen oder eine IP-Adresse an, ohne Leerzeichen, Port oder Schrägstriche."
+msgstr ""
+"Gib einen Hostnamen oder eine IP-Adresse an, ohne Leerzeichen, Port oder "
+"Schrägstriche."
 
 #: models.py:250
 msgid "Choose the print agent the printer is connected to."
@@ -1782,7 +1775,7 @@ msgstr "Die Etikettenvorlage hat einen Fehler: %(error)s"
 msgid "Choose labels for this printer."
 msgstr "Wähle Etiketten für diesen Drucker."
 
-#: services.py:91 services.py:712
+#: services.py:91 services.py:745
 #, python-format
 msgid "Print between 1 and %(max)d copies."
 msgstr "Drucke zwischen 1 und %(max)d Stück."
@@ -1791,7 +1784,7 @@ msgstr "Drucke zwischen 1 und %(max)d Stück."
 msgid "Nothing to print."
 msgstr "Nichts zu drucken."
 
-#: services.py:97 services.py:876
+#: services.py:97 services.py:909
 msgid "Unknown layout."
 msgstr "Unbekanntes Layout."
 
@@ -1799,7 +1792,7 @@ msgstr "Unbekanntes Layout."
 msgid "This layout does not fit the chosen printer and medium."
 msgstr "Dieses Layout passt nicht zu Drucker und Etiketten."
 
-#: services.py:102 services.py:714
+#: services.py:102 services.py:747
 msgid "Unknown print quality."
 msgstr "Unbekannte Druckqualität."
 
@@ -1839,7 +1832,7 @@ msgid "Job %(job)s: the print agent %(agent)s gets the command “%(command)s”
 msgstr ""
 "Auftrag %(job)s: Der Druckagent %(agent)s bekommt den Befehl „%(command)s“."
 
-#: services.py:600 services.py:608 services.py:997
+#: services.py:600 services.py:608 services.py:1030
 #, python-format
 msgid "Nothing of job %(job)s can be printed again."
 msgstr "Von Auftrag %(job)s lässt sich nichts neu drucken."
@@ -1850,15 +1843,33 @@ msgid "Offsets are whole numbers of dots between -%(limit)d and %(limit)d."
 msgstr ""
 "Versätze sind ganze Zahlen von Punkten zwischen -%(limit)d und %(limit)d."
 
-#: services.py:705
+#: services.py:661
+msgid "Give the printer a name."
+msgstr "Gib dem Drucker einen Namen."
+
+#: services.py:663
+#, python-format
+msgid "A printer's name has at most %(limit)d characters."
+msgstr "Der Name eines Druckers hat höchstens %(limit)d Zeichen."
+
+#: services.py:684
+msgid "Set the labels loaded in it on the print agent's display."
+msgstr ""
+"Lege auf dem Display des Druckagenten fest, welche Etiketten eingelegt sind."
+
+#: services.py:685
+msgid "Set the labels loaded in it."
+msgstr "Lege fest, welche Etiketten eingelegt sind."
+
+#: services.py:738
 msgid "No printer can print this label now."
 msgstr "Gerade kann kein Drucker dieses Etikett drucken."
 
-#: services.py:868
+#: services.py:901
 msgid "It takes no label material on hand."
 msgstr "Er nimmt kein vorrätiges Etikettenmaterial."
 
-#: services.py:869
+#: services.py:902
 msgid ""
 "Mark label material as on hand (Label material) or check what the printer "
 "takes."
@@ -1866,40 +1877,40 @@ msgstr ""
 "Markiere Etikettenmaterial als vorrätig (Etikettenmaterial) oder prüfe, "
 "welche Etiketten der Drucker nimmt."
 
-#: services.py:913
+#: services.py:946
 msgid "No default printer is set up (admin: Label printing → Printers)."
 msgstr ""
 "Es ist kein Standarddrucker eingerichtet (Admin: Etikettendruck → Drucker)."
 
-#: services.py:916
+#: services.py:949
 #, python-format
 msgid "The printer %(printer)s takes no label material on hand."
 msgstr "Der Drucker %(printer)s nimmt kein vorrätiges Etikettenmaterial."
 
-#: services.py:933
+#: services.py:966
 msgid "This label cannot be printed any more; choose another one."
 msgstr "Dieses Etikett lässt sich nicht mehr drucken; wähle ein anderes."
 
-#: services.py:963
+#: services.py:996
 #, python-format
 msgid "%(old)s is now %(new)s"
 msgstr "%(old)s heißt jetzt %(new)s"
 
-#: services.py:966
+#: services.py:999
 #, python-format
 msgid "%(name)s: price now %(price)s"
 msgstr "%(name)s: Preis jetzt %(price)s"
 
-#: services.py:967
+#: services.py:1000
 msgid "none"
 msgstr "keiner"
 
-#: services.py:969
+#: services.py:1002
 #, python-format
 msgid "%(old)s is now called %(new)s"
 msgstr "%(old)s heißt jetzt %(new)s"
 
-#: services.py:1010
+#: services.py:1043
 #, python-format
 msgid "No label ID label fits %(medium)s."
 msgstr "Kein ID-Etikett passt auf %(medium)s."

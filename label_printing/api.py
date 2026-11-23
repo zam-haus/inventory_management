@@ -17,6 +17,7 @@ someone can set the labels and the ribbon loaded in a Zebra (loaded, ribbon).
 import base64
 import io
 import json
+import logging
 import re
 
 from django.conf import settings
@@ -33,6 +34,8 @@ from ipware import get_client_ip
 from . import drivers, render, services
 from .devices.run import DONE, FAILED, SENT, Result
 from .models import LabelStock, PrintAgent, Printer, PrintJob, Ribbon
+
+log = logging.getLogger(__name__)
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
@@ -329,8 +332,33 @@ def offsets(request, agent, data):
     return JsonResponse({"ok": True})
 
 
+@agent_api
+def printer_settings(request, agent, data):
+    """A printer's name ("name") and whether it is active ("active"), set on its agent's display; each optional.
+    Activating checks the printer as the admin does; the answer says what is still to be done ("todo", in words)."""
+    printer = agent_printer(agent, data)
+    if printer is None:
+        return JsonResponse({"error": "not a printer of this agent"}, status=404)
+    if "active" in data and not isinstance(data["active"], bool):
+        return JsonResponse({"error": "active is true or false"}, status=400)
+    todo = ""
+    try:
+        with transaction.atomic():
+            if "name" in data:
+                services.rename_printer(printer, data["name"])
+            if "active" in data:
+                todo = services.set_active(printer, data["active"])
+    except services.PrintError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    log.info("print agent %s: printer %s now %r, %s", agent, printer.uid or printer.slug, printer.name,
+             "active" if printer.is_active else "inactive")
+    return JsonResponse({"ok": True, "name": printer.name, "active": printer.is_active, "todo": todo})
+
+
 def agent_printer(agent, data):
-    return Printer.objects.filter(agent=agent).filter(
+    """One of the agent's printers (by ID, or a network printer via the agent by its short name); not one that was
+    the agent's once but is now reached by the server."""
+    return Printer.objects.filter(agent=agent, transport__in=Printer.VIA_AGENT).filter(
         Q(uid=str(data.get("printer", ""))) | Q(slug=str(data.get("printer", "")))).first()
 
 

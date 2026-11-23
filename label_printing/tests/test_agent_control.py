@@ -263,6 +263,48 @@ class PollTests(InventoryData, TestCase):
         self.brother.remember_status({"media_width_mm": 12, "tape_color": "weiß", "text_color": "schwarz"})
         self.assertIn("TZe-231", self.poll()["printers"][self.brother.uid]["tapes"])
 
+    def test_printers_renamed_and_activated_on_the_display(self):
+        Printer.objects.filter(pk=self.brother.pk).update(is_active=False)  # found by the agent, not printed on yet
+        answer = self.post("print_agent_printer_settings",
+                           {"printer": self.brother.uid, "name": "  P-touch   Werkstatt ", "active": True}).json()
+        self.assertEqual(answer, {"ok": True, "name": "P-touch Werkstatt", "active": True, "todo": ""})
+        self.brother.refresh_from_db()
+        self.assertEqual((self.brother.name, self.brother.is_active), ("P-touch Werkstatt", True))
+        settings = self.poll()["printers"][self.brother.uid]
+        self.assertEqual((settings["name"], settings["active"]), ("P-touch Werkstatt", True))
+
+        answer = self.post("print_agent_printer_settings", {"printer": self.brother.uid, "active": False}).json()
+        self.assertEqual((answer["name"], answer["active"]), ("P-touch Werkstatt", False))
+        self.assertFalse(Printer.objects.get(pk=self.brother.pk).is_active)
+
+        for data in ({"name": "   "}, {"name": "x" * 65}, {"name": 5}, {"active": "yes"}, {"name": "", "active": True}):
+            response = self.post("print_agent_printer_settings", {"printer": self.brother.uid, **data})
+            self.assertEqual(response.status_code, 400, data)
+        self.brother.refresh_from_db()  # nothing of a refused request is kept
+        self.assertEqual((self.brother.name, self.brother.is_active), ("P-touch Werkstatt", False))
+
+    def test_activating_on_the_display_checks_the_printer_as_the_admin_does(self):
+        Printer.objects.filter(pk=self.brother.pk).update(model="", is_active=False)  # a PT-…BT without its model
+        response = self.post("print_agent_printer_settings", {"printer": self.brother.uid, "active": True})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("E550W", response.json()["error"])  # choose one of the models (in the admin)
+        self.assertFalse(Printer.objects.get(pk=self.brother.pk).is_active)
+        # active, but still to be done before it prints: the labels in a Zebra
+        Printer.objects.filter(pk=self.zebra.pk).update(is_active=False, loaded_medium=None)
+        answer = self.post("print_agent_printer_settings", {"printer": self.zebra.uid, "active": True}).json()
+        self.assertEqual((answer["active"], answer["todo"]),
+                         (True, "Set the labels loaded in it on the print agent's display."))
+
+    def test_only_the_agents_own_printers_are_set_on_its_display(self):
+        other, other_token = create_agent("other")
+        self.assertEqual(self.post("print_agent_printer_settings", {"printer": self.zebra.uid, "name": "Meiner"},
+                                   token=other_token).status_code, 404)
+        # once the agent's, now printed on by the server
+        Printer.objects.filter(pk=self.brother.pk).update(transport="network", host="192.0.2.5")
+        self.assertEqual(self.post("print_agent_printer_settings", {"printer": self.brother.uid, "active": True})
+                         .status_code, 404)
+        self.assertEqual(Printer.objects.get(pk=self.zebra.pk).name, self.zebra.name)
+
     def test_test_and_calibration_labels_asked_for_on_the_display(self):
         response = self.post("print_agent_own_label", {"printer": self.zebra.uid, "label": "calibration"})
         job = PrintJob.objects.get(pk=response.json()["job"])
@@ -509,6 +551,18 @@ class AgentControlTests(SimulatedPrinters, LiveServerTestCase):
         self.assertTrue(self.link.set_ribbon("zebra-lan", ribbon.pk))
         self.assertEqual((Printer.objects.get(pk=self.zebra.pk).loaded_ribbon, self.link.settings["zebra-lan"]["ribbon"]),
                          (ribbon, ribbon.pk))
+
+    def test_the_display_renames_and_activates_a_printer(self):
+        self.link.poll_once()
+        self.assertEqual(self.link.set_printer("ptouch-lan", name="P-touch Lager"), ("", ""))
+        self.assertEqual(Printer.objects.get(pk=self.brother.pk).name, "P-touch Lager")
+        self.assertEqual(self.link.settings["ptouch-lan"]["name"], "P-touch Lager")  # before the next poll
+        self.assertEqual(self.link.set_printer("ptouch-lan", active=False), ("", ""))
+        self.assertFalse(Printer.objects.get(pk=self.brother.pk).is_active)
+        self.assertFalse(self.link.settings["ptouch-lan"]["active"])
+        todo, problem = self.link.set_printer("ptouch-lan", name="")
+        self.assertEqual((todo, problem), ("", "Give the printer a name."))
+        self.assertEqual(self.link.set_printer("unknown", active=True), ("", "not a printer of this agent"))
 
     def test_the_display_asks_for_a_test_label(self):
         self.assertEqual(self.link.print_own_label("ptouch-lan", "test"), "")

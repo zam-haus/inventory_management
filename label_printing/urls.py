@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/agent/printers/ribbon", api.ribbon, name="print_agent_ribbon"),
     path("api/agent/printers/own-label", api.own_label, name="print_agent_own_label"),
     path("api/agent/printers/offsets", api.offsets, name="print_agent_offsets"),
+    path("api/agent/printers/settings", api.printer_settings, name="print_agent_printer_settings"),
     path("api/agent/jobs/<int:pk>/cancel", api.cancel, name="print_agent_cancel"),
     path("api/agent/jobs/<int:pk>/extend", api.extend, name="print_agent_extend"),
     path("api/agent/jobs/<int:pk>/detail", api.detail, name="print_agent_job_detail"),

@@ -31,6 +31,8 @@ RemoveIPC=yes
 RuntimeDirectory=label-agent
 Restart=always
 RestartSec=10
+# Python older than the agent needs (an old Raspberry Pi OS): it says so once and stays stopped
+RestartPreventExitStatus=78
 
 [Install]
 WantedBy=multi-user.target

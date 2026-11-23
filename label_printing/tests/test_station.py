@@ -52,6 +52,15 @@ class FakeLink:
         self.calls.append(("offsets", uid, offset_x, offset_y))
         return ""
 
+    def set_printer(self, uid, **changes):
+        self.calls.append(("printer", uid, changes))
+        if self.refusal:
+            return "", self.refusal
+        self.settings[uid] = {**self.settings[uid], **changes}
+        return self.todo, ""
+
+    todo = ""
+
     def job_detail(self, job_id):
         self.calls.append(("detail", job_id))
         return (self.detail, "") if self.detail is not None else (None, "Server nicht erreichbar")

@@ -2,7 +2,7 @@ import json
 
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
 from django.urls import path
@@ -220,20 +220,15 @@ class PrinterAdmin(admin.ModelAdmin):
     def activate(self, request, queryset):
         for printer in queryset:
             try:
-                printer.clean()
-            except ValidationError as error:
-                self.message_user(request, f"{printer}: {' '.join(error.messages)}", messages.ERROR)
+                todo = services.set_active(printer, True)
+            except services.PrintError as error:
+                self.message_user(request, f"{printer}: {error}", messages.ERROR)
                 continue
-            printer.is_active = True
-            printer.save()
             note = ""
             if printer.agent is not None and not printer.agent.is_active:
                 note = " " + gettext("Its print agent %(agent)s is not active yet.") % {"agent": printer.agent}
-            if not printer.media():
-                note += " " + services.no_material_text()
-            elif printer.language == Printer.Language.ZPL and not printer.loaded_medium_id:
-                note += " " + (gettext("Set the labels loaded in it on the print agent's display.")
-                               if printer.transport == Printer.Transport.AGENT else gettext("Set the labels loaded in it."))
+            if todo:
+                note += " " + todo
             self.message_user(request, gettext("%(printer)s is active.") % {"printer": printer} + note)
 
     @admin.display(description=_("status"))
