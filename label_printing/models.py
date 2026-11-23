@@ -1,12 +1,15 @@
 """Printers, their label media, print agents and the print queue (PrintJob)."""
 import hashlib
 import io
+import ipaddress
+import re
 import secrets
 from decimal import Decimal
 from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -15,13 +18,33 @@ from PIL import Image, ImageOps
 from . import drivers, messages
 
 
+# A network printer's host name or IPv4 address (IPv6 addresses: valid_host)
+HOST_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?$")
+
+
+def valid_host(host):
+    """Whether a network printer's host is a host name, an IPv4 or an IPv6 address (no port, no URL)."""
+    if ":" not in host:
+        return bool(HOST_PATTERN.match(host))
+    try:
+        ipaddress.IPv6Address(host)
+    except ValueError:
+        return False
+    return True
+
+
 def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# The first agent version that prints on network printers set up in the admin (Printer.Transport.AGENT_NETWORK)
+NETWORK_AGENT_VERSION = (6, 4)
+
+
 class PrintAgent(models.Model):
-    """A program next to USB printers that fetches their jobs (label_printing/agent.py). An admin creates it and
-    gives its token to the agent, in its configuration next to the server's address; nothing registers itself."""
+    """A program next to USB and Bluetooth printers, or in the network of network printers the server cannot reach,
+    that fetches their jobs (label_printing/agent.py). An admin creates it and gives its token to the agent, in its
+    configuration next to the server's address; nothing registers itself."""
 
     class Meta:
         verbose_name = _("print agent")
@@ -56,6 +79,13 @@ class PrintAgent(models.Model):
     @property
     def is_online(self):
         return self.last_seen is not None and self.last_seen > self.online_since()
+
+    def runs_at_least(self, version):
+        """Whether the agent's last reported version ("6.4") is `version` ((6, 4)) or later."""
+        try:
+            return tuple(int(part) for part in self.version.split(".")[:len(version)]) >= tuple(version)
+        except ValueError:
+            return False
 
 
 class Winding(models.TextChoices):
@@ -98,8 +128,12 @@ class Printer(models.Model):
         PTOUCH = "ptouch", _("Brother P-touch")
 
     class Transport(models.TextChoices):
-        NETWORK = "network", _("Network (TCP, port 9100)")
-        AGENT = "agent", _("Print agent (USB)")
+        NETWORK = "network", _("Network, from the server (TCP, port 9100)")
+        AGENT = "agent", _("Print agent (USB, Bluetooth)")
+        # a network printer the server cannot reach (another network): its print agent prints on it
+        AGENT_NETWORK = "agent_network", _("Network, via a print agent (TCP, port 9100)")
+
+    VIA_AGENT = (Transport.AGENT, Transport.AGENT_NETWORK)
 
     name = models.CharField(_("name"), max_length=64)
     slug = models.SlugField(_("short name"), unique=True,
@@ -116,10 +150,15 @@ class Printer(models.Model):
     dpi = models.PositiveSmallIntegerField(_("resolution (dpi)"), default=203,
                                            help_text=_("Zebra: 203, 300 or 600. Brother: set by the model."))
     transport = models.CharField(_("connection"), max_length=16, choices=Transport.choices, default=Transport.NETWORK)
-    host = models.CharField(_("host"), max_length=255, blank=True, help_text=_("Network printers: name or IP address."))
-    port = models.PositiveIntegerField(_("port"), default=9100)
-    agent = models.ForeignKey(PrintAgent, verbose_name=_("print agent"), null=True, blank=True,
-                              on_delete=models.SET_NULL, related_name="printers")
+    host = models.CharField(
+        _("host"), max_length=255, blank=True,
+        help_text=_("Network printers: name or IP address (via a print agent: as the agent reaches it)."))
+    port = models.PositiveIntegerField(_("port"), default=9100, validators=[MaxValueValidator(65535)])
+    agent = models.ForeignKey(
+        PrintAgent, verbose_name=_("print agent"), null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="printers",
+        help_text=_("USB and Bluetooth printers: the agent they are connected to; network printers via a print "
+                    "agent: the agent that prints on them."))
     reports_status = models.BooleanField(
         _("reports its status"), default=True,
         help_text=_("Check paper, tape and errors before printing and wait until the printer reports the "
@@ -201,10 +240,16 @@ class Printer(models.Model):
                 self.dpi = drivers.ptouch_dpi(self.model)
                 if self.cut == self.Cut.HALF and not drivers.ptouch_half_cut(self.model):
                     errors["cut"] = _("The %(model)s cannot half cut: choose a full cut.") % {"model": self.model}
-        if self.transport == self.Transport.NETWORK and not self.host:
-            errors["host"] = _("Network printers need a host.")
+        if self.transport in (self.Transport.NETWORK, self.Transport.AGENT_NETWORK):
+            self.host = self.host.strip()
+            if not self.host:
+                errors["host"] = _("Network printers need a host.")
+            elif not valid_host(self.host):
+                errors["host"] = _("Give a host name or an IP address, without spaces, port or slashes.")
         if self.transport == self.Transport.AGENT and not self.agent_id:
             errors["agent"] = _("Choose the print agent the printer is connected to.")
+        if self.transport == self.Transport.AGENT_NETWORK and not self.agent_id:
+            errors["agent"] = _("Choose the print agent that prints on the printer.")
         if self.loaded_medium_id and (reason := self.takes(self.loaded_medium)):
             errors["loaded_medium"] = reason
         if errors:
@@ -271,14 +316,23 @@ class Printer(models.Model):
         stocks.sort(key=lambda stock: (not stock["in_stock"], not stock["description"].startswith("Standard")))
         return [stock["pk"] for stock in stocks]
 
+    @property
+    def via_agent(self):
+        """Whether a print agent prints on it (USB, Bluetooth, or a network printer via an agent)."""
+        return self.transport in self.VIA_AGENT
+
     def unavailable_code(self):
-        """Why jobs cannot be printed now ("inactive", "agent_offline"), or ""."""
+        """Why jobs cannot be printed now ("inactive", "agent_offline", "agent_outdated"), or ""."""
         if not self.is_active:
             return "inactive"
-        # Asked of the database: the agent's last request may be newer than a loaded copy of it.
-        if self.transport == self.Transport.AGENT and not PrintAgent.objects.filter(
-                pk=self.agent_id, is_active=True, last_seen__gt=PrintAgent.online_since()).exists():
-            return "agent_offline"
+        if self.via_agent:
+            # Asked of the database: the agent's last request may be newer than a loaded copy of it.
+            agent = PrintAgent.objects.filter(pk=self.agent_id, is_active=True,
+                                              last_seen__gt=PrintAgent.online_since()).only("version").first()
+            if agent is None:
+                return "agent_offline"
+            if self.transport == self.Transport.AGENT_NETWORK and not agent.runs_at_least(NETWORK_AGENT_VERSION):
+                return "agent_outdated"
         return ""
 
     def unavailable_reason(self):

@@ -1,7 +1,8 @@
 """
 Print agent: runs on a computer next to label printers (e.g. a Raspberry Pi, see ops/raspberry-pi/),
-finds USB and Bluetooth printers by itself and serves one inventory: the first server of the configuration, or
-another one of it chosen on the touch screen (for trying things out; until the agent starts again).
+finds USB and Bluetooth printers by itself, prints on the network printers the inventory names for it (those the
+server cannot reach itself), and serves one inventory: the first server of the configuration, or another one of it
+chosen on the touch screen (for trying things out; until the agent starts again).
 
     python3 -m label_printing.agent [--config /etc/label-agent/config.json]
 
@@ -46,7 +47,7 @@ from .devices import brother, usb, zebra
 from .devices.io import DeviceError, device_for
 from .devices.run import FAILED, Control, Result, query_status, run_job
 
-VERSION = "6.3"
+VERSION = "6.4"
 RECENT_INTERVAL = 30  # seconds: how often the display's list of finished jobs is asked for
 CONFIG_PATHS = ("/boot/label-agent/config.json", "/boot/firmware/label-agent/config.json",
                 "/etc/label-agent/config.json")
@@ -183,14 +184,27 @@ class Spooler(threading.Thread):
         return True
 
 
+def network_device(host, port):
+    """The device address of a network printer the server names ("tcp://host:port", IPv6 in brackets); ValueError
+    if host or port are no such thing."""
+    if not isinstance(host, str) or not host or any(char.isspace() or char in "/[]@?#" for char in host):
+        raise ValueError(f"not a printer host: {host!r}")
+    if not isinstance(port, int) or isinstance(port, bool) or not 0 < port < 65536:
+        raise ValueError(f"not a printer port: {port!r}")
+    address = f"tcp://[{host}]:{port}" if ":" in host else f"tcp://{host}:{port}"
+    device_for(address)  # validates
+    return address
+
+
 class Printers:
-    """The printers this computer reaches: USB and Bluetooth printers found by `find` and configured static
-    ones. Every access to a device holds its lock, so jobs of two servers never mix; each printer prints its
-    jobs in a spooler of its own."""
+    """The printers this computer reaches: USB and Bluetooth printers found by `find`, the network printers the
+    server names for it (use_network) and configured static ones. Every access to a device holds its lock, so jobs
+    of two servers never mix; each printer prints its jobs in a spooler of its own."""
 
     def __init__(self, static=(), find=usb.find_printers):
         self.static = {entry["uid"]: dict(entry) for entry in static}
         self.find = find
+        self.network, self.network_rejected = {}, {}  # from the server: {uid: printer}, {uid: why not}
         self.found = {}
         self.statuses = {}
         self.locks = {}
@@ -212,8 +226,39 @@ class Printers:
     def all_spoolers(self):
         with self.lock:
             return list(self.spoolers.values())
+
+    def use_network(self, settings):
+        """The network printers the server has this agent print on: its printers (Link.settings) that come with
+        "network" (host, port; Brother: model, resolution), each under the server's name for it. They are found from
+        the next scan on, and printed on at once."""
+        network, rejected = {}, {}
+        for uid, entry in settings.items():
+            details = entry.get("network") if isinstance(entry, dict) else None
+            if not isinstance(details, dict):
+                continue
+            try:
+                device = network_device(details.get("host"), details.get("port"))
+            except ValueError as error:
+                rejected[uid] = str(error)
+                continue
+            printer = {"uid": uid, "device": device, "language": entry.get("language"),
+                       "model": str(details.get("model") or "")}
+            if details.get("dpi"):
+                printer["dpi"] = details["dpi"]
+            network[uid] = printer
+        with self.lock:
+            changed = (network, rejected) != (self.network, self.network_rejected)
+            self.network, self.network_rejected = network, rejected
+        if changed:
+            log.info("network printers from the server: %s",
+                     ", ".join(f"{uid} ({printer['device']})" for uid, printer in network.items()) or "none")
+            for uid, problem in rejected.items():
+                log.warning("network printer %s left out: %s", uid, problem)
+
     def scan(self):
         found = {printer["uid"]: printer for printer in self.find()}
+        with self.lock:
+            found.update(self.network)
         found.update(self.static)
         with self.lock:
             known = dict(self.found)
@@ -279,8 +324,9 @@ class Printers:
                 for uid, printer in printers.items()}
 
     def get(self, uid):
+        """A printer found, or a network printer the server just named (not scanned yet)."""
         with self.lock:
-            return self.found.get(uid)
+            return self.found.get(uid) or self.network.get(uid)
 
     def remember(self, uid, status):
         if status:
@@ -470,6 +516,7 @@ class Link(threading.Thread):
             self.last_report = None  # send everything again next time
             raise ServerError(f"poll answered {status}")
         self.settings = answer.get("printers") or {}
+        self.printers.use_network(self.settings)
         self.waiting = answer.get("waiting") or []
         now = time.monotonic()  # the countdown of each offered job on this computer's clock
         if isinstance(answer.get("recent"), list):  # (servers before 6.3 do not answer it)
@@ -649,6 +696,7 @@ class Connection:
         if self.printers.busy():
             return False
         self.link.stop()
+        self.printers.use_network({})  # the old server's; the new one names its own with its first answer
         self.start(index)
         return True
 

@@ -2,7 +2,9 @@
 API for print agents (label_printing/agent.py).
 
 An admin creates each agent and gives its token to it (in its configuration, next to the server's address);
-nothing registers itself. Every request carries the token (Authorization: Bearer …): unknown tokens get 401,
+nothing registers itself. Network printers the server cannot reach are set up in the admin for an agent that can
+("Network, via a print agent"): the poll's answer names their host and port, and the agent reports them by their
+short name. Every request carries the token (Authorization: Bearer …): unknown tokens get 401,
 deactivated agents 403. With every poll an agent reports its host and the printers it found: new ones are
 created inactive for an admin to check and activate; a known one stays as it is, also when it has moved to
 another agent (it moves along). Agents get the next job of each of their active printers that is not busy and
@@ -98,11 +100,14 @@ def printer_name(info):
 
 
 def discovered(agent, uid, report):
-    """The printer with this ID: created inactive if it is new (an admin checks, names and activates it); a known
-    one is kept as it is, active or not, also when it is found again after being unplugged or the agent's restart,
-    and moves along if it is now on another agent."""
+    """The printer with this ID (or a network printer of the agent's by its short name): created inactive if it is
+    new (an admin checks, names and activates it); a known one is kept as it is, active or not, also when it is found
+    again after being unplugged or the agent's restart, and moves along if it is now on another agent."""
     info = report.get("info") if isinstance(report.get("info"), dict) else {}
-    printer = Printer.objects.filter(uid=uid).first()
+    # a network printer set up in the admin for the agent has no ID of its own: the agent reports it by its short
+    # name (as the server named it in the poll's answer, services.agent_printers)
+    printer = Printer.objects.filter(uid=uid).first() or agent.printers.filter(
+        uid__isnull=True, slug=uid, transport=Printer.Transport.AGENT_NETWORK).first()
     if printer is None:
         language = info.get("language")
         if language not in Printer.Language.values or agent.printers.count() >= settings.PRINT_AGENT_MAX_PRINTERS:
