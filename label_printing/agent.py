@@ -17,7 +17,7 @@ With a touch screen (label_printing/touch.py and station.py, e.g. the Raspberry 
 jobs, the connection to the server, the printers, the labels waiting for a printer that has other labels loaded,
 and a Zebra whose ribbon does not suit its labels; there a Zebra's labels and ribbon can be set as loaded,
 Bluetooth printers searched for, paired and unpaired, jobs paused or aborted, test and calibration labels asked
-for, and another configured server chosen.
+for, printers renamed, activated and deactivated, and another configured server chosen.
 
 The configuration (JSON, see ops/raspberry-pi/config.json):
     {"servers": [{"url": "https://inventar.zam.haus", "token": "…"}],
@@ -26,7 +26,7 @@ The configuration (JSON, see ops/raspberry-pi/config.json):
      "read_only": true,
      "static_printers": [{"uid": "zebra-lan", "device": "tcp://192.0.2.10:9100", "language": "zpl"}]}
 
-Needs Python 3.9+ and label_printing/devices, no Django; the touch screen needs python3-pygame, Bluetooth
+Needs Python 3.13+ (Raspberry Pi OS trixie) and label_printing/devices, no Django; the touch screen needs python3-pygame, Bluetooth
 python3-dbus and python3-gi (without them the agent runs without). "read_only" is for
 ops/raspberry-pi/update.sh: the Pi's system read-only, to spare the SD card.
 """
@@ -36,6 +36,7 @@ import json
 import logging
 import os
 import socket
+import sys
 import threading
 import time
 import urllib.error
@@ -43,11 +44,18 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from .devices import brother, usb, zebra
-from .devices.io import DeviceError, device_for
-from .devices.run import FAILED, Control, Result, query_status, run_job
+MIN_PYTHON = (3, 13)
+EX_CONFIG = 78  # (sysexits.h) the service does not restart for it (label-agent.service: RestartPreventExitStatus)
+if sys.version_info < MIN_PYTHON:  # an older Pi (bullseye: 3.9, bookworm: 3.11): said once, before newer code fails
+    print(f"the print agent needs Python {'.'.join(map(str, MIN_PYTHON))} or later (Raspberry Pi OS trixie), "
+          f"not {sys.version.split()[0]}: put a new image on the card", file=sys.stderr)
+    sys.exit(EX_CONFIG)
 
-VERSION = "6.4"
+from .devices import brother, usb, zebra  # noqa: E402 (after the check)
+from .devices.io import DeviceError, device_for  # noqa: E402
+from .devices.run import FAILED, Control, Result, query_status, run_job  # noqa: E402
+
+VERSION = "6.5"
 RECENT_INTERVAL = 30  # seconds: how often the display's list of finished jobs is asked for
 CONFIG_PATHS = ("/boot/label-agent/config.json", "/boot/firmware/label-agent/config.json",
                 "/etc/label-agent/config.json")
@@ -649,6 +657,19 @@ class Link(threading.Thread):
         if answer is not None and uid in self.settings:
             self.settings[uid] = {**self.settings[uid], "offset_x": offset_x, "offset_y": offset_y}
         return problem
+
+    def set_printer(self, uid, **changes):
+        """A printer's name or whether it is active (name=…, active=…): (what is still to be done before it prints,
+        "") if the server took it, else ("", why not)."""
+        answer, problem = self.call("printers/settings", {"printer": uid, **changes}, f"settings of {uid} not set")
+        if answer is None:
+            return "", problem
+        if uid in self.settings:
+            self.settings[uid] = {**self.settings[uid], "name": answer.get("name", changes.get("name")),
+                                  "active": answer.get("active", changes.get("active"))}
+        log.info("%s: printer %s: %s", self.server, uid,
+                 ", ".join(f"{key} {value!r}" for key, value in changes.items()))
+        return answer.get("todo") or "", ""
 
     def mark(self, code, message=""):
         if code != self.state["code"] or message != self.state["message"]:

@@ -233,6 +233,9 @@ reserving containers works the same way.
 * The list of templates shows each template's label with a few random records of its kind; with the
   pointer on it, one after another (only records whose labels one may see). Where there are no records,
   a made-up one: every property lorem ipsum, numbers random.
+* Previews without a printer (the list of templates, the template menu, the template's page while no
+  labels are chosen) are in the template's colours (background colour, print colour); without colours
+  black on white. With a printer chosen: in the colours of its labels.
 * Templates can be **deactivated** (field or list action): they are then neither offered nor
   printed, not even by waiting jobs or the admin's print actions.
 * The page shows the label beside the description while it is typed, with real records (of a saved
@@ -267,8 +270,10 @@ title first, its code after it inverted in monospace (also next to the label ID 
 They follow the colour rule of the label material: **yellow** (polyester, P-touch tape) for permanent places (boxes,
 pallets) and every ZAMid on things, **white on black** for storage units and shelf levels (printed inverted on white
 paper or tape, so they need no material of their own; not yellow), **white** paper for cartons, contents and items.
-So location, ZAMid and cable templates print on labels of any colour, those for storage units and shelf levels on
-tape only on white tape, item labels on white only.
+So location templates print on labels of any colour, those for storage units and shelf levels on tape only on white
+tape, item labels on white only, and ZAMid and cable templates (label IDs and assets) on yellow only (migration
+`label_printing.0013`: every label ID and asset template without a colour of its own became yellow; those for 57 × 32,
+60 × 30 and 70 × 32 mm, which no yellow labels come in, were deactivated).
 
 * locations: "Ort" (QR code, title: purpose, else name, then the code inverted, path) on 57 × 32, 60 × 30 and
   70 × 32 mm labels and every tape (deactivated on 105 × 52 mm); for pallet rack slots "Ort, Palettenregal", the same printed inverted, on
@@ -304,7 +309,7 @@ tape only on white tape, item labels on white only.
   deactivated;
 * label IDs: "ZAMid" (lettering, QR code, ID in two lines; on tape with a margin of at least
   1 mm at top and bottom), on 55 × 15 mm the standard for the ZAM's things, with the ZAM logo (without its wordmark, label image "ZAM Logo ohne Wortmarke") and "Eigentum"
-  (deactivated on 105 × 52 mm); **cable wraps** on 18 mm tape (flexible: TZe-FX641), the
+  (deactivated on 105 × 52 mm; on 57 × 32, 60 × 30 and 70 × 32 mm too: no yellow labels); **cable wraps** on 18 mm tape (flexible: TZe-FX641), the
   standard for cables (a QR code on a cable does not scan well), one per cable thickness: wound about 1.2 times
   round the class's thickest cable: the lettering, the ID (K7R-4XD), a Code 128 of the ZAMid, the ID, the barcode
   again, the ID and the lettering, the texts upright and the barcode across the tape (the bars run round the cable,
@@ -327,7 +332,10 @@ tape only on white tape, item labels on white only.
   18 mm tape, for the ZAM's things (extra strong tape: TZe-S631, TZe-S641), the successor of 55 × 15 mm;
 * assets: "ZAMid, Fremdeigentum" (the ZAMid design, "Fremdeigentum" and the owner's first name; a long name in
   two lines; on 55 × 15 mm and 12 and 18 mm tape "Fremdeigentum" smaller above the name in two lines, in a
-  column of fixed width on tape, so a long name does not make the label long).
+  column of fixed width on tape, so a long name does not make the label long; deactivated on 57 × 32, 60 × 30 and
+  70 × 32 mm: no yellow labels).
+
+All of them print on yellow labels only (every ZAMid on things is yellow).
 
 On 55 × 15 mm labels that start with a QR code the QR code keeps as much room to the left as to the top (2.4 mm
 margin left). On Brother tape a label that starts with a QR code keeps 1 mm more margin left, one that ends with text
@@ -453,7 +461,7 @@ take in time is dropped, not piled up.
 
 `label_printing/agent.py` runs on a computer next to the printers (e.g. a Raspberry Pi; setting
 one up, with Bluetooth, the optional touch screen and a read-only system:
-[ops/raspberry-pi/](../ops/raspberry-pi/README.md)). It needs Python 3.9+ and only `label_printing/agent.py`,
+[ops/raspberry-pi/](../ops/raspberry-pi/README.md)). It needs Python 3.13+ (Raspberry Pi OS trixie; it refuses to start on older ones) and only `label_printing/agent.py`,
 `label_printing/station.py`, `label_printing/touch.py` and `label_printing/devices/`: no Django, no database;
 the touch screen needs `python3-pygame`, Bluetooth `python3-dbus` and `python3-gi` (without them it runs
 without). What the display shows and does is `station.Station`; the touch screen's layout (`touch.py`) is plain
@@ -478,7 +486,8 @@ is no longer supported.)
    model and resolution filled in where known (Brother by USB ID, Zebra by asking it, `~HI`).
    Brother P-touch printers with Bluetooth (named `PT-…BT`) are paired (by themselves, or confirmed on the
    agent's display) and reported with an ID from their Bluetooth address (`bt-a1b2c3d4e5f6`).
-   Name them, check the model and **Activate** them; mark label material that is not in a printer as on hand. A printer found
+   Name them, check the model and **Activate** them (in the admin, or on the agent's touch screen: see 6.); mark label
+   material that is not in a printer as on hand. A printer found
    again (unplugged and plugged in, the agent restarted) stays as it is, active or not; one that
    has moved to another agent moves along and stays active if it was. An agent may report at
    most `PRINT_AGENT_MAX_PRINTERS` new printers.
@@ -529,7 +538,12 @@ is no longer supported.)
    `"calibration"`), which waits for that printer and is drawn when it takes it, on the labels loaded in it then
    (as the admin's test print); a refusal (no label material it takes, printer inactive) is shown with its reason.
    Each job carries its subject's name (`subject`, e.g. the location), which the touch screen lists with the
-   printer's jobs.
+   printer's jobs. Since agent version 6.5 a printer's page also has **Umbenennen** (a keyboard over the whole
+   screen) and **Aktivieren** or **Deaktivieren** (asks first): `POST /print/api/agent/printers/settings`,
+   `{"printer": uid, "name": …, "active": true}` (each optional). Activating checks the printer as the admin's action
+   does (e.g. a Brother found without its model: the reason is shown, the model is set in the admin) and answers what is
+   still to be done before it prints (`todo`: no label material on hand it takes, a Zebra's labels to set). Only the
+   agent's own printers (connected to it or via it), not one now printed on by the server.
 7. <a id="network-printers-via-the-agent"></a>**Network printers via the agent** (since agent version 6.4):
    a network printer the server cannot reach is added in **admin → Printers** with the connection *network, via a
    print agent*, its host (name, IPv4 or IPv6 address, as the agent reaches it), port and agent. The poll's answer

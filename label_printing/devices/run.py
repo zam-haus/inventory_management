@@ -1,5 +1,4 @@
 """Running one print job on a device: check the printer, send, wait until it is printed."""
-from __future__ import annotations  # Python 3.9 on older Raspberry Pi OS
 
 import threading
 import time

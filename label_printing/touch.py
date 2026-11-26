@@ -8,7 +8,8 @@ Four tabs at the bottom:
   does not suit a Zebra's labels), then each printer's jobs (the one printing with how many labels went out) with
   pause / go on and abort; "Alle anhalten" and "Alle abbrechen" for all printers;
 * Drucker: the printers and their state; a printer's page shows how it is connected, what is loaded and its
-  jobs, pauses or aborts them and sets the labels and the ribbon loaded in a Zebra;
+  jobs, pauses or aborts them, sets the labels and the ribbon loaded in a Zebra, renames the printer (on a
+  keyboard over the whole screen) and activates or deactivates it;
 * Verbindung: the server (connected, or why not) and the others configured, to work for one of them instead
   (until the agent starts again), the network addresses, Bluetooth and the agent's version;
 * Bluetooth: the printers paired and found, search now, pair and unpair.
@@ -113,6 +114,37 @@ class Dialog:
         self.title, self.text, self.buttons, self.choices = title, text, list(buttons), list(choices)
         self.question = question  # a pairing request: answered when the dialog closes
         self.scroll = 0  # pixels the choices are scrolled (a long list scrolls by dragging)
+
+
+KEY_ROWS = ("1234567890⌫", "qwertzuiopü", "asdfghjklöä", "⇧yxcvbnm-./")  # German keys, a row each
+KEY_GAP = 6
+
+
+class Keyboard(Dialog):
+    """Typing a line of text (a printer's name) on the whole screen: German keys, ⇧ for the next capital letter (on
+    at first if the text is empty), ⌫, Leeren; save(text) with "Speichern" (spaces run together, not empty)."""
+
+    def __init__(self, title, value, save, limit=64):
+        super().__init__(title)
+        self.value, self.save, self.limit = value[:limit], save, limit
+        self.shift = not value
+
+    def type(self, key):
+        if key == "⌫":
+            self.value = self.value[:-1]
+            self.shift = self.shift or not self.value
+        elif key == "⇧":
+            self.shift = not self.shift
+        elif len(self.value) < self.limit:
+            self.value += key.upper() if self.shift else key
+            self.shift = False
+
+    def clear(self):
+        self.value, self.shift = "", True
+
+    def typed(self):
+        """The text typed, spaces run together."""
+        return " ".join(self.value.split())
 
 
 def read_only():
@@ -536,8 +568,10 @@ class Touch(Station):
                                self.color_of(value) if label == "Zustand" else "text")
             y += 4
         y += 4
-        if report.get("missing"):  # not here: nothing to do with it but wait for it
-            frame.height = y + PAD
+        if settings and not settings.get("active"):  # found, not printed on yet: activating comes first
+            y = self.settings_row(items, uid, report, y)
+        if report.get("missing"):  # not here: nothing to do with it but wait for it (or deactivate it)
+            frame.height = self.settings_row(items, uid, report, y) + PAD
             return
         self.printer_buttons(items, uid, state, bool(jobs), y)
         quick = self.quick_button(uid, report, 3 * PAD + 2 * 230, y)
@@ -560,6 +594,8 @@ class Touch(Station):
         if own:
             self.offset_row(items, uid, y)
             y += ROW
+        if settings.get("active"):
+            y = self.settings_row(items, uid, report, y)
         if jobs:
             items.append(Text(2 * PAD, y, inner, "Aufträge", 22, bold=True))
             y += 32
@@ -569,6 +605,26 @@ class Touch(Station):
                                   "text" if job["printing"] else "muted"))
                 y += 28
         frame.height = y + PAD
+
+    def settings_row(self, items, uid, report, y):
+        """Umbenennen, and Aktivieren or Deaktivieren (asks first), for a printer the server knows; the y below."""
+        if not self.settings(uid):
+            return y
+        items.append(Button(2 * PAD, y, 360, ROW - 12, "Umbenennen",
+                            lambda: self.open(Keyboard("Name des Druckers", self.printer_name(uid, report),
+                                                       lambda name: self.rename(uid, name)))))
+        if self.settings(uid).get("active"):
+            items.append(Button(3 * PAD + 360, y, 360, ROW - 12, "Deaktivieren",
+                                lambda: self.open(self.deactivate_dialog(uid, report))))
+        else:
+            items.append(Button(3 * PAD + 360, y, 360, ROW - 12, "Aktivieren", lambda: self.set_active(uid, True),
+                                "primary"))
+        return y + ROW
+
+    def deactivate_dialog(self, uid, report):
+        return Dialog(f"{self.printer_name(uid, report)} deaktivieren?",
+                      "Er nimmt dann keine Aufträge mehr an, bis er hier oder im Admin wieder aktiviert wird.",
+                      [("Deaktivieren", lambda: self.set_active(uid, False), "danger"), ("Abbrechen", None, "normal")])
 
     def connection_page(self, frame):
         items, y, inner = frame.content, PAD, WIDTH - 4 * PAD
@@ -663,6 +719,9 @@ class Touch(Station):
         if not self.dialogs:
             return
         dialog = self.dialogs[-1]
+        if isinstance(dialog, Keyboard):
+            self.keyboard(frame, dialog)
+            return
         items = frame.overlay
         items.append(Box(0, 0, WIDTH, HEIGHT, "shade"))
         width = 640
@@ -694,6 +753,47 @@ class Touch(Station):
             for index, (label, action, style) in enumerate(buttons):
                 items.append(Button(x + 20 + index * (width_each + PAD), y + height - ROW, width_each, ROW - 16,
                                     label, lambda action=action: self.choose(action), style))
+
+    def keyboard(self, frame, board):
+        """The keyboard over the whole screen: title, the text typed so far (its end in sight), the keys and a row
+        Abbrechen · Leeren · space · Speichern."""
+        items = frame.overlay
+        items.append(Box(0, 0, WIDTH, HEIGHT, "dialog"))
+        items.append(Text(PAD, 10, WIDTH - 2 * PAD, board.title, 22, bold=True))
+        items.append(Box(PAD, 42, WIDTH - 2 * PAD, 52, "card"))
+        width = WIDTH - 4 * PAD
+        shown = board.value + "|"
+        if self.measure(shown, 26, True) > width:
+            while len(shown) > 1 and self.measure("…" + shown, 26, True) > width:
+                shown = shown[1:]
+            shown = "…" + shown
+        items.append(Text(2 * PAD, 54, width, shown, 26, bold=True))
+        key_width = (WIDTH - 2 * PAD - 10 * KEY_GAP) // 11
+        y = 104
+        for row in KEY_ROWS:
+            for index, key in enumerate(row):
+                label = key.upper() if board.shift and key.isalpha() else key
+                items.append(Button(PAD + index * (key_width + KEY_GAP), y, key_width, 60, label,
+                                    lambda key=key: board.type(key),
+                                    "primary" if key == "⇧" and board.shift else "normal", 26))
+            y += 68
+        x = PAD
+        space = WIDTH - 2 * PAD - 170 - 130 - 200 - 3 * KEY_GAP
+        save = (lambda: self.save_keyboard(board)) if board.typed() else None  # (shown disabled: nothing typed)
+        for label, action, style, width in (("Abbrechen", self.back_from_keyboard, "normal", 170),
+                                            ("Leeren", board.clear, "normal", 130),
+                                            ("Leerzeichen", lambda: board.type(" "), "normal", space),
+                                            ("Speichern", save, "primary", 200)):
+            items.append(Button(x, y, width, 64, label, action, style, 22))
+            x += width + KEY_GAP
+
+    def back_from_keyboard(self):
+        if self.dialogs:
+            self.dialogs.pop()
+
+    def save_keyboard(self, board):
+        self.back_from_keyboard()
+        board.save(board.typed())
 
     # ------------------------------------------------------------ dialogs
 

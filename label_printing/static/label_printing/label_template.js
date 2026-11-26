@@ -30,6 +30,9 @@
         body.append('subject_type', kind ? kind.value : 'location');
         body.append('record', part('record').value || '0');
         body.append('medium', part('medium').value);
+        for (const name of ['print_color', 'background_color']) {  // the colours without a printer
+            body.append(name, document.getElementById(`id_${name}`)?.value || '');
+        }
         if (data.template) body.append('template', data.template);
         let result;
         try {
@@ -97,5 +100,8 @@
     kind?.addEventListener('change', () => { showFields(); part('record').value = ''; schedule(); });
     part('record').addEventListener('change', schedule);
     part('medium').addEventListener('change', schedule);
+    for (const name of ['print_color', 'background_color']) {
+        document.getElementById(`id_${name}`)?.addEventListener('change', schedule);
+    }
     refresh();
 })();

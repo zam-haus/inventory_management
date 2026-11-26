@@ -12,7 +12,8 @@ from .. import selection, services
 from ..design import parse
 from ..layouts import Canvas, get_layout, layouts_for
 from ..models import PrintJob
-from .helpers import SETTINGS, SimulatedPrinters, create_printers, create_user, generated, labels, outcome_key
+from .helpers import (SETTINGS, SimulatedPrinters, create_printers, create_user, generated, labels, on_yellow,
+                      outcome_key)
 
 
 @override_settings(**SETTINGS)
@@ -20,6 +21,7 @@ class LabelIdLayoutTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.zebra, cls.labels, cls.brother, cls.tape = create_printers()
+        on_yellow(cls.tape)
         cls.lid = make_id("K7R4X")
 
     def keys(self, printer, medium):
@@ -29,7 +31,9 @@ class LabelIdLayoutTests(TestCase):
         logo = LocationLabelTemplate.objects.get(name="ZAMid, ZAM-Eigentum", label_height=12)  # its logo is not there:
         self.assertEqual(sorted(self.keys(self.brother, self.tape)),  # offered all the same
                          sorted([f"design:{generated('labelid', 'tape12').pk}", f"design:{logo.pk}"]))
-        self.assertEqual(self.keys(self.zebra, self.labels), [f"design:{generated('labelid', '57x32').pk}"])
+        self.assertEqual(self.keys(self.zebra, self.labels), [])  # every ZAMid on yellow, these are white
+        yellow = labels(self.zebra, name="55 × 15 gelb", width_mm=55, height_mm=15, background_color="gelb")
+        self.assertEqual(self.keys(self.zebra, yellow), [f"design:{generated('labelid', '55x15').pk}"])
         wide = labels(self.brother, name="36", ptouch_tape=36)
         self.assertEqual(self.keys(self.brother, wide), [])  # the E550W has no 36 mm profile
 
@@ -65,6 +69,7 @@ class LabelIdPrintingTests(SimulatedPrinters, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.zebra, cls.labels, cls.brother, cls.tape = create_printers(cls.zebra_server.port, cls.brother_server.port)
+        on_yellow(cls.tape)
         MeasurementUnit.objects.get_or_create(pk=1, defaults={"name": "Stück", "short": "Stk"})
         room = Location.objects.create(name="Lager", short_name="WH", type=LocationType.objects.create(name="Room", unique=True))
         cls.asset = Asset.objects.create(item=Item.objects.create(name="Bohrmaschine", kind="serialized"),

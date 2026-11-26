@@ -45,6 +45,13 @@ def labels(printer, name="57 × 32", width_mm=None, height_mm=None, ptouch_tape=
     return Medium(printer, stock)
 
 
+def on_yellow(medium):
+    """The medium's labels yellow, as every ZAMid's (label_printing 0013)."""
+    medium.stock.background_color = "gelb"
+    medium.stock.save()
+    return medium
+
+
 def create_printers(zebra_port=9100, brother_port=9100):
     """A Zebra with 57 × 32 mm labels (loaded) and a Brother PT-E550W with 12 mm tape, both network printers."""
     zebra = Printer.objects.create(name="Zebra Lager", slug="zebra", language="zpl", dpi=203,

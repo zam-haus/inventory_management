@@ -529,19 +529,27 @@ class TemplateTests(InventoryData, TestCase):
         from ..models import Printer
         p900 = Printer.objects.create(name="P900W", slug="p900", language="ptouch", model="P900W", dpi=360,
                                       host="127.0.0.1")
-        media = {f"tape{width}": labels(p900, name=f"{width} mm", ptouch_tape=width)
-                 for width in (9, 12, 18, 24, 36)}
-        media |= {f"{width}x{height}": labels(self.zebra, name=f"{width}x{height}",
-                                                                  width_mm=width, height_mm=height)
-                  for width, height in ((57, 32), (60, 30), (70, 32), (105, 52))}
+        def media(colour):
+            found = {f"tape{width}": labels(p900, name=f"{width} mm {colour}", ptouch_tape=width,
+                                            background_color=colour) for width in (9, 12, 18, 24, 36)}
+            return found | {f"{width}x{height}": labels(self.zebra, name=f"{width}x{height} {colour}", width_mm=width,
+                                                        height_mm=height, background_color=colour)
+                            for width, height in ((57, 32), (60, 30), (70, 32), (105, 52))}
+
+        white, yellow = media("weiß"), media("gelb")
         for kind in GENERATED:
-            for size, medium in media.items():
+            for size in white:
                 with self.subTest(kind=kind, size=size):
                     template = generated(kind, size)
                     self.assertEqual(problems_of(template)[1], [])
+                    # every ZAMid on yellow (label_printing 0013), the others on any colour or white
+                    medium = yellow[size] if template.background_color == "gelb" else white[size]
                     offered = [layout.key for layout in layouts_for(template.subject_type, medium.printer, medium)]
                     # deactivated on the development server, e.g. items on 9 mm tape: not offered
                     self.assertEqual(f"design:{template.pk}" in offered, template.is_active)
+                    if template.background_color == "gelb":
+                        on_white = layouts_for(template.subject_type, white[size].printer, white[size])
+                        self.assertNotIn(f"design:{template.pk}", [layout.key for layout in on_white])
 
     def test_contents_of_a_location(self):
         """What is right at it: the locations in it with their code, then by name (numbers by value) items with their
@@ -814,6 +822,15 @@ class AdminTests(InventoryData, TestCase):
         self.assertEqual(Image.open(io.BytesIO(response.content)).size, (456, 256))
         item_url = reverse("label_template_preview", args=[template.pk, "item", self.item.pk])
         self.assertEqual(self.client.get(item_url).status_code, 404)  # not public
+
+    def test_previews_without_a_printer_in_the_templates_colours(self):
+        """Every ZAMid on yellow (label_printing 0013): its samples too; a template without colours black on white."""
+        corner = lambda response: Image.open(io.BytesIO(response.content)).convert("RGB").getpixel((0, 0))
+        zamid = generated("labelid", "tape12")
+        self.assertEqual(zamid.background_color, "gelb")
+        self.assertEqual(corner(self.client.get(reverse("label_template_sample", args=[zamid.pk]))), (255, 212, 0))
+        plain = LocationLabelTemplate.objects.create(name="T", description="label 57 x 32\ntext {{ location.name }}")
+        self.assertEqual(corner(self.client.get(reverse("label_template_sample", args=[plain.pk]))), (255, 255, 255))
 
 
 class TemplateCatalogTests(SimpleTestCase):

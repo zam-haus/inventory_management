@@ -10,7 +10,7 @@ from .. import dialog, outcomes, selection, services
 from ..design.texts import condition_error, holds
 from ..label_urls import ItemAt
 from ..models import LastLabel, PrintJob
-from .helpers import SETTINGS, create_printers, create_user, generated
+from .helpers import SETTINGS, create_printers, create_user, generated, labels
 from .test_dialog import InventoryData
 
 
@@ -92,6 +92,8 @@ class SubjectsTests(InventoryData, TestCase):
     def setUpTestData(cls):
         cls.create_inventory()
         cls.zebra, cls.labels, cls.brother, cls.tape = create_printers()
+        # every ZAMid on yellow (label_printing 0013)
+        cls.yellow = labels(cls.brother, name="12 mm gelb", ptouch_tape=12, background_color="gelb")
         cls.user = create_user("printing", "label_printing.print_label")
 
     def first(self, subject_type, subject):
@@ -121,7 +123,7 @@ class SubjectsTests(InventoryData, TestCase):
         # Printed with a label ID template, it gets its label ID now
         self.client.force_login(self.user)
         zamid = next(outcome for outcome in outcomes.outcomes("labelid")
-                     if outcome.layout.template == generated("labelid", "57x32"))
+                     if outcome.layout.template == generated("labelid", "tape12"))
         with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
             response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": zamid.key, "copies": 1}, headers={"Accept": "application/json"})
@@ -130,7 +132,7 @@ class SubjectsTests(InventoryData, TestCase):
         self.assertEqual((job.subject_type, job.label_code), ("labelid", lid.code))
         # With the owner's template: the asset, with its owner
         owned = next(outcome for outcome in outcomes.outcomes("asset")
-                     if outcome.layout.template.label_width == 57)
+                     if outcome.layout.template == generated("asset", "tape12"))
         with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
             response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": owned.key, "copies": 1}, headers={"Accept": "application/json"})
@@ -142,8 +144,8 @@ class SubjectsTests(InventoryData, TestCase):
                                           location=self.part, owner_first_name="Robin")
         lid = label_ids.generate_and_claim(drill, None)
         owned = next(outcome for outcome in outcomes.outcomes("asset")
-                     if outcome.layout.template.label_width == 57)
-        job = services.submit(printer=self.zebra, medium=self.labels, layout_key=owned.layout.key,
+                     if outcome.layout.template == generated("asset", "tape12"))
+        job = services.submit(printer=self.brother, medium=self.yellow, layout_key=owned.layout.key,
                               subject_type="asset", subjects=[drill])
         PrintJob.objects.filter(pk=job.pk).update(status=PrintJob.Status.PROCESSING)
         services.finish(PrintJob.objects.get(pk=job.pk), services.Result("done", printer_status={"ok": True,

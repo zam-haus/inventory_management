@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -651,6 +651,39 @@ def set_loaded(printer, stock):
     printer.loaded_medium = stock
     if printer.transport == Printer.Transport.NETWORK:
         offer_soon()
+
+
+def rename_printer(printer, name):
+    """A printer's name (set on its print agent's display): spaces run together, not empty."""
+    name = " ".join(name.split()) if isinstance(name, str) else ""
+    limit = Printer._meta.get_field("name").max_length
+    if not name:
+        raise PrintError(_("Give the printer a name."))
+    if len(name) > limit:
+        raise PrintError(_("A printer's name has at most %(limit)d characters.") % {"limit": limit})
+    Printer.objects.filter(pk=printer.pk).update(name=name)
+    printer.name = name
+
+
+def set_active(printer, active):
+    """Activate a printer (the admin's action, or its print agent's display) after checking it as the admin's form
+    does, or deactivate it. Returns what is still to be done before it prints, in words ("" if nothing)."""
+    if not active:
+        Printer.objects.filter(pk=printer.pk).update(is_active=False)
+        printer.is_active = False
+        return ""
+    try:
+        printer.clean()
+    except ValidationError as error:
+        raise PrintError(" ".join(error.messages)) from None
+    printer.is_active = True
+    printer.save()
+    if not printer.media():
+        return no_material_text()
+    if printer.language == Printer.Language.ZPL and not printer.loaded_medium_id:
+        return (_("Set the labels loaded in it on the print agent's display.")
+                if printer.transport == Printer.Transport.AGENT else _("Set the labels loaded in it."))
+    return ""
 
 
 # ---------------------------------------------------------------- label outcomes and jobs that wait
