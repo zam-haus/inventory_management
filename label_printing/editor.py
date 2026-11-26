@@ -32,9 +32,10 @@ def nominal_canvas(design):
                   drivers.mm_to_dots(design.width, NOMINAL_DPI))
 
 
-def preview(description, variables, medium=None):
+def preview(description, variables, medium=None, colours=("", "")):
     """(image or None, [Problem], canvas): the label as the medium's printer would print it (else nominal),
-    in the colours of its label stock; drawn as far as it goes despite problems."""
+    in the colours of its label stock; without a medium in `colours` (print colour, background colour: the
+    template's, "" for any: black on white); drawn as far as it goes despite problems."""
     design, problems = parse(description)
     names = set(LabelImage.objects.filter(name__in=design.images()).values_list("name", flat=True))
     problems += check(design, names)
@@ -46,9 +47,8 @@ def preview(description, variables, medium=None):
     context = Context(canvas.dpi, variables, images())
     labels = render_labels(design, context, width, canvas.height)
     problems = sorted(set(problems + context.problems), key=lambda problem: (problem.line, problem.message))
-    if medium is not None:
-        print_color, background = medium.colours()
-        labels = [coloured(image, background, print_color) for image in labels]
+    print_color, background = medium.colours() if medium is not None else colours
+    labels = [coloured(image, background, print_color) for image in labels]
     # A list that goes on on further labels: all of them, one below the other
     return stack(labels, canvas.dots(3)), problems, canvas
 

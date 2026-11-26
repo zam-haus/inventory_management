@@ -54,7 +54,7 @@ class LayoutTests(InventoryData, TestCase):
                         self.assertEqual(image.width, canvas.width)
 
     def test_labels_too_small_for_a_qr_code_are_not_offered(self):
-        tape = labels(self.brother, name="9 mm", ptouch_tape=9)
+        tape = labels(self.brother, name="9 mm", ptouch_tape=9, background_color="gelb")  # ZAMid: on yellow
         layout = self.layout("labelid", "tape9")
         self.assertFalse(layout.supports(self.brother, tape))  # 180 dpi: too few dots per module
         self.assertNotIn(layout.key, [found.key for found in layouts_for("labelid", self.brother, tape)])

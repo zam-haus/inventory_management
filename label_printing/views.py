@@ -211,16 +211,17 @@ def template_subject(subject_type, pk, location=None):
 @require_safe
 def template_preview(request, pk, subject_type, subject_pk):
     """A template's label for one location, item, unique item or label ID, without a printer
-    (editor.nominal_canvas). Location labels are public like the location page that shows them, and so are those
-    of unique items and assigned label IDs: they only show what is on the object anyway. The others for who may
-    print (label IDs: or see them)."""
+    (editor.nominal_canvas), in the template's colours. Location labels are public like the location page that
+    shows them, and so are those of unique items and assigned label IDs: they only show what is on the object
+    anyway. The others for who may print (label IDs: or see them)."""
     template = get_object_or_404(LocationLabelTemplate, pk=pk,
                                  subject_type__in=selection.KINDS.get(subject_type, ()))
     subject = template_subject(subject_type, subject_pk, request.GET.get("location"))
     variables = selection.variables_for(template.subject_type, subject)
     if not editor.may_preview(request.user, subject_type, subject):
         raise Http404
-    image, _problems, canvas = editor.preview(template.description, variables)
+    image, _problems, canvas = editor.preview(template.description, variables, colours=(
+        template.print_color, template.background_color))
     if image is None:
         raise Http404
     return png_response(image, canvas.dpi,
@@ -241,7 +242,8 @@ def template_sample(request, pk):
         if not editor.may_preview(request.user, template.subject_type, subject):
             raise Http404
         variables = selection.variables_for(template.subject_type, subject)
-    image, _problems, canvas = editor.preview(template.description, variables)
+    image, _problems, canvas = editor.preview(template.description, variables, colours=(
+        template.print_color, template.background_color))
     if image is None:
         raise Http404
     return png_response(image, canvas.dpi, "private, max-age=3600")
@@ -266,7 +268,8 @@ def preview_records(subject_type, template_pk=None):
 @permission_required("inventory.change_locationlabeltemplate", raise_exception=True)
 @require_POST
 def design_preview(request):
-    """The admin's preview while a description is typed (label_template.js): JSON with the label as a PNG data URL,
+    """The admin's preview while a description is typed (label_template.js): JSON with the label as a PNG data URL
+    (without a printer chosen in the template's colours as set in the form),
     the problems by line, the size, and the sample records to choose from: of a saved template those its saved
     rules are meant for."""
     subject_type = request.POST.get("subject_type", "location")
@@ -276,7 +279,8 @@ def design_preview(request):
     except (IndexError, ValueError):
         variables = design_variables.placeholders(subject_type)
     medium = editor.medium_for(request.POST.get("medium"))
-    image, problems, canvas = editor.preview(request.POST.get("description", ""), variables, medium)
+    image, problems, canvas = editor.preview(request.POST.get("description", ""), variables, medium, (
+        request.POST.get("print_color", ""), request.POST.get("background_color", "")))
     data = {"problems": [{"line": problem.line, "message": problem.message} for problem in problems],
             "records": [name for name, _subject in records], "image": None}
     if image is not None:
