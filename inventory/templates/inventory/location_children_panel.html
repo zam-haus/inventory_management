@@ -5,33 +5,18 @@ children, child_entries, child_next_url, child_count, child_more, category; word
         <div class="location-panel-title-row">
             <h2 id="{{ anchor }}-heading" class="fs-4">{% icon category|category_icon %} {{ title }} <span class="location-count">{{ child_count }}{% if child_more %}+{% endif %}</span></h2>
             {% if category == "storage_unit" %}
-                {% if numbering_types %}{% with numbering_label=numbering_types|join:" / " %}{% blocktrans asvar add_title %}Add {{ numbering_label }}{% endblocktrans %}{% add_icon "storage_unit"|category_icon as numbering_icon %}
-                    {% if perms.inventory.add_location %}
-                        <a class="btn btn-success location-add-item" href="{% url 'numbered_location_create' pk=object.pk %}" data-bs-toggle="tooltip" title="{{ add_title }}" aria-label="{{ add_title }}">{{ numbering_icon }}</a>
-                    {% else %}
-                        {% disabled_action numbering_icon name=add_title classes="btn btn-success location-add-item" %}
-                    {% endif %}
-                {% endwith %}{% elif object.type.sublocation_type and not object.type.no_sublocations %}{% blocktrans with type=object.type.sublocation_type.name asvar add_title %}Add {{ type }} with the next free letters{% endblocktrans %}{% add_icon object.type.sublocation_type.icon_name as sub_icon %}
-                    {% if perms.inventory.add_location %}
-                        <a class="btn btn-success location-add-item" href="{% url 'sublocation_add' pk=object.pk %}" data-bs-toggle="tooltip" title="{{ add_title }}" aria-label="{{ add_title }}">{{ sub_icon }}</a>
-                    {% else %}
-                        {% disabled_action sub_icon name=add_title classes="btn btn-success location-add-item" %}
-                    {% endif %}
+                {% if numbering_types %}{% with numbering_label=numbering_types|join:" / " %}{% blocktrans asvar add_title %}Add {{ numbering_label }}{% endblocktrans %}{% add_icon "storage_unit"|category_icon as numbering_icon %}{% url 'numbered_location_create' pk=object.pk as add_url %}
+                    {% action add_url numbering_icon name=add_title allowed=perms.inventory.add_location classes="btn btn-success location-add-item" %}
+                {% endwith %}{% elif object.type.sublocation_type and not object.type.no_sublocations %}{% blocktrans with type=object.type.sublocation_type.name asvar add_title %}Add {{ type }} with the next free letters{% endblocktrans %}{% add_icon object.type.sublocation_type.icon_name as sub_icon %}{% url 'sublocation_add' pk=object.pk as add_url %}
+                    {% action add_url sub_icon name=add_title allowed=perms.inventory.add_location classes="btn btn-success location-add-item" %}
                 {% endif %}
             {% elif category == "container" and not object.type.no_sublocations %}
                 <div class="location-panel-actions">
-                {% if container_types %}{% add_icon "container"|category_icon as container_icon %}
-                    {% if perms.inventory.add_location %}
-                        <a class="btn btn-success location-add-item" href="{% url 'container_create' pk=object.pk %}" data-bs-toggle="tooltip" title="{% trans 'Add a box, carton or pallet with the next number' %}" aria-label="{% trans 'Add a box, carton or pallet with the next number' %}">{{ container_icon }}</a>
-                    {% else %}
-                        {% disabled_action container_icon name=_("Add a box, carton or pallet with the next number") classes="btn btn-success location-add-item" %}
-                    {% endif %}
+                {% if container_types %}{% add_icon "container"|category_icon as container_icon %}{% url 'container_create' pk=object.pk as add_url %}
+                    {% action add_url container_icon name=_("Add a box, carton or pallet with the next number") allowed=perms.inventory.add_location classes="btn btn-success location-add-item" %}
                 {% endif %}
-                {% if perms.inventory.change_location %}
-                    <a class="btn btn-warning location-add-item" href="{% url 'locations_move_here' pk=object.pk %}" data-modal-open="locations-move-here-modal" data-bs-toggle="tooltip" title="{% trans 'Move locations into this location' %}" aria-label="{% trans 'Move locations into this location' %}">{% icon "box-arrow-in-down" %}</a>
-                {% else %}
-                    {% icon "box-arrow-in-down" as move_here_icon %}{% disabled_action move_here_icon name=_("Move locations into this location") classes="btn btn-warning location-add-item" %}
-                {% endif %}
+                {% url 'locations_move_here' pk=object.pk as move_here_url %}{% icon "box-arrow-in-down" as move_here_icon %}
+                {% action move_here_url move_here_icon name=_("Move locations into this location") denied=move_here_denied classes="btn btn-warning location-add-item" data_modal_open="locations-move-here-modal" %}
                 </div>
             {% endif %}
         </div>

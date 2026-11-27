@@ -33,50 +33,28 @@
                 <p class="location-title-code-row"><span class="loc-code location-title-code">{{ object.unique_identifier }} <button type="button" class="location-help location-help-icon" data-bs-toggle="tooltip" aria-label="{% trans 'Unique identifier for this storage location, used on labels and to find the location in the inventory.' %}" title="{% trans 'Unique identifier for this storage location, used on labels and to find the location in the inventory.' %}">{% icon "info-circle" %}</button></span> {% help_link "codes" %}</p>
             </div>
             <div class="location-actions" data-action-group>
-                {% if not object.type.moveable %}
-                    {% blocktrans with location_type=object.type.name asvar move_unavailable %}Moving is disabled for location type “{{ location_type }}”.{% endblocktrans %}
-                    {% icon "arrows-move" as move_icon %}{% disabled_action move_icon label=_("Move location") reason=move_unavailable classes="btn btn-warning location-print" %}
-                {% elif perms.inventory.change_location %}
-                    <a class="btn btn-warning location-print" href="{% url 'location_move' pk=object.id %}" data-modal-open="location-move-modal"{% if object.type.category == "container" %} data-action-primary{% endif %}>{% icon "arrows-move" %} <span class="action-label">{% trans "Move location" %}</span></a>
-                {% else %}
-                    {% icon "arrows-move" as move_icon %}{% disabled_action move_icon label=_("Move location") classes="btn btn-warning location-print" %}
-                {% endif %}
+                {% url 'location_move' pk=object.id as move_url %}{% icon "arrows-move" as move_icon %}
+                {% action move_url move_icon label=_("Move location") denied=move_denied classes="btn btn-warning location-print" data_modal_open="location-move-modal" data_action_primary=move_is_primary %}
                 {% slot "location_detail.actions" %}
                 {% label_print_button object "location" classes="btn btn-info location-print" %}
                 {% label_print_button object "items" classes="btn btn-info location-print" %}
-                {% if object.type.no_sublocations %}
-                    {% icon "box-arrow-in-down" as move_here_icon %}{% disabled_action move_here_icon label=_("Move here") name=_("Move locations into this location") reason=_("This location cannot contain sub-locations.") classes="btn btn-warning location-print" %}
-                {% elif perms.inventory.change_location %}
-                    <a class="btn btn-warning location-print" href="{% url 'locations_move_here' pk=object.pk %}" data-modal-open="locations-move-here-modal"{% if object.type.category == "storage_unit" %} data-action-primary{% endif %} data-bs-toggle="tooltip" title="{% trans 'Move locations into this location' %}">{% icon "box-arrow-in-down" %} <span class="action-label">{% trans "Move here" %}</span></a>
-                {% else %}
-                    {% icon "box-arrow-in-down" as move_here_icon %}{% disabled_action move_here_icon label=_("Move here") name=_("Move locations into this location") classes="btn btn-warning location-print" %}
-                {% endif %}
+                {% url 'locations_move_here' pk=object.pk as move_here_url %}{% icon "box-arrow-in-down" as move_here_icon %}
+                {% action move_here_url move_here_icon label=_("Move here") name=_("Move locations into this location") denied=move_here_denied classes="btn btn-warning location-print" data_modal_open="locations-move-here-modal" data_action_primary=move_here_is_primary %}
                 {# Adding storage units, containers or the type's sub-locations: each with the icon of what it adds. #}
-                {% if numbering_types %}{% with numbering_label=numbering_types|join:" / " %}{% add_icon "storage_unit"|category_icon as numbering_icon %}{% if perms.inventory.add_location %}
-                    <a class="btn btn-success location-print" href="{% url 'numbered_location_create' pk=object.pk %}" data-bs-toggle="tooltip" title="{% trans 'Add a location with a number from the number range here' %}">{{ numbering_icon }} <span class="action-label">{{ numbering_label }}</span></a>
-                {% else %}
-                    {% disabled_action numbering_icon label=numbering_label name=_("Add a location with a number from the number range here") classes="btn btn-success location-print" %}
-                {% endif %}{% endwith %}{% endif %}
-                {% if container_types %}{% with container_label=container_types|join:" / " %}{% add_icon "container"|category_icon as container_icon %}{% if perms.inventory.add_location %}
-                    <a class="btn btn-success location-print" href="{% url 'container_create' pk=object.pk %}" data-bs-toggle="tooltip" title="{% trans 'Add a box, carton or pallet with the next number' %}">{{ container_icon }} <span class="action-label">{{ container_label }}</span></a>
-                {% else %}
-                    {% disabled_action container_icon label=container_label name=_("Add a box, carton or pallet with the next number") classes="btn btn-success location-print" %}
-                {% endif %}{% endwith %}{% endif %}
-                {% if object.type.sublocation_type and not object.type.no_sublocations %}{% add_icon object.type.sublocation_type.icon_name as sub_icon %}{% if perms.inventory.add_location %}
-                    <a class="btn btn-success location-print" href="{% url 'sublocation_add' pk=object.pk %}" data-bs-toggle="tooltip" title="{% blocktrans with type=object.type.sublocation_type.name %}Add {{ type }} with the next free letters{% endblocktrans %}">{{ sub_icon }} <span class="action-label">{{ object.type.sublocation_type.name }}</span></a>
-                {% else %}
-                    {% blocktrans with type=object.type.sublocation_type.name asvar sub_title %}Add {{ type }} with the next free letters{% endblocktrans %}{% disabled_action sub_icon label=object.type.sublocation_type.name name=sub_title classes="btn btn-success location-print" %}
-                {% endif %}{% endif %}
-                {% if perms.inventory.change_itemlocation or perms.inventory.change_location or perms.inventory.delete_itemlocation %}
-                    <a class="btn btn-warning location-print" href="{% url 'location_dissolve' pk=object.pk %}?delete=0">{% icon "box-arrow-up" %} <span class="action-label">{% trans "Move contents" %}</span></a>
-                {% else %}
-                    {% icon "box-arrow-up" as move_contents_icon %}{% disabled_action move_contents_icon label=_("Move contents") classes="btn btn-warning location-print" %}
+                {% if numbering_types %}{% add_icon "storage_unit"|category_icon as numbering_icon %}{% url 'numbered_location_create' pk=object.pk as numbering_url %}
+                    {% action numbering_url numbering_icon label=numbering_types|join:" / " name=_("Add a location with a number from the number range here") allowed=perms.inventory.add_location classes="btn btn-success location-print" %}
                 {% endif %}
-                {% if not dissolve_denied %}
-                    <a class="btn btn-danger location-print" href="{% url 'location_dissolve' pk=object.pk %}" data-bs-toggle="tooltip" title="{% trans 'Dissolve location' %}">{% icon "trash3" %} <span class="action-label">{% trans "Dissolve" %}</span></a>
-                {% else %}
-                    {% icon "trash3" as dissolve_icon %}{% disabled_action dissolve_icon label=_("Dissolve") name=_("Dissolve location") reason=dissolve_denied classes="btn btn-danger location-print" %}
+                {% if container_types %}{% add_icon "container"|category_icon as container_icon %}{% url 'container_create' pk=object.pk as container_url %}
+                    {% action container_url container_icon label=container_types|join:" / " name=_("Add a box, carton or pallet with the next number") allowed=perms.inventory.add_location classes="btn btn-success location-print" %}
                 {% endif %}
+                {% if object.type.sublocation_type and not object.type.no_sublocations %}{% add_icon object.type.sublocation_type.icon_name as sub_icon %}{% url 'sublocation_add' pk=object.pk as sub_url %}
+                    {% blocktrans with type=object.type.sublocation_type.name asvar sub_title %}Add {{ type }} with the next free letters{% endblocktrans %}
+                    {% action sub_url sub_icon label=object.type.sublocation_type.name name=sub_title allowed=perms.inventory.add_location classes="btn btn-success location-print" %}
+                {% endif %}
+                {% url 'location_dissolve' pk=object.pk as dissolve_url %}{% icon "box-arrow-up" as move_contents_icon %}
+                {% action dissolve_url|add:"?delete=0" move_contents_icon label=_("Move contents") denied=content_move_denied classes="btn btn-warning location-print" %}
+                {% icon "trash3" as dissolve_icon %}
+                {% action dissolve_url dissolve_icon label=_("Dissolve") name=_("Dissolve location") denied=dissolve_denied classes="btn btn-danger location-print" %}
             </div>
         </div>
         {# A grey box like the item page's: description, responsible teams, fire load; (i) opens the location details. #}

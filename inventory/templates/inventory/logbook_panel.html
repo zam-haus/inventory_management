@@ -4,7 +4,7 @@
 <section class="item-panel logbook" id="logbook" aria-labelledby="logbook-heading">
     <div class="item-panel-heading item-panel-title-row">
         <h2 id="logbook-heading">{% trans "Logbook" %} <span class="item-count">{{ logbook_entries|length }}</span></h2>
-        {% if logbook_form %}<a class="btn btn-success item-panel-add" href="{% url 'add_logbook_entry' object.pk %}" data-modal-open="logbook-modal" data-bs-toggle="tooltip" title="{% trans 'New logbook entry' %}" aria-label="{% trans 'New logbook entry' %}">{% add_icon "journal-text" %}</a>{% elif not object.is_disposed %}{% add_icon "journal-text" as plus_icon %}{% disabled_action plus_icon name=_("New logbook entry") classes="btn btn-success item-panel-add" %}{% endif %}
+        {% if logbook_form or not object.is_disposed %}{% url 'add_logbook_entry' object.pk as add_url %}{% add_icon "journal-text" as plus_icon %}{% action add_url plus_icon name=_("New logbook entry") allowed=logbook_form classes="btn btn-success item-panel-add" data_modal_open="logbook-modal" %}{% endif %}
     </div>
     {% with status=logbook_status %}
     {% if status.duties or status.failure or status.follow_ups %}

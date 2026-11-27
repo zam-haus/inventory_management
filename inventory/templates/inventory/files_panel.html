@@ -5,7 +5,7 @@
 <section class="item-panel" aria-labelledby="files-heading">
     <div class="item-panel-heading item-panel-title-row">
         <h2 id="files-heading">{% trans "Files" %} <span class="item-count">{% if file_count != None %}{{ file_count }}{% else %}{{ files|length }}{% endif %}</span></h2>
-        {% if can_add %}<a class="btn btn-success item-panel-add" href="{{ add_fallback }}" data-quick-open="quick-file-modal" data-bs-toggle="tooltip" title="{% trans 'Add file' %}" aria-label="{% trans 'Add file' %}">{% add_icon "file-earmark" %}</a>{% elif show_add %}{% add_icon "file-earmark" as plus_icon %}{% disabled_action plus_icon name=_("Add file") classes="btn btn-success item-panel-add" %}{% endif %}
+        {% if can_add or show_add %}{% add_icon "file-earmark" as plus_icon %}{% action add_fallback plus_icon name=_("Add file") allowed=can_add classes="btn btn-success item-panel-add" data_quick_open="quick-file-modal" %}{% endif %}
     </div>
     {% if not files and not general_files %}<p class="item-empty item-muted">{% trans "No files yet." %}</p>{% endif %}
     <ul class="item-panel-body asset-files">

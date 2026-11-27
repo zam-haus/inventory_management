@@ -25,16 +25,13 @@
             </div>
             <div class="item-actions" data-action-group>
                 {% include 'inventory/stock_take_panel.html' %}
-                {% if perms.inventory.change_item %}
-                <a class="btn btn-warning" href="{% url 'update_item' object.pk %}" aria-label="{% trans 'Edit item' %}">{% icon "pencil" %} <span class="action-label">{% trans "Edit" %}</span></a>
-                {% else %}
-                {% icon "pencil" as edit_icon %}{% disabled_action edit_icon label=_("Edit") name=_("Edit item") classes="btn btn-warning" %}
-                {% endif %}
+                {% url 'update_item' object.pk as edit_url %}{% icon "pencil" as edit_icon %}
+                {% action edit_url edit_icon label=_("Edit") name=_("Edit item") allowed=perms.inventory.change_item classes="btn btn-warning" %}
                 {% if not object.is_serialized %}{% label_print_button object "item" %}{% endif %}
                 {# One piece at one location: it can become a serialized item (asset_views.SerializeItemView). #}
                 {% if not object.is_serialized and user.is_authenticated %}{% icon "box-star" as serialize_icon %}
-                {% if serialize_denied %}{% disabled_action serialize_icon label=_("Convert into an asset") name=_("Make it a serialized item") reason=serialize_denied classes="btn btn-warning" %}
-                {% else %}<a class="btn btn-warning" href="{% url 'serialize_item' object.pk %}" title="{% trans 'Make it a serialized item' %}" aria-label="{% trans 'Make it a serialized item' %}">{{ serialize_icon }} <span class="action-label">{% trans "Convert into an asset" %}</span></a>{% endif %}
+                {% url 'serialize_item' object.pk as serialize_url %}
+                {% action serialize_url serialize_icon label=_("Convert into an asset") name=_("Make it a serialized item") denied=serialize_denied classes="btn btn-warning" %}
                 {% endif %}
             </div>
         </div>
@@ -96,7 +93,7 @@
                     <div class="item-panel-heading">
                         <div class="item-panel-title-row">
                             <h2 id="item-photos-heading">{% trans "Photos" %} <span class="item-count">{{ images|length }}</span></h2>
-                            {% if perms.inventory.add_itemimage %}<a class="btn btn-success item-panel-add" href="{% url 'update_item' object.pk %}" data-quick-open="quick-photo-modal" data-bs-toggle="tooltip" title="{% trans 'Add photo' %}" aria-label="{% trans 'Add photo' %}">{% add_icon "camera" %}</a>{% else %}{% add_icon "camera" as plus_icon %}{% disabled_action plus_icon name=_("Add photo") classes="btn btn-success item-panel-add" %}{% endif %}
+                            {% url 'update_item' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_quick_open="quick-photo-modal" %}
                         </div>
                         {% if images %}<p class="item-muted">{% trans "Click a photo to enlarge it; click again to close. Use arrow keys or swipe to browse." %}</p>{% endif %}
                     </div>
@@ -148,11 +145,8 @@
                 <div class="item-panel-heading">
                     <div class="item-panel-title-row">
                         <h2 id="item-assets-heading">{% trans "Assets" %} <span class="item-count">{{ assets|length }}</span></h2>
-                        {% if perms.inventory.add_asset and perms.inventory.claim_labelid %}
-                        <a class="btn btn-success item-panel-add" href="{% url 'create_asset' %}?item={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add asset' %}" aria-label="{% trans 'Add asset' %}">{% add_icon "box-star" %}</a>
-                        {% else %}
-                        {% add_icon "box-star" as plus_icon %}{% disabled_action plus_icon name=_("Add asset") classes="btn btn-success item-panel-add" %}
-                        {% endif %}
+                        {% url 'create_asset' as create_url %}{% add_icon "box-star" as plus_icon %}{% with this=object.pk|stringformat:"d" %}
+                        {% action create_url|add:"?item="|add:this plus_icon name=_("Add asset") allowed=user|may:"create_asset" classes="btn btn-success item-panel-add" %}{% endwith %}
                     </div>
                     <p class="item-muted">{% blocktrans with name=label_id_name %}Each asset is a single object with its own {{ name }}.{% endblocktrans %} {% help_link "zamid" %}{% if disposed_count %} {% blocktrans count counter=disposed_count %}{{ counter }} asset has been removed from the inventory.{% plural %}{{ counter }} assets have been removed from the inventory.{% endblocktrans %}{% endif %}</p>
                     {% if logbook_attention %}<p class="logbook-attention">{% icon "exclamation-triangle" %} {% blocktrans count counter=logbook_attention %}The logbook of {{ counter }} asset needs attention.{% plural %}The logbooks of {{ counter }} assets need attention.{% endblocktrans %}{% if perms.inventory.view_logbooks %} <a href="{% url 'logbook' %}?view=all&amp;item={{ object.pk }}">{% trans "Show what is due" %}</a>{% endif %}</p>{% endif %}

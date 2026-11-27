@@ -543,6 +543,14 @@ msgstr "„%(location)s“ kann keine Unterstandorte enthalten."
 msgid "Moving is disabled for this location type."
 msgstr "Das Bewegen ist für diesen Standorttyp deaktiviert."
 
+#: inventory/permissions.py
+msgid "You do not have permission to move the contents of locations."
+msgstr "Du hast keine Berechtigung, den Inhalt von Standorten zu verschieben."
+
+#: inventory/permissions.py
+msgid "You do not have permission to change this asset."
+msgstr "Du darfst dieses Einzelobjekt nicht ändern."
+
 msgid "Moving would create conflicting location identifiers."
 msgstr "Beim Bewegen würden widersprüchliche Standortkennungen entstehen."
 

@@ -28,7 +28,7 @@ from .change_log import change_context
 from .models import Category, ChangeLog, Item, ItemFile, ItemImage, Location, Asset
 from .permissions import (
     ITEM_CONVERSION_PERMISSIONS, ASSET_CREATE_PERMISSIONS, ItemEditorPermissionMixin, item_conversion_unavailable,
-    asset_responsibility_denied,
+    asset_responsibility_denied, asset_move_denied,
 )
 from .label_ids import naming as label_id_naming, services
 from .widgets import NEW_ITEM_PREFIX
@@ -127,7 +127,8 @@ class DetailAssetView(DetailView):
         # Its notes, edited in a dialog (asset_notes_editor.html), for whoever may change it.
         if not self.object.is_disposed and self.request.user.has_perm("inventory.change_asset"):
             context.setdefault("notes_form", forms.AssetNotesForm(instance=self.object))
-        if not self.object.is_disposed and self.request.user.has_perm("inventory.change_asset"):
+        context["move_denied"] = asset_move_denied(self.request.user, self.object)
+        if not context["move_denied"]:
             context["move_form"] = forms.MoveAssetForm(instance=self.object)
         # Who is responsible, in a dialog (asset_responsibility_editor.html).
         if not asset_responsibility_denied(self.request.user, self.object):

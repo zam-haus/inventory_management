@@ -10,7 +10,7 @@ from django.views import View
 from .dissolution import DissolutionPlan
 from .forms import DissolveLocationForm
 from .models import ChangeLog, Location
-from .permissions import CONTENT_MOVE_PERMISSIONS, location_deletion_denied, require_dissolution_permissions
+from .permissions import content_move_denied, location_deletion_denied, require_dissolution_permissions
 from .change_log import change_context
 
 
@@ -20,7 +20,7 @@ class DissolveLocationView(PermissionRequiredMixin, View):
 
     def has_permission(self):
         # Deleting the location is checked per plan; moving contents alone needs no delete permission.
-        return any(self.request.user.has_perm(permission) for permission in CONTENT_MOVE_PERMISSIONS)
+        return content_move_denied(self.request.user) is None
 
     def check_delete_permission(self, delete_root, root):
         if delete_root and location_deletion_denied(self.request.user, root):

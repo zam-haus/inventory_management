@@ -31,7 +31,7 @@ from .location_lookup import resolve_location_reference
 from .permissions import (
     QUICK_ITEM_PERMISSIONS, ASSET_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
     item_conversion_denied, item_conversion_denied_by_permission, location_edit_denied, location_purpose_denied,
-    location_responsibility_denied,
+    location_responsibility_denied, content_move_denied, location_move_denied, locations_move_here_denied,
 )
 from .models.asset import inherit_responsible_teams
 from .stock_change_views import mark_last_stock
@@ -391,6 +391,14 @@ class DetailLocationView(DetailView):
         context["quick_serialize_denied"] = item_conversion_denied_by_permission(self.request.user)
         context["can_manage_quick_items"] = self.request.user.has_perms(QUICK_ITEM_PERMISSIONS)
         context["dissolve_denied"] = location_deletion_denied(self.request.user, self.object)
+        context["move_denied"] = location_move_denied(self.request.user, self.object)
+        context["move_here_denied"] = locations_move_here_denied(self.request.user, self.object)
+        context["content_move_denied"] = content_move_denied(self.request.user)
+        # What is done most with it stays among the actions on narrow screens (actions.js): a box is moved, a shelf
+        # filled.
+        Category = models.LocationType.Category
+        context["move_is_primary"] = self.object.type.category == Category.CONTAINER
+        context["move_here_is_primary"] = self.object.type.category == Category.STORAGE_UNIT
         context["edit_denied"] = location_edit_denied(self.request.user, self.object)
         context["purpose_denied"] = location_purpose_denied(self.request.user, self.object)
         # Who is responsible, in a dialog (location_responsibility_editor.html): by its category.
@@ -402,7 +410,6 @@ class DetailLocationView(DetailView):
         # those the search finds), also while searching; without any category a single one, as before. Where storage
         # units or containers can be added, their panel (with its + shortcut) shows even while empty, but only to
         # logged-in users, who see the shortcut at least disabled.
-        Category = models.LocationType.Category
         sub_locations = lists.sub_locations()
         groups = models.LocationType.group_by_category(sub_locations)
         if self.request.user.is_authenticated and not lists.query:
@@ -440,11 +447,10 @@ class DetailLocationView(DetailView):
             context.setdefault("purpose_form", forms.LocationPurposeForm(instance=self.object))
         if not context["responsibility_denied"]:
             context.setdefault("responsibility_form", forms.LocationResponsibilityForm(instance=self.object))
-        if self.request.user.has_perm("inventory.change_location"):
-            if self.object.type.moveable:
-                context["move_form"] = forms.LocationMoveForm(instance=self.object, initial={"id": self.object.pk})
-            if not self.object.sublocations_denied():
-                context["move_here_form"] = forms.LocationsMoveHereForm(dialog=True)
+        if not context["move_denied"]:
+            context["move_form"] = forms.LocationMoveForm(instance=self.object, initial={"id": self.object.pk})
+        if not context["move_here_denied"]:
+            context["move_here_form"] = forms.LocationsMoveHereForm(dialog=True)
         return context
 
     def get(self, request, *args, **kwargs):
@@ -542,12 +548,13 @@ class LocationMoveView(PermissionRequiredMixin, UpdateView):
     queryset = models.Location.active.all()
 
     def get(self, request, *args, **kwargs):
-        if not self.get_object().type.moveable:
-            return HttpResponseForbidden(_("Moving is disabled for this location type."))
+        if denied := location_move_denied(request.user, self.get_object()):
+            return HttpResponseForbidden(denied)
         return super().get(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
-        if not self.get_object().type.moveable:
-            return HttpResponseForbidden(_("Moving is disabled for this location type."))
+        if denied := location_move_denied(request.user, self.get_object()):
+            return HttpResponseForbidden(denied)
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
@@ -560,7 +567,7 @@ class LocationsMoveHereView(PermissionRequiredMixin, View):
 
     def get_parent(self, pk):
         parent = get_object_or_404(models.Location.active.select_related("type"), pk=pk)
-        if denied := parent.sublocations_denied():
+        if denied := locations_move_here_denied(self.request.user, parent):
             raise PermissionDenied(denied)
         return parent
 
@@ -592,8 +599,8 @@ class LocationsMoveHereView(PermissionRequiredMixin, View):
             try:
                 with transaction.atomic():
                     location = models.Location.active.select_for_update().get(pk=location_pk)
-                    if not location.type.moveable:
-                        raise ValidationError(_("Moving is disabled for this location type."))
+                    if denied := location_move_denied(request.user, location):
+                        raise ValidationError(denied)
                     location.parent_location = parent
                     # Computed identifiers are refreshed by save(), including descendants.
                     location.full_clean(exclude=[

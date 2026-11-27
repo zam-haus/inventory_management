@@ -103,6 +103,23 @@ class InventoryPermissionTests(TestCase):
         self.child.refresh_from_db()
         self.assertEqual(self.child.parent_location_id, self.destination.pk)
 
+    def test_moving_contents_is_offered_by_the_rule_the_view_checks(self):
+        """Any of the permissions it takes will do (permissions.content_move_denied), also only deleting locations."""
+        self.grant("delete_location")
+        url = f'{reverse("location_dissolve", args=[self.root.pk])}?delete=0'
+        self.assertContains(self.client.get(self.root.get_absolute_url()), f'href="{url}"')
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_a_location_of_a_fixed_type_is_not_moved(self):
+        self.grant("change_location")
+        fixed = LocationType.objects.create(name="Wall", unique=True)
+        wall = Location.objects.create(name="Wall", short_name="WALL", type=fixed)
+        response = self.client.get(wall.get_absolute_url())
+        self.assertNotContains(response, reverse("location_move", args=[wall.pk]))
+        self.assertContains(response, "Moving is disabled for location type “Wall”.")
+        response = self.client.post(reverse("location_move", args=[wall.pk]), {"parent_location": self.destination.pk})
+        self.assertEqual(response.status_code, 403)
+
     def test_create_permission_does_not_allow_changing_existing_items(self):
         self.grant("add_item")
         self.assertEqual(self.client.get(reverse("create_item")).status_code, 200)

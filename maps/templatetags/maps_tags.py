@@ -6,6 +6,7 @@ from django.utils.translation import gettext as _
 
 from inventory.change_log import stamp
 from inventory.models import Location, Asset
+from inventory.permissions import asset_move_denied, location_move_denied
 
 from .. import permissions
 from ..levels import Tree
@@ -215,13 +216,12 @@ def map_place(context, obj):
         denied = permissions.item_position_denied(user, obj)
         placeable = True
         has_own = obj.pk in index.items
-        move_url = reverse("move_asset", args=[obj.pk]) if user.has_perm("inventory.change_asset") else ""
+        move_url = "" if asset_move_denied(user, obj) else reverse("move_asset", args=[obj.pk])
     else:
         denied = permissions.shape_denied(user, obj)
         placeable = permissions.placeable(obj)
         has_own = obj.pk in index.shaped
-        move_url = reverse("location_move", args=[obj.pk]) \
-            if obj.type.moveable and user.has_perm("inventory.change_location") else ""
+        move_url = "" if location_move_denied(user, obj) else reverse("location_move", args=[obj.pk])
     focus = _focus(index, obj)
     focus_url = map_focus_url(context, obj)
     # Without its own position: the location shown instead ("it is in …", highlighted).

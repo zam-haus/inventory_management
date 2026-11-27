@@ -17,6 +17,14 @@ ASSET_CREATE_PERMISSIONS = ("inventory.add_asset", "inventory.claim_labelid")
 ITEM_CONVERSION_PERMISSIONS = ("inventory.change_item", "inventory.change_stock", *ASSET_CREATE_PERMISSIONS)
 
 
+# The permissions of actions templates offer, asked by name (templatetags/actions.py: user|may:"create_asset"), so a
+# button is offered by the same rule the view checks.
+ACTION_PERMISSIONS = {
+    "create_asset": ASSET_CREATE_PERMISSIONS,
+    "create_item_here": QUICK_ITEM_PERMISSIONS,  # an item with its first stock entry at a location
+}
+
+
 def model_permission(model, action):
     return f"{model._meta.app_label}.{action}_{model._meta.model_name}"
 
@@ -26,6 +34,40 @@ CONTENT_MOVE_PERMISSIONS = (
     "inventory.change_itemlocation", "inventory.delete_itemlocation",
     "inventory.change_location", "inventory.delete_location",
 )
+
+
+def content_move_denied(user):
+    """Why `user` may not move the contents of locations elsewhere (location_dissolve.html with ?delete=0), or None."""
+    if not any(user.has_perm(permission) for permission in CONTENT_MOVE_PERMISSIONS):
+        return _("You do not have permission to move the contents of locations.")
+    return None
+
+
+def location_move_denied(user, location):
+    """Why `user` may not move `location` into another location, or None: only locations of a moveable type move."""
+    if not location.type.moveable:
+        return _("Moving is disabled for location type “%(location_type)s”.") % {"location_type": location.type}
+    if not user.has_perm("inventory.change_location"):
+        return _("You do not have permission to change this location.")
+    return None
+
+
+def locations_move_here_denied(user, location):
+    """Why `user` may not move other locations into `location`, or None."""
+    if denied := location.sublocations_denied():
+        return denied
+    if not user.has_perm("inventory.change_location"):
+        return _("You do not have permission to change this location.")
+    return None
+
+
+def asset_move_denied(user, asset):
+    """Why `user` may not move `asset` to another location, or None."""
+    if asset.is_disposed:
+        return _("It is no longer in the inventory.")
+    if not user.has_perm("inventory.change_asset"):
+        return _("You do not have permission to change this asset.")
+    return None
 
 
 def location_edit_denied(user, location):

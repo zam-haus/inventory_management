@@ -28,6 +28,30 @@ class DisabledActionTagTests(SimpleTestCase):
         self.assertIn("Ask an inventory admin", self.render('{% disabled_action "Edit" %}', user))
 
 
+class ActionTagTests(SimpleTestCase):
+    """{% action %}: the link, or the same action disabled with why."""
+    render = DisabledActionTagTests.render
+
+    def test_the_link_with_its_attributes(self):
+        user = get_user_model()(username="reader")
+        html = self.render('{% action "/move" "Icon" label="Move" name="Move it" classes="btn btn-warning" '
+                           'data_modal_open="move-modal" data_action_primary=True data_unset=None %}', user)
+        self.assertEqual(html, '<a class="btn btn-warning" href="/move" data-modal-open="move-modal" data-action-primary '
+                               'data-bs-toggle="tooltip" title="Move it">Icon <span class="action-label">Move</span></a>')
+        # Without a label the name is what screen readers announce.
+        self.assertIn('aria-label="Add"', self.render('{% action "/add" "+" name="Add" %}', user))
+
+    def test_disabled_with_the_reason_or_for_the_permission(self):
+        user = get_user_model()(username="reader")
+        html = self.render('{% action "/move" "Icon" label="Move" denied=denied %}', user, denied="Fixed in place.")
+        self.assertIn('title="Fixed in place."', html)
+        self.assertNotIn("/move", html)
+        html = self.render('{% action "/move" "Icon" label="Move" allowed=False %}', user)
+        self.assertIn("Ask an inventory admin", html)
+        self.assertNotIn("/move", html)
+        self.assertEqual(self.render('{% action "/move" "Icon" allowed=False %}'), "")  # guests
+
+
 class UnavailableActionsStayVisibleTests(TestCase):
     @classmethod
     def setUpTestData(cls):

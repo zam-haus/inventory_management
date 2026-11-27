@@ -29,20 +29,13 @@
             </div>
             {% if not object.is_disposed %}
             <div class="item-actions gap-2" data-action-group>
-                {% if perms.inventory.change_asset %}
-                <a class="btn btn-warning" href="{% url 'update_asset' object.pk %}" data-move-open data-action-primary>{% icon "arrows-move" %} <span class="action-label">{% trans "Move" %}</span></a>
-                <a class="btn btn-warning" href="{% url 'update_asset' object.pk %}">{% icon "pencil" %} <span class="action-label">{% trans "Edit" %}</span></a>
-                {% else %}
-                {% icon "arrows-move" as move_icon %}{% disabled_action move_icon label=_("Move") classes="btn btn-warning" %}
-                {% icon "pencil" as edit_icon %}{% disabled_action edit_icon label=_("Edit") classes="btn btn-warning" %}
-                {% endif %}
+                {% url 'update_asset' object.pk as edit_url %}{% icon "arrows-move" as move_icon %}{% icon "pencil" as edit_icon %}
+                {% action edit_url move_icon label=_("Move") denied=move_denied classes="btn btn-warning" data_move_open=True data_action_primary=True %}
+                {% action edit_url edit_icon label=_("Edit") allowed=perms.inventory.change_asset classes="btn btn-warning" %}
                 {% slot "asset_detail.actions" %}
                 {% if not object.is_disposed %}{% label_print_button object "asset" %}{% endif %}
-                {% if perms.inventory.dispose_asset %}
-                <a class="btn btn-danger item-icon-action" href="{% url 'dispose_asset' object.pk %}">{% icon "archive" %} <span class="action-label">{% trans "Remove from inventory" %}</span></a>
-                {% else %}
-                {% icon "archive" as remove_icon %}{% disabled_action remove_icon label=_("Remove from inventory") classes="btn btn-danger item-icon-action" %}
-                {% endif %}
+                {% url 'dispose_asset' object.pk as dispose_url %}{% icon "archive" as remove_icon %}
+                {% action dispose_url remove_icon label=_("Remove from inventory") allowed=perms.inventory.dispose_asset classes="btn btn-danger item-icon-action" %}
             </div>
             {% endif %}
         </div>
@@ -155,7 +148,7 @@
                 <section class="item-panel" aria-labelledby="asset-photos-heading">
                     <div class="item-panel-heading item-panel-title-row">
                         <h2 id="asset-photos-heading">{% trans "Photos" %} <span class="item-count">{{ own_images|length|add:item_images_count }}</span></h2>
-                        {% if perms.inventory.add_itemimage and not object.is_disposed %}<a class="btn btn-success item-panel-add" href="{% url 'update_asset' object.pk %}" data-quick-open="quick-photo-modal" data-bs-toggle="tooltip" title="{% trans 'Add photo' %}" aria-label="{% trans 'Add photo' %}">{% add_icon "camera" %}</a>{% elif not object.is_disposed %}{% add_icon "camera" as plus_icon %}{% disabled_action plus_icon name=_("Add photo") classes="btn btn-success item-panel-add" %}{% endif %}
+                        {% if not object.is_disposed %}{% url 'update_asset' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_quick_open="quick-photo-modal" %}{% endif %}
                     </div>
                     {% if not own_images and not images %}<p class="item-empty item-muted">{% trans "No images" %}</p>{% endif %}
                     <div class="item-gallery" data-gallery-label="{% trans 'Photos' %}" data-close-label="{% trans 'Close photo' %}" data-previous-label="{% trans 'Previous photo' %}" data-next-label="{% trans 'Next photo' %}" data-error-message="{% trans 'Image could not be loaded.' %}" data-retry-label="{% trans 'Try again' %}" data-loading-label="{% trans 'Loading photo…' %}">

@@ -11,11 +11,8 @@ go into their slot.
             <div class="location-panel-heading">
                 <div class="location-panel-title-row">
                     <h2 id="location-items-heading" class="fs-4">{% icon "boxes" %} {% trans "Bulk items" %} <span class="location-count" data-items-count>{{ items_count }}{% if items_more %}+{% endif %}</span></h2>
-                    {% if perms.inventory.add_item and perms.inventory.add_itemlocation %}
-                    <a class="btn btn-success location-add-item" href="{% url 'create_item' %}?location_id={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add an item at this location' %}" aria-label="{% trans 'Add an item at this location' %}">{% add_icon "boxes" %}</a>
-                    {% else %}
-                    {% add_icon "boxes" as plus_icon %}{% disabled_action plus_icon name=_("Add an item at this location") classes="btn btn-success location-add-item" %}
-                    {% endif %}
+                    {% url 'create_item' as create_url %}{% add_icon "boxes" as plus_icon %}{% with here=object.pk|stringformat:"d" %}
+                    {% action create_url|add:"?location_id="|add:here plus_icon name=_("Add an item at this location") allowed=user|may:"create_item_here" classes="btn btn-success location-add-item" %}{% endwith %}
                 </div>
             </div>
             <p class="location-muted location-panel-note">{% if lists.depth_param == "all" %}{% trans "Bulk items stored here and in all locations below are shown." %}{% else %}{% trans "Only bulk items stored directly at this location are shown." %}{% endif %}</p>
@@ -36,11 +33,8 @@ go into their slot.
             <div class="location-panel-heading">
                 <div class="location-panel-title-row">
                     <h2 id="location-assets-heading" class="fs-4">{% icon "box-star" %} {% trans "Assets" %} <span class="location-count">{{ asset_count }}{% if asset_more %}+{% endif %}</span></h2>
-                    {% if perms.inventory.add_asset and perms.inventory.claim_labelid %}
-                    <a class="btn btn-success location-add-item" href="{% url 'create_asset' %}?location={{ object.pk }}" data-bs-toggle="tooltip" title="{% trans 'Add an asset at this location' %}" aria-label="{% trans 'Add an asset at this location' %}">{% add_icon "box-star" %}</a>
-                    {% else %}
-                    {% add_icon "box-star" as plus_icon %}{% disabled_action plus_icon name=_("Add an asset at this location") classes="btn btn-success location-add-item" %}
-                    {% endif %}
+                    {% url 'create_asset' as create_url %}{% add_icon "box-star" as plus_icon %}{% with here=object.pk|stringformat:"d" %}
+                    {% action create_url|add:"?location="|add:here plus_icon name=_("Add an asset at this location") allowed=user|may:"create_asset" classes="btn btn-success location-add-item" %}{% endwith %}
                 </div>
             </div>
             <p class="location-muted location-panel-note">{% blocktrans with name=label_id_name %}Single objects with their own {{ name }}, such as machines or fire extinguishers.{% endblocktrans %}</p>
