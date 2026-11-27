@@ -26,6 +26,14 @@ class Transport:
         fingerprint is the one in `known` ({name: fingerprint}). Raises Unreachable or TransportError."""
         raise NotImplementedError
 
+    # Whether it can put a file back (sync.py).
+    writes = False
+
+    def put(self, device, local, name, fingerprint):
+        """Puts the local file back as the device's `name`, only if that is still as fetched (`fingerprint`); returns
+        the new fingerprint. Raises Unreachable or TransportError (then the device's file is as it was)."""
+        raise NotImplementedError
+
     def listing(self, device):
         """[(path, size, is_dir)] of everything the device offers, to set it up (test_equipment_fetch --list)."""
         raise NotImplementedError

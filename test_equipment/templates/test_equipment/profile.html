@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load i18n icons django_bootstrap5 %}
+{# Set by hand what an item's assets are tested with on a test device, or let it be learned again. #}
+
+{% block title %}{{ item.name }} · {% trans "Set the test" %}{% endblock %}
+{% block page_header %}<h1>{% icon "clipboard-check" %} {{ item.name }}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">{% blocktrans with device=device %}What {{ device }} tests its assets with. It goes to the device with the next sync, for the assets the device has not tested yet.{% endblocktrans %}
+    <a href="{% url 'test_equipment:profiles' device.pk %}">{% trans "All items" %}</a></p>
+{% if profile.data %}
+<p>{% trans "Now:" %} <strong>{{ profile.label }}</strong> · {% if profile.source == "set" %}{% trans "set by hand" %}{% elif profile.learned_from %}{% blocktrans with asset=profile.learned_from %}learned from {{ asset }}{% endblocktrans %}{% endif %}</p>
+{% endif %}
+{% if not device.catalog %}
+<div class="alert alert-info">{% trans "Sync once first: the procedures to choose from come from the device." %}</div>
+{% else %}
+<form method="post" class="card card-body mb-3" style="max-width: 40rem">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" type="submit" name="action" value="set">{% icon "check-lg" %} {% trans "Save the test" %}</button>
+        {% if profile %}<button class="btn btn-outline-secondary" type="submit" name="action" value="learn" formnovalidate>{% icon "arrow-counterclockwise" %} {% trans "Learn it from the device again" %}</button>{% endif %}
+    </div>
+</form>
+{% endif %}
+{% endblock %}

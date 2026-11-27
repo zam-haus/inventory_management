@@ -416,7 +416,7 @@ class FetchTests(InventoryFixture, TestCase):
                 services.fetch(self.device)
         self.assertEqual(self.sftp.got, [])
         self.device.refresh_from_db()
-        self.assertIn("close the database", self.device.last_fetch_error)
+        self.assertIn("Automatikprüfung", self.device.last_fetch_error)
         self.assertEqual((self.device.fetched_files, ImportRun.objects.count()), ({}, 0))
 
     def test_a_file_the_device_does_not_have_is_an_error_to_fix(self):

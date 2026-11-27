@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 from inventory.widgets import LabelCodeInput
 
-from .models import TestDevice
+from .models import TestDevice, TestProfile
 
 
 class UploadForm(forms.Form):
@@ -32,3 +32,23 @@ class SettleForm(forms.Form):
         if cleaned["ignore"] and not cleaned.get("note"):
             self.add_error("note", _("Say why it is ignored."))
         return cleaned
+
+
+class ProfileForm(forms.Form):
+    """What the assets of an item are tested with on a device, chosen from the procedures it offers (its catalog, as
+    last synced), and how their label is scanned there."""
+    procedure = forms.ChoiceField(label=_("Test procedure"))
+    cable_length = forms.DecimalField(label=_("Cable length (m)"), required=False, min_value=0.1, max_value=500,
+                                      decimal_places=1, help_text=_("For leads and extension cords."))
+    ident_form = forms.ChoiceField(label=_("Its label is scanned as"), choices=TestProfile.IdentForm.choices,
+                                   widget=forms.RadioSelect, initial=TestProfile.IdentForm.URL)
+
+    def __init__(self, *args, catalog, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.catalog = {str(entry["id"]): entry for entry in catalog}
+        self.fields["procedure"].choices = [("", "—")] + [
+            (key, f"{entry['name']} (SK {entry['protection_class']})" if entry.get("protection_class")
+             else entry["name"]) for key, entry in self.catalog.items()]
+
+    def entry(self):
+        return self.catalog[self.cleaned_data["procedure"]]

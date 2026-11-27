@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load i18n icons %}
+{# One sync with a test device (sync.py, docs/test-equipment.md, Syncing): what it imported, learned and wrote. #}
+
+{% block title %}{% trans "Sync" %} · {{ run.device }}{% endblock %}
+{% block page_header %}<h1>{% icon "box-arrow-up" %} {% blocktrans with device=run.device %}Sync with {{ device }}{% endblocktrans %}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">
+    {{ run.started_at|date:"SHORT_DATETIME_FORMAT" }}{% if run.file_name %} · {{ run.file_name }}{% endif %}
+    · <a href="{% url 'test_equipment:index' %}">{% trans "Test device results" %}</a>
+</p>
+
+{% if run.error %}
+    <div class="alert alert-danger">{{ run.error }}</div>
+{% elif run.written %}
+    <div class="alert alert-success">{% trans "Written to the device. Open the database there again: the devices under test below are known when their label is scanned." %}</div>
+{% else %}
+    <div class="alert alert-info">{% trans "Nothing to change on the device: its file stays as it is. Open the database there again." %}</div>
+{% endif %}
+
+{% if run.import_run %}
+<p>{% trans "Imported first:" %} <a href="{% url 'test_equipment:run' run.import_run.pk %}">{% blocktrans count count=run.import_run.counts.imported|default:0 %}{{ count }} result into a logbook{% plural %}{{ count }} results into logbooks{% endblocktrans %}</a>{% if run.import_run.problems %} · <span class="badge text-bg-warning">{% blocktrans count count=run.import_run.problems %}{{ count }} problem{% plural %}{{ count }} problems{% endblocktrans %}</span>{% endif %}</p>
+{% endif %}
+
+{% if run.counts %}
+<dl class="row small">
+    <dt class="col-sm-4">{% trans "New on the device" %}</dt><dd class="col-sm-8">{{ run.counts.inserted|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "Updated" %}</dt><dd class="col-sm-8">{{ run.counts.updated|default:0 }}</dd>
+    {% if run.counts.deleted %}<dt class="col-sm-4">{% trans "Removed (inserted twice)" %}</dt><dd class="col-sm-8">{{ run.counts.deleted }}</dd>{% endif %}
+    {% if run.details.departments %}<dt class="col-sm-4">{% trans "New departments (rooms)" %}</dt><dd class="col-sm-8">{{ run.details.departments|join:", " }}</dd>{% endif %}
+    {% if run.details.customer %}<dt class="col-sm-4">{% trans "Customer on the device" %}</dt><dd class="col-sm-8">{{ run.details.customer }}</dd>{% endif %}
+</dl>
+{% endif %}
+
+{% if without_profile %}
+<h2 class="h5">{% trans "Items without a test procedure" %}</h2>
+<p class="small text-muted">{% trans "Their devices under test are on the device, but what to test is chosen there with the first test; after that it is learned and given to the item's other assets. Or set it here." %}</p>
+<ul>{% for item in without_profile %}<li><a href="{% url 'test_equipment:profile' run.device.pk item.pk %}">{{ item.name }}</a></li>{% endfor %}</ul>
+{% endif %}
+
+{% if learned %}
+<h2 class="h5">{% trans "Learned from the device" %}</h2>
+<ul>{% for item, profile in learned %}<li><strong>{{ item.name }}</strong>: {{ profile.label|default:"—" }}{% if profile.ident_form == "code" %} · {% trans "label scanned as the bare ID" %}{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if conflicts %}
+<h2 class="h5">{% trans "On the device twice" %}</h2>
+<p class="small text-muted">{% trans "Several devices under test name the same asset and were tested: left as they are; merge them on the device." %}</p>
+<ul>{% for conflict in conflicts %}<li>{% if conflict.asset %}<a href="{{ conflict.asset.get_absolute_url }}">{{ conflict.asset }}</a>{% endif %}: {{ conflict.idents|join:", " }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if without_label %}
+<h2 class="h5">{% trans "Without a label" %}</h2>
+<p class="small text-muted">{% trans "These cannot be scanned on the device, so they are not written: give them a label." %}</p>
+<ul>{% for asset in without_label %}<li><a href="{{ asset.get_absolute_url }}">{{ asset }}</a></li>{% endfor %}</ul>
+{% endif %}
+
+{% if inserted %}
+<h2 class="h5">{% trans "New on the device" %}</h2>
+<ul>{% for asset in inserted %}<li><a href="{{ asset.get_absolute_url }}">{{ asset }}</a></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

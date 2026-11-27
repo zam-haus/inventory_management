@@ -34,4 +34,7 @@ class TestEquipmentConfig(AppConfig):
             "test_equipment.importrun": "imports of test results (logbook data), who started them",
             "test_equipment.importedresult": "test results (logbook data) and who tested",
             "test_equipment.importfault": "unreadable parts of imported files",
+            "test_equipment.testprofile": "what items are tested with on a test device; internal",
+            "test_equipment.syncrun": "syncs with test devices, who started them",
+            "test_equipment.testobjectrow": "rows written into a test device's file; internal",
         })

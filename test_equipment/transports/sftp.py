@@ -1,7 +1,7 @@
 """Fetching the result file of a test device that is an SFTP server (e.g. the BENNING ST 755+/760+: its SD card).
-Read only: nothing is ever written to the device. Only the file the device names (TestDevice.file) is fetched, never a
-backup of it: one the device has open (locked) is reported, to be closed there. The device's host key is pinned
-(TestDevice.host_key).
+Only the file the device names (TestDevice.file) is fetched, never a backup of it: one the device has open (locked) is
+reported, to be closed there. The only write is putting that file back after a sync (put): beside it first, then
+renamed over it, and only if it is still as fetched. The device's host key is pinned (TestDevice.host_key).
 
 paramiko is imported only when connecting, so the rest of the app works without it."""
 import os
@@ -16,9 +16,17 @@ from .base import FetchedFile, Transport, TransportError, Unreachable
 TIMEOUT = 10  # seconds, for connecting and for each answer
 
 
+class Stranded(TransportError):
+    """Putting back went half way: the device has the new file under the temporary name only."""
+
+
 def host_name(device):
     """As known_hosts names it: the host, with the port in brackets unless it is 22."""
     return device.host if device.port == 22 else f"[{device.host}]:{device.port}"
+
+
+def fingerprint(attributes):
+    return f"{attributes.st_size}:{attributes.st_mtime}"
 
 
 def locked(error):
@@ -84,18 +92,17 @@ class SFTP(Transport):
             if stat.S_ISDIR(attributes.st_mode or 0):
                 raise TransportError(_("“%(file)s” on %(device)s is a folder, not a database file.")
                                      % {"device": device, "file": name})
-            fingerprint = f"{attributes.st_size}:{attributes.st_mtime}"
-            if known.get(name) == fingerprint:
+            if known.get(name) == fingerprint(attributes):
                 return []
             local = os.path.join(directory, posixpath.basename(name))
             try:
                 sftp.get(name, local)
             except OSError as error:
                 if locked(error):
-                    raise TransportError(_("“%(file)s” is open on %(device)s: close the database on the device, then "
-                                           "fetch again.") % {"device": device, "file": name}) from error
+                    raise TransportError(_("“%(file)s” is open on %(device)s. To fetch it, %(how)s; then fetch again.")
+                                         % {"device": device, "file": name, "how": device.release_hint}) from error
                 raise
-            return [FetchedFile(name=name, path=local, fingerprint=fingerprint)]
+            return [FetchedFile(name=name, path=local, fingerprint=fingerprint(attributes))]
         except (socket.timeout, EOFError, ConnectionError) as error:
             raise Unreachable(str(error)) from error
         except TransportError:
@@ -105,6 +112,64 @@ class SFTP(Transport):
                 from error
         finally:
             client.close()
+
+    writes = True
+
+    def put(self, device, local, name, expected):
+        client = self.connect(device)
+        temporary, removed = f"{name}.inventar-tmp", False
+        try:
+            sftp = client.open_sftp()
+            sftp.get_channel().settimeout(TIMEOUT * 6)
+            if fingerprint(sftp.stat(name)) != expected:
+                raise TransportError(_("“%(file)s” was changed on %(device)s since it was fetched: nothing was written. "
+                                       "To sync, %(how)s; then sync again.")
+                                     % {"device": device, "file": name, "how": device.release_hint})
+            sftp.put(local, temporary, confirm=True)  # confirm: the size is checked
+            try:
+                sftp.posix_rename(temporary, name)
+            except OSError as error:
+                if locked(error):
+                    raise
+                # No posix-rename on this server: plain SFTP renames only onto a free name.
+                sftp.remove(name)
+                removed = True
+                try:
+                    sftp.rename(temporary, name)
+                except OSError as error:
+                    # The only copy on the device is the new one now: never removed, said where it is.
+                    raise Stranded(_("%(device)s took the new file but not its name: rename “%(temporary)s” to "
+                                     "“%(file)s” on the device (the fetched one is kept on the server too).")
+                                   % {"device": device, "temporary": temporary, "file": name}) from error
+            return fingerprint(sftp.stat(name))
+        except Stranded:
+            raise
+        except (socket.timeout, EOFError, ConnectionError) as error:
+            if removed:
+                raise Stranded(_("The connection to %(device)s broke while the new file was renamed: on the device, "
+                                 "rename “%(temporary)s” to “%(file)s” if it is there (the fetched one is kept on the "
+                                 "server too).") % {"device": device, "temporary": temporary, "file": name}) from error
+            raise Unreachable(str(error)) from error
+        except TransportError:
+            self._remove(client, temporary)
+            raise
+        except OSError as error:
+            self._remove(client, temporary)
+            if locked(error):
+                raise TransportError(_("“%(file)s” was opened on %(device)s again before it could be written: nothing "
+                                       "was written. To sync, %(how)s; then sync again.")
+                                     % {"device": device, "file": name, "how": device.release_hint}) from error
+            raise TransportError(_("Writing to %(device)s failed: %(error)s") % {"device": device, "error": error}) \
+                from error
+        finally:
+            client.close()
+
+    @staticmethod
+    def _remove(client, path):
+        try:
+            client.open_sftp().remove(path)
+        except Exception:  # gone or never there
+            pass
 
     def listing(self, device, depth=3):
         client = self.connect(device)

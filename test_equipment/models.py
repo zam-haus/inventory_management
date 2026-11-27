@@ -41,11 +41,23 @@ class TestDevice(models.Model):
         _("database file"), max_length=255, blank=True,
         help_text=_("The file whose results are imported, as the device shows it (“manage.py test_equipment_fetch "
                     "--list”), e.g. “ZAM Test.db”. Only this file is fetched, never a backup of it."))
+    write_back = models.BooleanField(
+        _("write devices under test to it"), default=False,
+        help_text=_("Its page then syncs instead of only fetching: the inventory writes its electrical assets into "
+                    "the device's database, with what they are tested with. Off: the device is only read."))
+    customer = models.CharField(
+        _("customer on the device"), max_length=50, blank=True,
+        help_text=_("Syncing puts new devices under test into the device's customer of this name (created if "
+                    "missing). Empty: the device's first customer."))
     last_reached_at = models.DateTimeField(_("last reached"), null=True, blank=True, editable=False)
     last_fetch_at = models.DateTimeField(_("last tried"), null=True, blank=True, editable=False)
     last_fetch_error = models.TextField(_("last error"), blank=True, editable=False)
     # {file: fingerprint} of the file last fetched, so an unchanged one is not imported again.
     fetched_files = models.JSONField(default=dict, blank=True, editable=False)
+    # The test procedures the device offers, as last read when syncing (Adapter.catalog), to choose from.
+    catalog = models.JSONField(default=list, blank=True, editable=False)
+    last_sync_at = models.DateTimeField(_("last synced"), null=True, blank=True, editable=False)
+    last_sync_error = models.TextField(_("last sync error"), blank=True, editable=False)
 
     class Meta:
         verbose_name = _("test device")
@@ -65,6 +77,22 @@ class TestDevice(models.Model):
 
     def get_transport(self):
         return transports.get(self.transport) if self.transport else None
+
+    @property
+    def release_hint(self):
+        """How to make the device let go of its file (Adapter.release_hint)."""
+        return self.get_adapter().release_hint
+
+    @property
+    def syncs(self):
+        """Whether its page syncs (writes back) rather than only fetching."""
+        return self.write_back and self.can_sync
+
+    @property
+    def can_sync(self):
+        """Whether the inventory can tell it what to test (sync.py): its adapter writes, its transport puts back."""
+        transport = self.get_transport()
+        return bool(transport and transport.writes and self.get_adapter().syncs)
 
 
 class ImportRun(models.Model):
@@ -162,3 +190,79 @@ class ImportFault(models.Model):
 
     def __str__(self):
         return f"{self.where}: {self.reason}"
+
+
+class TestProfile(models.Model):
+    """What the assets of an item are tested with on a kind of test device (procedure, protection class, cable, …: the
+    adapter's own fields), and how their label is scanned there. Learned from what the device chose when testing one
+    of them, or set by hand; given to the item's devices under test the device has not tested yet (sync.py)."""
+    __test__ = False
+
+    class Source(models.TextChoices):
+        LEARNED = "learned", _("Learned from the test device")
+        SET = "set", _("Set by hand")
+
+    class IdentForm(models.TextChoices):
+        URL = "url", _("QR code (label URL)")
+        CODE = "code", _("Only the label ID (cable wrap labels)")
+
+    item = models.ForeignKey("inventory.Item", on_delete=models.CASCADE, related_name="+", verbose_name=_("item"))
+    adapter = models.CharField(_("kind of device"), max_length=50)
+    data = models.JSONField(_("data"), default=dict, blank=True)  # empty: what to test is not known yet
+    label = models.CharField(_("test"), max_length=200, blank=True)
+    ident_form = models.CharField(_("label scanned as"), max_length=4, choices=IdentForm.choices,
+                                  default=IdentForm.URL)
+    source = models.CharField(_("source"), max_length=8, choices=Source.choices)
+    learned_from = models.ForeignKey("inventory.Asset", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="+", verbose_name=_("learned from"))
+    updated_at = models.DateTimeField(_("updated"), auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name=_("updated by"))
+
+    class Meta:
+        verbose_name = _("test profile")
+        verbose_name_plural = _("test profiles")
+        constraints = [models.UniqueConstraint(fields=["item", "adapter"], name="test_equipment_profile_once")]
+
+    def __str__(self):
+        return f"{self.item} · {self.label or '—'}"
+
+
+class SyncRun(models.Model):
+    """One sync with a test device: its file fetched and imported, what it learned, what it wrote back."""
+    device = models.ForeignKey(TestDevice, on_delete=models.PROTECT, related_name="sync_runs",
+                               verbose_name=_("test device"))
+    started_at = models.DateTimeField(_("started"), auto_now_add=True)
+    finished_at = models.DateTimeField(_("finished"), null=True, blank=True)
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name="+", verbose_name=_("started by"))
+    file_name = models.CharField(_("file"), max_length=255, blank=True)
+    import_run = models.ForeignKey(ImportRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                   verbose_name=_("import"))
+    written = models.BooleanField(_("written to the device"), default=False)
+    # {"inserted", "updated", "deleted", "departments", "learned", "without_profile", "conflicts", "without_label"}
+    counts = models.JSONField(default=dict, blank=True)
+    # The same as lists of asset/item pks and names, and the customer written into.
+    details = models.JSONField(default=dict, blank=True)
+    error = models.TextField(_("error"), blank=True)
+
+    class Meta:
+        verbose_name = _("sync")
+        verbose_name_plural = _("syncs")
+        ordering = ("-started_at", "-pk")
+
+    def __str__(self):
+        return f"{self.device} · {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class TestObjectRow(models.Model):
+    """A device under test the inventory inserted into a test device's file (sync.py): removed again while untested,
+    when the device made a row of its own for the same asset (its other label was scanned)."""
+    __test__ = False
+    device = models.ForeignKey(TestDevice, on_delete=models.CASCADE, related_name="object_rows")
+    ref = models.IntegerField()
+    asset = models.ForeignKey("inventory.Asset", on_delete=models.CASCADE, related_name="+")
+    sync = models.ForeignKey(SyncRun, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["device", "ref"], name="test_equipment_row_once")]

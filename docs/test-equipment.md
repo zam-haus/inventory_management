@@ -73,10 +73,23 @@ The ST 760+ is an SFTP server and offers exactly what is on its SD card. The inv
 file set with the device** (*database file*, e.g. `ZAM Test.db`; `--list` shows what the device offers), only reading,
 and only when it changed. Backups (`Backups/<name>_Backup.NNN`) and other databases are never fetched. **While the
 database is open on the device, SFTP refuses it** ("File is already exclusively open"; tried on the real device): the
-fetch then stops with that error, to be fixed by closing the database on the device (*Datenbank schließen*) and
-fetching again. A file caught half written is fetched again next time. A device that cannot be reached (switched off)
-is normal and only noted (*last reached*); other errors (password, host key, missing file) are shown on the page and
-in the admin.
+fetch then stops with that error and says how to let go of it (`Adapter.release_hint`). A file caught half written
+is fetched again next time. A device that cannot be reached (switched off) is normal and only noted (*last
+reached*); other errors (password, host key, missing file) are shown on the page and in the admin.
+
+**Letting go of the database on the device** (firmware 1.19, found on the real device and in its logs, 2026-11-27):
+
+- Close it in the **Automatikprüfung**: choose the database line, press *Schließen*. The file is free then, and the
+  database opens again afterwards as usual.
+- Not under *Einstellungen → Datenbank verwalten → Schließen*: the file is free too, but afterwards no database opens
+  ("Die Datenbank … konnte nicht gelesen werden", creating one: "Allgemeiner Fehler!") until the device is restarted,
+  which opens the last database by itself. The device's log shows an `ObjectDisposedException` in
+  `Program.set_AppDb` (reported to BENNING).
+- Switching to another database does not free the one before: it stays locked until a restart.
+- SFTP takes only the user logged in on the device (its server is started for that user, with the SD card as its
+  root). *Einstellungen → Information → Backup Logdateien* copies the device's logs to `Logs/` on the SD card.
+
+So: on the device close the database in the Automatikprüfung, then *Fetch now* or *Sync now*, then open it there again.
 
 Setting it up:
 
@@ -89,16 +102,63 @@ Setting it up:
    in the admin (only that key is accepted afterwards). `--list` shows what the device offers, to choose the file.
 4. The server must reach the device's address; *Fetch now* on the page (or `manage.py test_equipment_fetch`) fetches
    what is new.
+5. To tell the device what to test, switch on *write devices under test to it*: the page then has **Sync now** instead
+   of *Fetch now* (one button: a sync imports first, and writes nothing when nothing changes). Off, the device is only
+   read.
 
 Without SFTP, upload the `.db` file from the SD card or USB stick on the page (a backup does no harm).
+
+### Syncing: the device knows what to test
+
+The device has no interface but its database, which it holds exclusively while it is open: telling it about the
+assets needs the database closed for a moment. **Sync now** on the page (for a device with *write devices under test
+to it*; or `manage.py test_equipment_sync --device NAME`), with the database let go of on the device (see above), then
+opened there again:
+
+1. The database is fetched and **imported first**; if the import fails, nothing is written.
+2. **Learned** from it: the procedures the device offers (`Pruefung`, to choose from), and for each item what the
+   device tested one of its assets with (procedure, protection class, cable length, manufacturer, …: the *test
+   profile*, `TestProfile`), unless one was set by hand; and whether its label is scanned as the QR code's URL or as
+   the bare ID (a cable wrap label: the scanner sends `HTTPS://I.ZAM.HAUS/K7R4XD` or `K7R4XD`, in capitals). So the
+   tester chooses the procedure on the device once, for the first asset of an item, and the next sync gives it to the
+   item's other assets. *What the items are tested with* (from the test device on the page) lists them; there it can
+   also be set by hand (from the device's procedures, with the cable length) or left to be learned again.
+3. **Written** into a copy, for each active asset with entries of the device's topic (the answer *yes* to
+   *Electrical device with a mains plug?*, or a test):
+   - found by its label in any form (`Geraete_ID`); a new row otherwise, identified as its label is scanned (the
+     item's profile says which form). An asset without a label is reported, not written.
+   - always from the inventory: its name (item – name), its room as the department (the device's own `Departments`,
+     created by name like the device does; filterable on the device), private property (yes/no only), out of service
+     once removed from the inventory.
+   - the logbook's last test, next due date and interval, only where the logbook knows a later test than the device
+     (tested elsewhere, typed in), and for new rows; so the device shows the last state for repeat tests.
+   - what to test (the profile) only where the device has not tested the asset yet: what was chosen on the device when
+     testing is never changed. A new row without a profile gets what the device gives a new one; the procedure is
+     chosen there with the first test.
+   - never: remarks (`Geraete_Bemerkung`), results, anything outside `Geraete`, `Departments`, `Manufacturers` and
+     `Kunden` (the customer named with the device, else the device's first one). A row the inventory inserted and the
+     device has not used is removed again when the device made its own for the same asset (its other label was
+     scanned); other doubles are reported.
+4. **Put back** only if something changed and the device's file is still as fetched: uploaded beside it
+   (`<name>.inventar-tmp`), checked, then renamed over it. The fetched file is kept on the server (the last 10 per
+   device, `TEST_EQUIPMENT_SYNC_DIR`); the device keeps its own backups too.
+
+The report says what was imported, learned and written, the new departments, the items without a procedure, doubles
+and assets without a label. Found on the real device (2026-11-27): a closed database can be read; a new row of the
+device has interval 12 months, VDE 1, visual inspection on, cable 5 m × 1.5 mm² with 3 (SK I) or 2 (SK II) wires,
+which a new row of the inventory gets too. Still to try on the device before syncing into the real database: a sync
+into a database of its own (e.g. `Inventar-Test.db` as the device's file), whether the rows read well there and
+whether its SFTP server can rename over a file (otherwise the file is removed and the new one renamed).
 
 ## Other test devices
 
 Other devices, other vendors, other ways and formats fit in as an **adapter** (`adapters/`): a class with a `slug`,
 the file patterns, `detect(path)` and `read(path)`, which yields neutral `Result`s (key, identification, time,
 passed, steps with measurements and limits, checks, tester, …) and `Fault`s for what it cannot read; registered in
-`apps.TestEquipmentConfig.ready()`. A way to get the files other than an upload is a **transport** (`transports/`:
-`fetch`, `listing`, `host_key`), e.g. a shared folder or an HTTP export. The tests use a made-up CSV adapter to keep
+`apps.TestEquipmentConfig.ready()`. An adapter that can be told what to test sets `syncs` and implements `catalog`,
+`objects`, `profile_from_catalog`, `profile_label` and `write` (neutral `DeviceObject`, `ObjectData`, `Change`; the
+profile is the adapter's own data). A way to get the files other than an upload is a **transport** (`transports/`:
+`fetch`, `listing`, `host_key`, and `put` where it can write back), e.g. a shared folder or an HTTP export. The tests use a made-up CSV adapter to keep
 the import independent of BENNING.
 
 `manage.py test_equipment_import --device NAME FILE [--dry-run]` imports a file with the report on the console.
@@ -107,7 +167,7 @@ the import independent of BENNING.
 
 | Who | Can |
 |---|---|
-| `test_equipment.import_results` and `inventory.record_inspection` (granted one by one) | the page: fetch, upload, settle and ignore results |
+| `test_equipment.import_results` and `inventory.record_inspection` (granted one by one) | the page: fetch, upload, settle and ignore results; sync; set what items are tested with |
 | Admins | add test devices; see imports and results (read only) |
 
 Who tested is personal data of members. It is kept with a result only while it is open, then only in the logbook
@@ -119,3 +179,4 @@ Nothing of the app is in the [public data export](data-export.md).
 | Setting | Default | |
 |---|---|---|
 | `LOGBOOK_ELECTRICAL_TOPIC` | `DGUV V3` | the topic of the duty the question *Electrical device with a mains plug?* starts |
+| `TEST_EQUIPMENT_SYNC_DIR` | `data/test-equipment` | where the files fetched for a sync are kept (the last 10 per device; not in backups) |

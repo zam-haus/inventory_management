@@ -15,15 +15,24 @@
         <div class="card card-body mb-2">
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <strong class="me-auto">{{ device }}</strong>
-                {% if device.transport %}
+                {% if device.syncs %}
+                <form method="post" action="{% url 'test_equipment:sync' device.pk %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-primary" type="submit">{% icon "arrow-clockwise" %} {% trans "Sync now" %}</button>
+                </form>
+                {% elif device.transport %}
                 <form method="post" action="{% url 'test_equipment:fetch' device.pk %}">{% csrf_token %}
-                    <button class="btn btn-sm btn-outline-primary" type="submit">{% icon "arrow-clockwise" %} {% trans "Fetch now" %}</button>
+                    <button class="btn btn-sm btn-primary" type="submit">{% icon "arrow-clockwise" %} {% trans "Fetch now" %}</button>
                 </form>
                 {% endif %}
             </div>
+            {% if device.transport %}
+            <p class="small mb-1">{% if device.syncs %}{% blocktrans with how=device.release_hint %}First, on the device, {{ how }}; afterwards open the database there again. Syncing imports the results and tells the device what to test.{% endblocktrans %}{% else %}{% blocktrans with how=device.release_hint %}First, on the device, {{ how }}; afterwards open the database there again.{% endblocktrans %}{% endif %}</p>
+            {% endif %}
             <div class="small text-muted">
                 {% if device.transport %}
                     {% if device.last_reached_at %}{% blocktrans with when=device.last_reached_at|date:"SHORT_DATETIME_FORMAT" %}Last reached {{ when }}.{% endblocktrans %}{% else %}{% trans "Not reached yet." %}{% endif %}
+                    {% if device.recent_sync %} · <a href="{% url 'test_equipment:sync_run' device.recent_sync.pk %}">{% blocktrans with when=device.recent_sync.started_at|date:"SHORT_DATETIME_FORMAT" %}Last synced {{ when }}{% endblocktrans %}</a>{% if device.recent_sync.error %} <span class="text-danger">({% trans "failed" %})</span>{% endif %}{% endif %}
+                    {% if device.syncs %} · <a href="{% url 'test_equipment:profiles' device.pk %}">{% trans "What the items are tested with" %}</a>{% endif %}
                 {% else %}{% trans "Its files are uploaded." %}{% endif %}
             </div>
             {% if device.last_fetch_error %}<div class="alert alert-danger small mt-2 mb-0">{{ device.last_fetch_error }}</div>{% endif %}

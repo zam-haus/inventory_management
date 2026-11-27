@@ -295,36 +295,49 @@ def ignore(result, user, note):
     result.save(update_fields=["state", "settled_by", "settled_note", "tester_name"])
 
 
-def fetch(device):
-    """Fetches the device's result file (TestDevice.file, by its transport) and imports it if it changed, when someone
-    asks (Fetch now, the management command). Returns the runs, or None if the device cannot be reached now (normal: only noted); other
-    errors are kept with the device (last_fetch_error) and raised as TransportError."""
+def fetch_files(device, directory, known):
+    """The device's result file (TestDevice.file, by its transport) copied into `directory`, unless its fingerprint is
+    the one in `known`: [FetchedFile], or None if the device cannot be reached now (normal: only noted). Other errors
+    are kept with the device (last_fetch_error) and raised as TransportError. Notes when the device was tried and
+    reached (saved)."""
     from .transports.base import TransportError, Unreachable
-    import tempfile
 
     transport = device.get_transport()
     device.last_fetch_at = timezone.now()
     if transport is None:
         device.save(update_fields=["last_fetch_at"])
         return None
+    try:
+        files = transport.fetch(device, known, directory)
+    except Unreachable:
+        device.save(update_fields=["last_fetch_at"])
+        return None
+    except TransportError as error:
+        device.last_fetch_error = str(error)
+        device.save(update_fields=["last_fetch_at", "last_fetch_error"])
+        raise
+    except Exception as error:  # unexpected: shown like a transport error, with the device and on the page
+        logger.exception("%s: fetching failed", device)
+        device.last_fetch_error = _("Fetching failed (%(error)s).") % {"error": f"{type(error).__name__}: {error}"}
+        device.save(update_fields=["last_fetch_at", "last_fetch_error"])
+        raise TransportError(device.last_fetch_error) from error
+    device.last_reached_at = timezone.now()
+    device.last_fetch_error = ""
+    device.save(update_fields=["last_fetch_at", "last_reached_at", "last_fetch_error"])
+    return files
+
+
+def fetch(device):
+    """Fetches the device's result file (TestDevice.file, by its transport) and imports it if it changed, when someone
+    asks (Fetch now, the management command). Returns the runs, or None if the device cannot be reached now (normal:
+    only noted); other errors are kept with the device (last_fetch_error) and raised as TransportError."""
+    import tempfile
+
     runs = []
     with tempfile.TemporaryDirectory() as directory:
-        try:
-            files = transport.fetch(device, device.fetched_files or {}, directory)
-        except Unreachable:
-            device.save(update_fields=["last_fetch_at"])
+        files = fetch_files(device, directory, device.fetched_files or {})
+        if files is None:
             return None
-        except TransportError as error:
-            device.last_fetch_error = str(error)
-            device.save(update_fields=["last_fetch_at", "last_fetch_error"])
-            raise
-        except Exception as error:  # unexpected: shown like a transport error, with the device and on the page
-            logger.exception("%s: fetching failed", device)
-            device.last_fetch_error = _("Fetching failed (%(error)s).") % {"error": f"{type(error).__name__}: {error}"}
-            device.save(update_fields=["last_fetch_at", "last_fetch_error"])
-            raise TransportError(device.last_fetch_error) from error
-        device.last_reached_at = timezone.now()
-        device.last_fetch_error = ""
         known = dict(device.fetched_files or {})
         for fetched in files:
             try:
@@ -334,5 +347,5 @@ def fetch(device):
                 continue  # not remembered: fetched again next time
             known[fetched.name] = fetched.fingerprint
         device.fetched_files = known
-        device.save(update_fields=["last_fetch_at", "last_reached_at", "last_fetch_error", "fetched_files"])
+        device.save(update_fields=["fetched_files"])
     return runs

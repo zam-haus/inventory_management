@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load i18n icons %}
+{# What the items of a test device's electrical assets are tested with (TestProfile): missing ones first. #}
+
+{% block title %}{% trans "What the items are tested with" %} · {{ device }}{% endblock %}
+{% block page_header %}<h1>{% icon "clipboard-check" %} {% trans "What the items are tested with" %}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">{% blocktrans with device=device %}The procedure {{ device }} tests an item's assets with, learned from the first test of one of them, or set here. A sync gives it to the assets it has not tested yet; what was chosen on the device when testing is never changed.{% endblocktrans %} <a href="{% url 'test_equipment:index' %}">{% trans "Test device results" %}</a></p>
+{% if not device.catalog %}<div class="alert alert-info">{% trans "Sync once first: the procedures to choose from come from the device." %}</div>{% endif %}
+
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr>
+        <th>{% trans "Item" %}</th><th class="text-end">{% trans "Assets" %}</th><th>{% trans "Test" %}</th><th>{% trans "Label scanned as" %}</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for item in items %}
+        <tr>
+            <td><a class="fw-bold" href="{{ item.get_absolute_url }}">{{ item.name }}</a></td>
+            <td class="text-end">{{ item.count }}</td>
+            <td>{% if item.profile.data %}{{ item.profile.label }}<br><span class="small text-muted">{% if item.profile.source == "set" %}{% trans "set by hand" %}{% elif item.profile.learned_from %}{% blocktrans with asset=item.profile.learned_from %}learned from {{ asset }}{% endblocktrans %}{% endif %}</span>{% else %}<span class="text-muted">{% trans "chosen on the device with the first test" %}</span>{% endif %}</td>
+            <td>{{ item.profile.get_ident_form_display|default:_("QR code (label URL)") }}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'test_equipment:profile' device.pk item.pk %}">{% icon "pencil" %} {% trans "Set the test" %}</a></td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="5" class="text-muted">{% blocktrans with topic=device.topic %}No assets with “{{ topic }}” yet: they get it when “Electrical device with a mains plug?” is answered with yes.{% endblocktrans %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}
