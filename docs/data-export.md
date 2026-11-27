@@ -38,6 +38,26 @@ brings under another primary key with the same unique values (e.g. the location 
 it as pk 1, production has it as pk 15) first moves to the export's key, together with what points to it, and is then
 updated by the export (`public_export.make_room`).
 
+## Full copy for a test system (with personal data)
+
+The team's own test systems may hold production's full data; it is never published or passed on. On a development
+machine:
+
+```sh
+ops/pull-from-prod.sh
+```
+
+It runs `ops/export.sh --full` on production (`export_public_data --full`: every model but sessions, content types,
+permissions and the thumbnail cache, nothing replaced; named `inventory-full-<date>.tar`, deleted there once fetched),
+copies production's `data/media` with rsync (also what the site does not serve: internal documents, plan sources),
+keeps the local SQLite database in `backups/` and imports the copy into a new one. Where production is comes from
+`ops/prod.local` (`PROD_HOST`, `PROD_PATH`, optionally `PROD_SSH_OPTS` and a local `DEV_SUPERUSER`): local
+information, not in git.
+
+A full copy acts on nothing from the test system: `import_public_data` refuses it unless mails go nowhere
+(`EMAIL_BACKEND` the console backend), and switches its printers and print agents off. A full copy is always named
+`inventory-full-…`, the export without personal data never: `export_public_data` refuses either the other way round.
+
 ## Photos and documents
 
 With `MEDIA_REMOTE_URL` set (as in `imzam/local_settings.example_dev.py`, e.g.

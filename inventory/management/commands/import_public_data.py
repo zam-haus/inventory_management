@@ -3,6 +3,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.core.files import File
 from django.core.files.storage import default_storage
 from django.core.management import call_command
@@ -11,6 +12,10 @@ from django.db import transaction
 
 from inventory import public_export
 from inventory.models import Item, Location
+
+# Mail backends that send nothing (Django's console, file, in-memory and dummy backends).
+QUIET_MAIL = {f"django.core.mail.backends.{name}" for name in (
+    "console.EmailBackend", "filebased.EmailBackend", "locmem.EmailBackend", "dummy.EmailBackend")}
 
 
 class Command(BaseCommand):
@@ -43,6 +48,12 @@ class Command(BaseCommand):
             problem = public_export.migration_problem(info["migrations"])
             if problem:
                 raise CommandError(problem)
+            full = info.get("full", False)
+            if full and settings.EMAIL_BACKEND not in QUIET_MAIL:
+                # Real teams and members, with their addresses: logbook notices must not reach them from here.
+                raise CommandError("A full copy (with personal data) is imported only where mails go nowhere: set "
+                                   "EMAIL_BACKEND to django.core.mail.backends.console.EmailBackend in "
+                                   "imzam/local_settings.py.")
             # Rows of apps this installation leaves out (e.g. maps) are not loaded.
             rows = json.loads((directory / "data.json").read_text())
             rows, skipped = public_export.importable(rows), len(rows)
@@ -54,6 +65,8 @@ class Command(BaseCommand):
             with transaction.atomic():
                 public_export.make_room(rows)
                 call_command("loaddata", data, ignorenonexistent=True, verbosity=options["verbosity"])
+                if full:
+                    stopped = self.act_on_nothing()
             files = self.store_files(directory / public_export.MEDIA_FOLDER, rows)
         # Exports from before migration inventory 0051 name the kind of serialized items "unique".
         Item._base_manager.filter(kind="unique").update(kind=Item.Kind.SERIALIZED)
@@ -61,9 +74,23 @@ class Command(BaseCommand):
             self.stdout.write(f"Left out {skipped} rows of apps this installation does not have (e.g. maps).")
         if files:
             self.stdout.write(f"Stored {files} files that came with the export (e.g. floor plans).")
+        if full:
+            self.stdout.write(self.style.WARNING(
+                "A full copy WITH PERSONAL DATA: for this test system only; never publish it or pass it on. "
+                f"Switched off here: {stopped}. Files come with ops/pull-from-prod.sh (rsync)."))
+            return
         self.stdout.write("Photos and documents are not part of the export: with MEDIA_REMOTE_URL, pages load them "
                           "when shown, or all at once with: ./manage.py download_public_media")
         self.stdout.write("User accounts are not part of the export; create one with: ./manage.py createsuperuser")
+
+    @staticmethod
+    def act_on_nothing():
+        """A full copy must not act on the world from a test system: its printers and print agents are switched off
+        (the dispatcher would print on the real ones in the network). Returns what was switched off, in words."""
+        from label_printing.models import PrintAgent, Printer
+        printers = Printer.objects.filter(is_active=True).update(is_active=False)
+        agents = PrintAgent.objects.filter(is_active=True).update(is_active=False)
+        return f"{printers} printers, {agents} print agents"
 
     @staticmethod
     def store_files(folder, rows):

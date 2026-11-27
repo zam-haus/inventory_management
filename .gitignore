@@ -603,3 +603,6 @@ MigrationBackup/
 
 # Skipping Desktop services store 
 .DS_Store 
+
+# Where production is, for ops/pull-from-prod.sh: local information, never in git
+ops/prod.local

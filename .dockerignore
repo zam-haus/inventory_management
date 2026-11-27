@@ -31,3 +31,5 @@ Pipfile
 Pipfile.lock
 TEMP_Pipfile
 .claude/
+# Where production is (ops/pull-from-prod.sh)
+ops/prod.local

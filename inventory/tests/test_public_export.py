@@ -186,6 +186,37 @@ class PublicImportTests(ExportFixture, TransactionTestCase):
         self.assertFalse(get_user_model().objects.exists())
         self.assertEqual(ItemFile.objects.get().description, "Manual")
 
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
+    def test_a_full_copy_for_a_test_system(self):
+        """export_public_data --full: everything, personal data included; the import makes it act on nothing."""
+        from label_printing.models import PrintAgent, Printer
+        self.create_export_data()
+        printer = Printer.objects.create(name="Zebra", slug="zebra", language="zpl", host="192.0.2.1")
+        agent = PrintAgent.objects.create(name="pi", is_active=True)
+        for target, full in (("inventory-export-x.tar", True), ("inventory-full-x.tar", False)):
+            with self.subTest(target=target), self.assertRaisesMessage(CommandError, "inventory-full-"):
+                self.export(str(self.out / target), *(["--full"] if full else []))
+        stdout, _stderr = self.export(str(self.out / "inventory-full-x.tar"), "--full")
+        self.assertIn("WITH PERSONAL DATA", stdout)
+        with tarfile.open(self.out / "inventory-full-x.tar") as tar:
+            info = json.loads(tar.extractfile("export-info.json").read())
+            data = tar.extractfile("data.json").read().decode()
+        self.assertTrue(info["full"])
+        for personal in ("robin@example.org", "+49 170 0000000", "Battery replaced", "Invoice of Robin Private"):
+            self.assertIn(personal, data)  # owners, logbooks, internal documents: all of it
+
+        call_command("flush", interactive=False, verbosity=0)
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend"), \
+                self.assertRaisesMessage(CommandError, "mails go nowhere"):
+            call_command("import_public_data", str(self.out / "inventory-full-x.tar"), stdout=StringIO())
+        out = StringIO()
+        call_command("import_public_data", str(self.out / "inventory-full-x.tar"), stdout=out, verbosity=0)
+        self.assertIn("1 printers, 1 print agents", out.getvalue())
+        self.assertEqual(get_user_model().objects.get(username="robinprivate").email, "robin@example.org")
+        self.assertTrue(LogbookEntry.objects.filter(text="Battery replaced").exists())
+        self.assertFalse(Printer.objects.get(pk=printer.pk).is_active)
+        self.assertFalse(PrintAgent.objects.get(pk=agent.pk).is_active)
+
     def test_export_from_before_the_kind_was_renamed(self):
         self.create_export_data()
         self.export(str(self.out / "export"))

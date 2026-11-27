@@ -222,6 +222,32 @@ def export_rows():
     return rows
 
 
+# A full copy (export_public_data --full) for the team's own test systems, which may hold personal data: never to be
+# published or passed on (docs/data-export.md). Every model but these, which migrate makes or which are caches and
+# sessions; unmanaged tables (GeoDjango's) neither.
+NOT_COPIED = {"sessions.session", "contenttypes.contenttype", "auth.permission", "thumbnail.kvstore"}
+
+
+def full_rows():
+    """Every row of every model (but NOT_COPIED) as it is, for a full copy."""
+    by_app = {}
+    for model in apps.get_models():
+        if model._meta.proxy or not model._meta.managed or model._meta.label_lower in NOT_COPIED:
+            continue
+        by_app.setdefault(model._meta.app_config, []).append(model)
+    rows = []
+    for model in serializers.sort_dependencies(by_app.items(), allow_cycles=True):
+        # Permissions of models removed since (migrate does not create them on import) are left out, as for groups.
+        permissions = [field.name for field in model._meta.local_many_to_many
+                       if field.related_model._meta.label_lower == "auth.permission"]
+        for row in serializers.serialize("python", model._base_manager.order_by("pk"),
+                                         use_natural_foreign_keys=True, use_natural_primary_keys=True):
+            for name in permissions:
+                row["fields"][name] = current_permissions({"permissions": row["fields"][name]})
+            rows.append(row)
+    return rows
+
+
 def media_names(rows):
     """Names of the uploaded files the exported rows refer to."""
     file_fields = {}
@@ -369,7 +395,7 @@ def make_room(rows):
     return moved, removed
 
 
-def write_export(target, rows):
+def write_export(target, rows, full=False):
     """Write data.json and export-info.json to a directory or, for a target ending in .tar, to a tar
     archive, with the archived files (archived_files) in media/. Photos and documents are not part of it (development
     systems load them, remote_media.py)."""
@@ -378,10 +404,14 @@ def write_export(target, rows):
     info = {
         "format": FORMAT_VERSION,
         "created_at": timezone.now(),
-        "rows": {label: sum(1 for row in rows if row["model"] == label) for label in EXPORTED_MODELS},
-        "excluded": EXCLUDED_MODELS,
+        "rows": {label: sum(1 for row in rows if row["model"] == label)
+                 for label in sorted({row["model"] for row in rows} if full else EXPORTED_MODELS)},
+        "excluded": sorted(NOT_COPIED) if full else EXCLUDED_MODELS,
         "migrations": latest_migrations(),
+        # With personal data: for the team's own test systems only (import_public_data makes it act on nothing).
+        "full": full,
     }
+    archived = [] if full else archived_files(rows)  # a full copy's files come by rsync (ops/pull-from-prod.sh)
     documents = {
         "data.json": json.dumps(rows, cls=DjangoJSONEncoder, indent=1, ensure_ascii=False),
         "export-info.json": json.dumps(info, cls=DjangoJSONEncoder, indent=1),
@@ -393,7 +423,7 @@ def write_export(target, rows):
                 member = tarfile.TarInfo(name)
                 member.size, member.mtime, member.mode = len(data), int(time.time()), 0o644
                 tar.addfile(member, io.BytesIO(data))
-            for name in archived_files(rows):
+            for name in archived:
                 with default_storage.open(name) as file:
                     data = file.read()
                 member = tarfile.TarInfo(MEDIA_FOLDER + name)
@@ -403,7 +433,7 @@ def write_export(target, rows):
         target.mkdir(parents=True)
         for name, text in documents.items():
             (target / name).write_text(text)
-        for name in archived_files(rows):
+        for name in archived:
             path = target / MEDIA_FOLDER / name
             path.parent.mkdir(parents=True, exist_ok=True)
             with default_storage.open(name) as file:
