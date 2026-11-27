@@ -5,6 +5,7 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from inventory import public_export
 from inventory.models import Item, Location
@@ -37,8 +38,12 @@ class Command(BaseCommand):
             problem = public_export.migration_problem(info["migrations"])
             if problem:
                 raise CommandError(problem)
-            call_command("loaddata", directory / "data.json", ignorenonexistent=True,
-                         verbosity=options["verbosity"])
+            # What the migrations made and the export brings under another primary key moves to it first
+            # (public_export.make_room); all of it or nothing.
+            with transaction.atomic():
+                public_export.make_room(json.loads((directory / "data.json").read_text()))
+                call_command("loaddata", directory / "data.json", ignorenonexistent=True,
+                             verbosity=options["verbosity"])
         # Exports from before migration inventory 0051 name the kind of serialized items "unique".
         Item._base_manager.filter(kind="unique").update(kind=Item.Kind.SERIALIZED)
         self.stdout.write("Photos and documents are not part of the export: with MEDIA_REMOTE_URL, pages load them "

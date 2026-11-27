@@ -30,7 +30,10 @@ In an empty database (with SQLite: delete `db.sqlite3`):
 ```
 
 The import refuses a database that already holds an inventory, and an export made with
-newer code (update your checkout and migrate first).
+newer code (update your checkout and migrate first). What the migrations made in the empty database and the export
+brings under another primary key with the same unique values (e.g. the location type "Tisch": `inventory.0056` makes
+it as pk 1, production has it as pk 15) first moves to the export's key, together with what points to it, and is then
+updated by the export (`public_export.make_room`).
 
 ## Photos and documents
 

@@ -195,6 +195,23 @@ class PublicImportTests(ExportFixture, TransactionTestCase):
         call_command("import_public_data", str(self.out / "export"), stdout=StringIO(), verbosity=0)
         self.assertEqual(Item.objects.get(name="Fire extinguisher").kind, Item.Kind.SERIALIZED)
 
+    def test_rows_the_migrations_made_under_another_key(self):
+        """As inventory 0056 makes "Tisch" in an empty database as pk 1, which is pk 15 in production: the row moves
+        to the export's key with what points to it, and the export updates it in place."""
+        from ..models import LocationType
+        self.create_export_data()
+        room_pk = self.kind.pk
+        self.export(str(self.out / "export"))
+        call_command("flush", interactive=False, verbosity=0)
+        made = LocationType.objects.create(pk=room_pk + 100, name="Room", description="as a migration made it")
+        drawer = LocationType.objects.create(pk=room_pk + 101, name="Drawer", sublocation_type=made)
+        call_command("import_public_data", str(self.out / "export"), stdout=StringIO(), verbosity=0)
+        room = LocationType.objects.get(name="Room")
+        self.assertEqual((room.pk, room.description), (room_pk, ""))
+        self.assertEqual(Location.objects.get().type, room)
+        drawer.refresh_from_db()
+        self.assertEqual(drawer.sublocation_type, room)  # what pointed to it points to it still
+
     def test_refuses_a_filled_database(self):
         self.create_export_data()
         self.export(str(self.out / "export"))

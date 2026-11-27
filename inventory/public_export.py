@@ -16,6 +16,7 @@ import json
 import re
 import tarfile
 import time
+from collections import defaultdict
 from pathlib import Path
 
 from django.apps import apps
@@ -24,6 +25,7 @@ from django.contrib.auth import get_user_model
 from django.core import serializers
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection
+from django.db.models import UniqueConstraint
 from django.db.migrations.loader import MigrationLoader
 from django.utils import timezone
 
@@ -280,6 +282,66 @@ def migration_problem(latest):
     if any(node not in loader.applied_migrations for node in nodes):
         return "Run migrate first."
     return None
+
+
+def unique_keys(model):
+    """The fields whose values are unique together in the model's table, besides the primary key: unique fields,
+    unique_together, unconditional UniqueConstraints of fields."""
+    opts = model._meta
+    keys = [(field,) for field in opts.concrete_fields if field.unique and not field.primary_key]
+    keys += [tuple(opts.get_field(name) for name in names) for names in opts.unique_together]
+    keys += [tuple(opts.get_field(name) for name in constraint.fields) for constraint in opts.constraints
+             if isinstance(constraint, UniqueConstraint) and constraint.fields
+             and constraint.condition is None and not constraint.expressions]
+    return keys
+
+
+def move_row(model, old, new):
+    """Give a row another primary key, and every foreign key to it (also those of many-to-many tables) the new
+    one. Foreign key constraints are checked at the end of the transaction."""
+    for related in apps.get_models(include_auto_created=True):
+        for field in related._meta.concrete_fields:
+            if field.is_relation and field.related_model is model and field.target_field.primary_key:
+                related._base_manager.filter(**{field.attname: old}).update(**{field.attname: new})
+    model._base_manager.filter(pk=old).update(**{model._meta.pk.attname: new})
+
+
+def make_room(rows):
+    """Rows the migrations made in the empty database (location types, label templates, …) that the export brings
+    under another primary key with the same unique values, e.g. the location type "Tisch": inventory 0056 makes it
+    as pk 1, in production it is pk 15. Each moves to the export's primary key, together with what points to it
+    (e.g. its map settings), so the export updates it in place instead of colliding; if that key is taken, it goes.
+    Rows without a primary key are matched by their natural key anyway. Returns (moved, removed)."""
+    by_model = defaultdict(list)
+    for row in rows:
+        if row.get("pk") is not None:
+            by_model[row["model"]].append(row)
+    moved = removed = 0
+    for label, model_rows in by_model.items():
+        model = apps.get_model(label)
+        manager = model._base_manager
+        if not manager.exists():
+            continue
+        for key in unique_keys(model):
+            names = [field.attname for field in key]
+            existing = {tuple(values[:-1]): values[-1] for values in manager.values_list(*names, "pk")}
+            for row in model_rows:
+                raw = [row["fields"].get(field.name) for field in key]
+                if any(value is None or isinstance(value, (list, dict)) for value in raw):
+                    continue  # NULLs never collide; natural foreign keys are not compared
+                values = tuple(field.to_python(value) for field, value in zip(key, raw))
+                pk = model._meta.pk.to_python(row["pk"])
+                found = existing.get(values)
+                if found is None or found == pk:
+                    continue
+                if manager.filter(pk=pk).exists():
+                    manager.filter(pk=found).delete()
+                    removed += 1
+                else:
+                    move_row(model, found, pk)
+                    moved += 1
+                existing[values] = pk
+    return moved, removed
 
 
 def write_export(target, rows):
