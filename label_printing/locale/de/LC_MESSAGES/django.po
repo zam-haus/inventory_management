@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 23:43+0100\n"
+"POT-Creation-Date: 2026-11-27 17:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 "Eine Zebra druckt in der Farbe ihres Farbbands: bei Zebra-Etiketten nur die "
 "Hintergrundfarbe angeben."
 
-#: admin.py:30 admin.py:179 models.py:128
+#: admin.py:30 admin.py:179 models.py:126
 msgid "Brother P-touch"
 msgstr "Brother P-touch"
 
@@ -42,7 +42,7 @@ msgstr "Größe"
 msgid "Zebra"
 msgstr "Zebra"
 
-#: admin.py:36 admin.py:302 models.py:123
+#: admin.py:36 admin.py:302 models.py:121
 msgid "printers"
 msgstr "Drucker"
 
@@ -72,7 +72,7 @@ msgstr "Größe"
 msgid "colours"
 msgstr "Farben"
 
-#: admin.py:61 models.py:463
+#: admin.py:61 models.py:474
 msgid "printing method"
 msgstr "Druckverfahren"
 
@@ -105,7 +105,7 @@ msgstr "Größe (Pixel)"
 msgid "used by"
 msgstr "verwendet von"
 
-#: admin.py:129 models.py:739
+#: admin.py:129 models.py:751
 msgid "original"
 msgstr "Original"
 
@@ -163,7 +163,7 @@ msgstr ""
 "keins: Etikettenmaterial als vorrätig markieren (Etikettenmaterial) oder "
 "prüfen, welche Etiketten der Drucker nimmt"
 
-#: admin.py:214 models.py:143
+#: admin.py:214 models.py:141
 msgid "reported details"
 msgstr "gemeldete Angaben"
 
@@ -181,7 +181,7 @@ msgstr "Sein Druckagent %(agent)s ist noch nicht freigeschaltet."
 msgid "%(printer)s is active."
 msgstr "%(printer)s ist freigeschaltet."
 
-#: admin.py:234 models.py:663
+#: admin.py:234 models.py:675
 msgid "status"
 msgstr "Status"
 
@@ -256,7 +256,7 @@ msgstr "Etiketten veraltet"
 msgid "out of date"
 msgstr "veraltet"
 
-#: admin.py:358 models.py:664
+#: admin.py:358 models.py:676
 msgid "result"
 msgstr "Ergebnis"
 
@@ -526,8 +526,8 @@ msgstr ""
 #: design/variables.py:39
 msgid ""
 "for list: what is right at the location: the locations in it with their "
-"code, its items with their amount and its assets with their label ID "
-"and whose they are, if not the ZAM's"
+"code, its items with their amount and its assets with their label ID and "
+"whose they are, if not the ZAM's"
 msgstr ""
 "für list: was direkt an dem Ort ist: die Orte darin mit ihrer Kennung, seine "
 "Artikel mit ihrer Menge und seine Einzelstücke mit ihrer Label-ID und wem "
@@ -680,7 +680,7 @@ msgstr "Dafür ist keine Etikettenvorlage vorgesehen."
 msgid "No printer is set up for these labels yet."
 msgstr "Für diese Etiketten ist noch kein Drucker eingerichtet."
 
-#: dialog.py:266 dialog.py:359 templates/label_printing/print_fields.html:7
+#: dialog.py:266 dialog.py:358 templates/label_printing/print_fields.html:7
 #: templates/label_printing/print_fields.html:45
 msgid "Label"
 msgstr "Etikett"
@@ -720,16 +720,16 @@ msgstr "Es gibt nichts zu drucken."
 msgid "These labels cannot be printed here."
 msgstr "Diese Etiketten lassen sich hier nicht drucken."
 
-#: dialog.py:325 services.py:734
+#: dialog.py:325 services.py:749
 #, python-format
 msgid "%(printer)s does not take these labels."
 msgstr "%(printer)s nimmt diese Etiketten nicht."
 
-#: dialog.py:360 templates/label_printing/print_fields.html:98
+#: dialog.py:359 templates/label_printing/print_fields.html:98
 msgid "Copies per label"
 msgstr "Kopien pro Etikett"
 
-#: dialog.py:368
+#: dialog.py:367
 msgid "Each the one preselected for it, as in the print dialog"
 msgstr "Jeweils das vorausgewählte, wie im Druckdialog"
 
@@ -917,85 +917,85 @@ msgstr "Am Druckagenten pausiert."
 msgid "Printer error: %(code)s"
 msgstr "Druckerfehler: %(code)s"
 
-#: models.py:50 models.py:158 models.py:667
+#: models.py:51 models.py:156 models.py:679
 msgid "print agent"
 msgstr "Druckagent"
 
-#: models.py:51
+#: models.py:52
 msgid "print agents"
 msgstr "Druckagenten"
 
-#: models.py:53 models.py:138 models.py:451 models.py:737
+#: models.py:54 models.py:136 models.py:462 models.py:749
 msgid "name"
 msgstr "Name"
 
-#: models.py:54 models.py:218
+#: models.py:55 models.py:216
 msgid "active"
 msgstr "aktiv"
 
-#: models.py:55
+#: models.py:56
 msgid "Only active agents are let in; deactivate one to lock it out."
 msgstr ""
 "Nur aktive Agenten werden eingelassen; einen deaktivieren sperrt ihn aus."
 
-#: models.py:57
+#: models.py:58
 msgid "host name"
 msgstr "Rechnername"
 
-#: models.py:58
+#: models.py:59
 msgid "address"
 msgstr "Adresse"
 
-#: models.py:59
+#: models.py:60
 msgid "last seen"
 msgstr "zuletzt gesehen"
 
-#: models.py:60
+#: models.py:61
 msgid "version"
 msgstr "Version"
 
-#: models.py:93
+#: models.py:91
 msgid "outside"
 msgstr "außen"
 
-#: models.py:94
+#: models.py:92
 msgid "inside"
 msgstr "innen"
 
-#: models.py:122 models.py:648
+#: models.py:120 models.py:660
 msgid "printer"
 msgstr "Drucker"
 
-#: models.py:127
+#: models.py:125
 msgid "Zebra (ZPL)"
 msgstr "Zebra (ZPL)"
 
-#: models.py:131
+#: models.py:129
 msgid "Network, from the server (TCP, port 9100)"
 msgstr "Netzwerk, vom Server aus (TCP, Port 9100)"
 
-#: models.py:132
+#: models.py:130
 msgid "Print agent (USB, Bluetooth)"
 msgstr "Druckagent (USB, Bluetooth)"
 
-#: models.py:134
+#: models.py:132
 msgid "Network, via a print agent (TCP, port 9100)"
 msgstr "Netzwerk, über einen Druckagenten (TCP, Port 9100)"
 
-#: models.py:139
+#: models.py:137
 msgid "short name"
 msgstr "Kürzel"
 
-#: models.py:140
+#: models.py:138
 msgid "Names the printer, e.g. for a print agent's static printers."
 msgstr ""
 "Benennt den Drucker, z. B. für fest eingetragene Drucker eines Druckagenten."
 
-#: models.py:141
+#: models.py:139
 msgid "printer ID"
 msgstr "Drucker-ID"
 
-#: models.py:142
+#: models.py:140
 msgid ""
 "Reported by the print agent the printer is connected to (USB IDs and serial "
 "number)."
@@ -1003,19 +1003,19 @@ msgstr ""
 "Vom Druckagenten gemeldet, an dem der Drucker hängt (USB-IDs und "
 "Seriennummer)."
 
-#: models.py:144
+#: models.py:142
 msgid "discovered at"
 msgstr "gefunden am"
 
-#: models.py:145 models.py:449
+#: models.py:143 models.py:460
 msgid "printer language"
 msgstr "Druckersprache"
 
-#: models.py:147
+#: models.py:145
 msgid "model"
 msgstr "Modell"
 
-#: models.py:148
+#: models.py:146
 msgid ""
 "Brother: E550W, P700, P750W, P710BT, P900, P900W, P950NW or P910BT. Zebra: "
 "for information only."
@@ -1023,23 +1023,23 @@ msgstr ""
 "Brother: E550W, P700, P750W, P710BT, P900, P900W, P950NW oder P910BT. Zebra: "
 "nur zur Information."
 
-#: models.py:150
+#: models.py:148
 msgid "resolution (dpi)"
 msgstr "Auflösung (dpi)"
 
-#: models.py:151
+#: models.py:149
 msgid "Zebra: 203, 300 or 600. Brother: set by the model."
 msgstr "Zebra: 203, 300 oder 600. Brother: ergibt sich aus dem Modell."
 
-#: models.py:152
+#: models.py:150
 msgid "connection"
 msgstr "Verbindung"
 
-#: models.py:154
+#: models.py:152
 msgid "host"
 msgstr "Host"
 
-#: models.py:155
+#: models.py:153
 msgid ""
 "Network printers: name or IP address (via a print agent: as the agent "
 "reaches it)."
@@ -1047,11 +1047,11 @@ msgstr ""
 "Netzwerkdrucker: Name oder IP-Adresse (über einen Druckagenten: so, wie der "
 "Agent ihn erreicht)."
 
-#: models.py:156
+#: models.py:154
 msgid "port"
 msgstr "Port"
 
-#: models.py:160
+#: models.py:158
 msgid ""
 "USB and Bluetooth printers: the agent they are connected to; network "
 "printers via a print agent: the agent that prints on them."
@@ -1059,11 +1059,11 @@ msgstr ""
 "USB- und Bluetooth-Drucker: der Agent, an dem sie hängen; Netzwerkdrucker "
 "über einen Druckagenten: der Agent, der auf ihnen druckt."
 
-#: models.py:163
+#: models.py:161
 msgid "reports its status"
 msgstr "meldet seinen Status"
 
-#: models.py:164
+#: models.py:162
 msgid ""
 "Check paper, tape and errors before printing and wait until the printer "
 "reports the labels printed. Turn off only for printers that cannot answer."
@@ -1072,11 +1072,11 @@ msgstr ""
 "die Etiketten als gedruckt meldet. Nur für Drucker abschalten, die nicht "
 "antworten können."
 
-#: models.py:168
+#: models.py:166
 msgid "ask for its status every (seconds)"
 msgstr "Status abfragen alle (Sekunden)"
 
-#: models.py:169
+#: models.py:167
 msgid ""
 "Network printers, with the print worker (Celery): whether it is online and "
 "what is loaded, asked unless a job or the print dialog just did; never while "
@@ -1086,33 +1086,33 @@ msgstr ""
 "eingelegt ist, abgefragt, sofern nicht gerade ein Auftrag oder der "
 "Druckdialog das getan hat; nie während er druckt. 0: nie."
 
-#: models.py:174
+#: models.py:172
 msgid "half cut between labels"
 msgstr "Halbschnitt zwischen den Etiketten"
 
-#: models.py:175
+#: models.py:173
 msgid "full cut after each label"
 msgstr "voller Schnitt nach jedem Etikett"
 
-#: models.py:176
+#: models.py:174
 msgid "no cut between labels"
 msgstr "kein Schnitt zwischen den Etiketten"
 
-#: models.py:178
+#: models.py:176
 msgid "cutting"
 msgstr "Schnitt"
 
-#: models.py:179
+#: models.py:177
 msgid "Brother: between the labels of a job. P700 and P710BT: no half cut."
 msgstr ""
 "Brother: zwischen den Etiketten eines Auftrags. P700 und P710BT: kein "
 "Halbschnitt."
 
-#: models.py:181
+#: models.py:179
 msgid "continuous printing"
 msgstr "Kettendruck"
 
-#: models.py:182
+#: models.py:180
 msgid ""
 "Brother: the last label stays in the printer and the next job goes on from "
 "there, which saves tape; cut it off with the printer's cutter button. Off: "
@@ -1126,19 +1126,19 @@ msgstr ""
 "P710BT schneiden den leeren Bandanfang nicht selbst ab: aus, wird er vor "
 "jedem Auftrag abgeschnitten; an, behält ihn das erste Etikett nach der Taste."
 
-#: models.py:187
+#: models.py:185
 msgid "offset x (dots)"
 msgstr "Versatz x (Punkte)"
 
-#: models.py:187
+#: models.py:185
 msgid "Zebra: label home (^LH)."
 msgstr "Zebra: Ursprung des Etiketts (^LH)."
 
-#: models.py:189
+#: models.py:187
 msgid "offset y (dots)"
 msgstr "Versatz y (Punkte)"
 
-#: models.py:190
+#: models.py:188
 msgid ""
 "Zebra: label home (^LH). Brother: moves the print across the tape, positive "
 "= down, if the top or bottom is cut off (print the calibration label to "
@@ -1148,22 +1148,22 @@ msgstr ""
 "Band, positiv = nach unten, falls oben oder unten etwas abgeschnitten wird "
 "(zum Messen das Kalibrieretikett drucken)."
 
-#: models.py:194
+#: models.py:192
 msgid "widest labels (mm)"
 msgstr "breiteste Etiketten (mm)"
 
-#: models.py:195
+#: models.py:193
 msgid ""
 "Zebra: the widest labels; Brother: the widest tape. Filled in from the model."
 msgstr ""
 "Zebra: die breitesten Etiketten; Brother: das breiteste Band. Wird aus dem "
 "Modell ausgefüllt."
 
-#: models.py:197 models.py:479
+#: models.py:195 models.py:490
 msgid "roll core (mm)"
 msgstr "Rollenkern (mm)"
 
-#: models.py:198
+#: models.py:196
 msgid ""
 "Zebra: the core of the label rolls it holds, e.g. 25.4 (1 inch). Filled in "
 "from the model."
@@ -1171,11 +1171,11 @@ msgstr ""
 "Zebra: der Kern der Etikettenrollen, die er aufnimmt, z. B. 25,4 (1 Zoll). "
 "Wird aus dem Modell ausgefüllt."
 
-#: models.py:200 models.py:481
+#: models.py:198 models.py:492
 msgid "labels wound"
 msgstr "Etiketten gewickelt"
 
-#: models.py:201
+#: models.py:199
 msgid ""
 "Zebra: the labels on the roll it takes, outside or inside; empty: either. "
 "Filled in from the model."
@@ -1183,11 +1183,11 @@ msgstr ""
 "Zebra: wie die Etiketten auf der Rolle liegen, die er nimmt, außen oder "
 "innen; leer: beides. Wird aus dem Modell ausgefüllt."
 
-#: models.py:204
+#: models.py:202
 msgid "prints thermal transfer"
 msgstr "druckt Thermotransfer"
 
-#: models.py:205
+#: models.py:203
 msgid ""
 "Zebra: has a ribbon; off for direct thermal models (e.g. GK420d). Filled in "
 "from the model."
@@ -1195,11 +1195,11 @@ msgstr ""
 "Zebra: hat ein Farbband; aus bei reinen Thermodirekt-Modellen (z. B. "
 "GK420d). Wird aus dem Modell ausgefüllt."
 
-#: models.py:208
+#: models.py:206
 msgid "loaded labels"
 msgstr "eingelegte Etiketten"
 
-#: models.py:210
+#: models.py:208
 msgid ""
 "Zebra: the labels in the printer now; set it when changing labels (on a "
 "print agent: on its display). Only these are printed, after comparing their "
@@ -1211,11 +1211,11 @@ msgstr ""
 "gedruckt, nachdem ihre Höhe mit der vom Drucker gemessenen Etikettenlänge "
 "verglichen wurde (die Breite kann er nicht erkennen)."
 
-#: models.py:214
+#: models.py:212
 msgid "loaded ribbon"
 msgstr "eingelegtes Farbband"
 
-#: models.py:215
+#: models.py:213
 msgid ""
 "Zebra: the ribbon in the printer now; set it when changing ribbons (on a "
 "print agent: on its display). Its material (wax, wax/resin, resin) is "
@@ -1227,189 +1227,189 @@ msgstr ""
 "Harz) wird mit dem verglichen, was die eingelegten Etiketten brauchen, und "
 "das Display des Druckagenten warnt, wenn es nicht passt."
 
-#: models.py:219
+#: models.py:217
 msgid "default printer"
 msgstr "Standarddrucker"
 
-#: models.py:220
+#: models.py:218
 msgid "Used by the print actions in the admin."
 msgstr "Für die Druckaktionen im Admin."
 
-#: models.py:221
+#: models.py:219
 msgid "last status"
 msgstr "letzter Status"
 
-#: models.py:222
+#: models.py:220
 msgid "last status at"
 msgstr "letzter Status um"
 
-#: models.py:225
+#: models.py:223
 msgid "held since"
 msgstr "angehalten seit"
 
-#: models.py:226
+#: models.py:224
 msgid "asked to go on"
 msgstr "Fortsetzen angefordert"
 
-#: models.py:235
+#: models.py:233
 msgid ""
 "The model of a printer cannot be changed: delete the printer and add it anew."
 msgstr ""
 "Das Modell eines Druckers lässt sich nicht ändern: den Drucker löschen und "
 "neu anlegen."
 
-#: models.py:238
+#: models.py:236
 #, python-format
 msgid "Choose one of %(models)s."
 msgstr "Wähle eines von %(models)s."
 
-#: models.py:242
+#: models.py:240
 #, python-format
 msgid "The %(model)s cannot half cut: choose a full cut."
 msgstr "Der %(model)s kann keinen Halbschnitt: wähle einen Vollschnitt."
 
-#: models.py:246
+#: models.py:244
 msgid "Network printers need a host."
 msgstr "Netzwerkdrucker brauchen einen Host."
 
-#: models.py:248
+#: models.py:246
 msgid "Give a host name or an IP address, without spaces, port or slashes."
 msgstr ""
 "Gib einen Hostnamen oder eine IP-Adresse an, ohne Leerzeichen, Port oder "
 "Schrägstriche."
 
-#: models.py:250
+#: models.py:248
 msgid "Choose the print agent the printer is connected to."
 msgstr "Wähle den Druckagenten, an dem der Drucker hängt."
 
-#: models.py:252
+#: models.py:250
 msgid "Choose the print agent that prints on the printer."
 msgstr "Wähle den Druckagenten, der auf diesem Drucker druckt."
 
-#: models.py:273
+#: models.py:271
 msgid "These labels are for another kind of printer."
 msgstr "Diese Etiketten sind für eine andere Druckerart."
 
-#: models.py:279
+#: models.py:277
 #, python-format
 msgid "The printer does not take %(width)s tape."
 msgstr "Der Drucker nimmt kein %(width)s-Band."
 
-#: models.py:282
+#: models.py:280
 #, python-format
 msgid "The labels are wider than the printer takes (%(max)s mm)."
 msgstr "Die Etiketten sind breiter, als der Drucker nimmt (%(max)s mm)."
 
-#: models.py:284
+#: models.py:282
 #, python-format
 msgid "The roll core (%(core)s mm) does not fit the printer (%(printer)s mm)."
 msgstr ""
 "Der Rollenkern (%(core)s mm) passt nicht in den Drucker (%(printer)s mm)."
 
-#: models.py:287
+#: models.py:285
 #, python-format
 msgid "The labels are wound %(labels)s, the printer takes them %(printer)s."
 msgstr ""
 "Die Etiketten sind %(labels)s gewickelt, der Drucker nimmt sie %(printer)s."
 
-#: models.py:290
+#: models.py:288
 msgid "These labels need a ribbon, the printer prints direct thermal only."
 msgstr ""
 "Diese Etiketten brauchen ein Farbband, der Drucker druckt nur Thermodirekt."
 
-#: models.py:368
+#: models.py:366
 msgid "Ready."
 msgstr "Bereit."
 
-#: models.py:405 outcomes.py:28
+#: models.py:416 outcomes.py:28
 #, python-format
 msgid "%(width)s mm tape"
 msgstr "%(width)s-mm-Band"
 
-#: models.py:407 models.py:488 outcomes.py:81
+#: models.py:418 models.py:499 outcomes.py:86
 #, python-format
 msgid "%(print)s on %(background)s"
 msgstr "%(print)s auf %(background)s"
 
-#: models.py:409 models.py:415 outcomes.py:48
+#: models.py:420 models.py:426 outcomes.py:53
 #, python-format
 msgid "Loaded: %(media)s."
 msgstr "Eingelegt: %(media)s."
 
-#: models.py:412
+#: models.py:423
 #, python-format
 msgid "labels %(length)s mm long"
 msgstr "Etiketten %(length)s mm lang"
 
-#: models.py:424
+#: models.py:435
 msgid "draft (fast)"
 msgstr "Entwurf (schnell)"
 
-#: models.py:425
+#: models.py:436
 msgid "standard"
 msgstr "Standard"
 
-#: models.py:426
+#: models.py:437
 msgid "high quality (slower)"
 msgstr "Hohe Qualität (langsamer)"
 
-#: models.py:434 models.py:435 models.py:650
+#: models.py:445 models.py:446 models.py:662
 msgid "label material"
 msgstr "Etikettenmaterial"
 
-#: models.py:441
+#: models.py:452
 msgid "direct thermal"
 msgstr "Thermodirekt"
 
-#: models.py:442
+#: models.py:453
 msgid "thermal transfer"
 msgstr "Thermotransfer"
 
-#: models.py:445
+#: models.py:456
 msgid "wax ribbon"
 msgstr "Wachsband"
 
-#: models.py:446
+#: models.py:457
 msgid "wax/resin ribbon"
 msgstr "Wachs-Harz-Band"
 
-#: models.py:447
+#: models.py:458
 msgid "resin ribbon"
 msgstr "Harzband"
 
-#: models.py:450
+#: models.py:461
 msgid "article number"
 msgstr "Artikelnummer"
 
-#: models.py:452
+#: models.py:463
 msgid "description"
 msgstr "Beschreibung"
 
-#: models.py:454
+#: models.py:465
 msgid "tape width"
 msgstr "Bandbreite"
 
-#: models.py:455
+#: models.py:466
 msgid "background colour"
 msgstr "Hintergrundfarbe"
 
-#: models.py:456
+#: models.py:467
 msgid "print colour"
 msgstr "Druckfarbe"
 
-#: models.py:457
+#: models.py:468
 msgid "length (m)"
 msgstr "Länge (m)"
 
-#: models.py:459 models.py:535
+#: models.py:470 models.py:546
 msgid "width (mm)"
 msgstr "Breite (mm)"
 
-#: models.py:461
+#: models.py:472
 msgid "height (mm)"
 msgstr "Höhe (mm)"
 
-#: models.py:462
+#: models.py:473
 msgid ""
 "Zebra: the label height. Brother: a fixed label length; empty for as long as "
 "the content."
@@ -1417,36 +1417,36 @@ msgstr ""
 "Zebra: die Etikettenhöhe. Brother: eine feste Etikettenlänge; leer für so "
 "lang wie der Inhalt."
 
-#: models.py:464
+#: models.py:475
 msgid "Zebra: direct thermal labels need no ribbon. Empty: not known."
 msgstr ""
 "Zebra: Thermodirekt-Etiketten brauchen kein Farbband. Leer: nicht bekannt."
 
-#: models.py:465 models.py:529
+#: models.py:476 models.py:540
 msgid "ribbon"
 msgstr "Farbband"
 
-#: models.py:466
+#: models.py:477
 msgid "Thermal transfer: the ribbon the material needs."
 msgstr "Thermotransfer: das Farbband, das das Material braucht."
 
-#: models.py:467 models.py:534
+#: models.py:478 models.py:545
 msgid "material"
 msgstr "Material"
 
-#: models.py:468
+#: models.py:479
 msgid "e.g. paper, polypropylene, polyester"
 msgstr "z. B. Papier, Polypropylen, Polyester"
 
-#: models.py:469
+#: models.py:480
 msgid "product page"
 msgstr "Produktseite"
 
-#: models.py:471
+#: models.py:482
 msgid "on hand"
 msgstr "vorrätig"
 
-#: models.py:472
+#: models.py:483
 msgid ""
 "Material not on hand is offered for printing only while it is loaded in a "
 "printer, and not waited for."
@@ -1454,11 +1454,11 @@ msgstr ""
 "Nicht vorrätiges Material wird nur zum Drucken angeboten, solange es in "
 "einem Drucker eingelegt ist, und nicht abgewartet."
 
-#: models.py:475 models.py:661
+#: models.py:486 models.py:673
 msgid "print quality"
 msgstr "Druckqualität"
 
-#: models.py:476
+#: models.py:487
 msgid ""
 "Unless the label template sets it. Brother: draft printing or high "
 "resolution; Zebra: print speed."
@@ -1466,61 +1466,61 @@ msgstr ""
 "Wenn die Etikettenvorlage sie nicht festlegt. Brother: Entwurfsdruck oder "
 "hohe Auflösung; Zebra: Druckgeschwindigkeit."
 
-#: models.py:480
+#: models.py:491
 msgid "Zebra: inner diameter of the core, e.g. 25.4 (1 inch)."
 msgstr "Zebra: Innendurchmesser des Kerns, z. B. 25,4 (1 Zoll)."
 
-#: models.py:482
+#: models.py:493
 msgid "Zebra: printed side outside or inside on the roll."
 msgstr "Zebra: bedruckte Seite außen oder innen auf der Rolle."
 
-#: models.py:483
+#: models.py:494
 msgid "darkness"
 msgstr "Schwärzung"
 
-#: models.py:484
+#: models.py:495
 msgid "Zebra: -30 to 30 (^MD); empty for the printer's setting."
 msgstr "Zebra: -30 bis 30 (^MD); leer für die Einstellung des Druckers."
 
-#: models.py:508
+#: models.py:519
 msgid "Choose the tape width."
 msgstr "Wähle die Bandbreite."
 
-#: models.py:511
+#: models.py:522
 msgid "Zebra labels need a width."
 msgstr "Zebra-Etiketten brauchen eine Breite."
 
-#: models.py:513
+#: models.py:524
 msgid "Zebra labels need a height."
 msgstr "Zebra-Etiketten brauchen eine Höhe."
 
-#: models.py:515
+#: models.py:526
 msgid "Thermal transfer labels need a ribbon: choose which."
 msgstr "Thermotransfer-Etiketten brauchen ein Farbband: wähle welches."
 
-#: models.py:517
+#: models.py:528
 msgid "Only thermal transfer labels take a ribbon."
 msgstr "Nur Thermotransfer-Etiketten brauchen ein Farbband."
 
-#: models.py:519
+#: models.py:530
 msgid "Between -30 and 30."
 msgstr "Zwischen -30 und 30."
 
-#: models.py:530
+#: models.py:541
 msgid "ribbons"
 msgstr "Farbbänder"
 
-#: models.py:536
+#: models.py:547
 msgid "colour"
 msgstr "Farbe"
 
-#: models.py:537
+#: models.py:548
 msgid "What a Zebra prints in with this ribbon (label templates and previews)."
 msgstr ""
 "In dieser Farbe druckt eine Zebra mit diesem Farbband (Etikettenvorlagen und "
 "Vorschau)."
 
-#: models.py:559
+#: models.py:570
 #, python-format
 msgid ""
 "The ribbon does not suit the labels: %(labels)s need a %(needed)s, the "
@@ -1529,7 +1529,7 @@ msgstr ""
 "Das Farbband passt nicht zu den Etiketten: %(labels)s brauchen ein "
 "%(needed)s, das eingelegte ist ein %(ribbon)s."
 
-#: models.py:562
+#: models.py:573
 #, python-format
 msgid ""
 "The ribbon (%(ribbon)s mm) is narrower than the labels %(labels)s (%(width)s "
@@ -1538,179 +1538,179 @@ msgstr ""
 "Das Farbband (%(ribbon)s mm) ist schmaler als die Etiketten %(labels)s "
 "(%(width)s mm)."
 
-#: models.py:630
+#: models.py:641
 msgid "print job"
 msgstr "Druckauftrag"
 
-#: models.py:631
+#: models.py:642
 msgid "print jobs"
 msgstr "Druckaufträge"
 
-#: models.py:633
+#: models.py:644
 msgid "Can print labels"
 msgstr "Kann Etiketten drucken"
 
-#: models.py:637
+#: models.py:649
 msgid "waiting for a printer"
 msgstr "wartet auf Drucker"
 
-#: models.py:638
+#: models.py:650
 msgid "printing"
 msgstr "druckt"
 
-#: models.py:639
+#: models.py:651
 msgid "printed"
 msgstr "gedruckt"
 
-#: models.py:640
+#: models.py:652
 msgid "sent, not confirmed"
 msgstr "gesendet, nicht bestätigt"
 
-#: models.py:641
+#: models.py:653
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: models.py:642
+#: models.py:654
 msgid "expired"
 msgstr "verfallen"
 
-#: models.py:646
+#: models.py:658
 msgid "user"
 msgstr "Benutzer"
 
-#: models.py:652 models.py:721
+#: models.py:664 models.py:733
 msgid "layout"
 msgstr "Layout"
 
-#: models.py:653 models.py:719
+#: models.py:665 models.py:731
 msgid "subject type"
 msgstr "Art"
 
-#: models.py:654
+#: models.py:666
 msgid "subject ID"
 msgstr "ID"
 
-#: models.py:655 models.py:720
+#: models.py:667 models.py:732
 msgid "subject"
 msgstr "Gegenstand"
 
-#: models.py:656
+#: models.py:668
 msgid "code in the QR code"
 msgstr "Kennung im QR-Code"
 
-#: models.py:658
+#: models.py:670
 msgid "printed content"
 msgstr "gedruckter Inhalt"
 
-#: models.py:659
+#: models.py:671
 msgid "copies"
 msgstr "Anzahl"
 
-#: models.py:660
+#: models.py:672
 msgid "labels"
 msgstr "Etiketten"
 
-#: models.py:666
+#: models.py:678
 msgid "printer status"
 msgstr "Druckerstatus"
 
-#: models.py:669
+#: models.py:681
 msgid "processed by"
 msgstr "verarbeitet von"
 
-#: models.py:672
+#: models.py:684
 msgid "pause"
 msgstr "pausieren"
 
-#: models.py:673
+#: models.py:685
 msgid "go on"
 msgstr "fortsetzen"
 
-#: models.py:674
+#: models.py:686
 msgid "abort"
 msgstr "abbrechen"
 
-#: models.py:677
+#: models.py:689
 msgid "command for the print agent"
 msgstr "Befehl an den Druckagenten"
 
-#: models.py:679
+#: models.py:691
 msgid "paused since"
 msgstr "pausiert seit"
 
-#: models.py:682
+#: models.py:694
 msgid "batch"
 msgstr "Sammelauftrag"
 
-#: models.py:685
+#: models.py:697
 msgid "label"
 msgstr "Etikett"
 
-#: models.py:687
+#: models.py:699
 msgid "waits until"
 msgstr "wartet bis"
 
-#: models.py:688
+#: models.py:700
 msgid "created at"
 msgstr "erstellt am"
 
-#: models.py:691
+#: models.py:703
 msgid "picked up at"
 msgstr "abgeholt um"
 
-#: models.py:692
+#: models.py:704
 msgid "finished at"
 msgstr "fertig um"
 
-#: models.py:715
+#: models.py:727
 msgid "last label"
 msgstr "zuletzt gedrucktes Etikett"
 
-#: models.py:716
+#: models.py:728
 msgid "last labels"
 msgstr "zuletzt gedruckte Etiketten"
 
-#: models.py:722
+#: models.py:734
 msgid "printed at"
 msgstr "gedruckt am"
 
-#: models.py:733
+#: models.py:745
 msgid "label image"
 msgstr "Etikettenbild"
 
-#: models.py:734
+#: models.py:746
 msgid "label images"
 msgstr "Etikettenbilder"
 
-#: models.py:738
+#: models.py:750
 msgid "Designs use it by this name: image \"ZAM Logo\"."
 msgstr "Designs nutzen es unter diesem Namen: image \"ZAM Logo\"."
 
-#: models.py:740
+#: models.py:752
 msgid "PNG, GIF, JPEG or WebP, best large: designs scale it down."
 msgstr "PNG, GIF, JPEG oder WebP, am besten groß: Designs verkleinern es."
 
-#: models.py:741
+#: models.py:753
 msgid "cut off left"
 msgstr "links abschneiden"
 
-#: models.py:742
+#: models.py:754
 msgid "cut off top"
 msgstr "oben abschneiden"
 
-#: models.py:743
+#: models.py:755
 msgid "cut off right"
 msgstr "rechts abschneiden"
 
-#: models.py:744
+#: models.py:756
 msgid "cut off bottom"
 msgstr "unten abschneiden"
 
-#: models.py:776
+#: models.py:788
 msgid "The file is not an image that can be read."
 msgstr "Die Datei ist kein lesbares Bild."
 
-#: models.py:778
+#: models.py:790
 #, python-format
 msgid "Cut off less than the image: it is %(width)s × %(height)s pixels."
 msgstr "Schneide weniger als das Bild ab: Es hat %(width)s × %(height)s Pixel."
@@ -1720,44 +1720,44 @@ msgstr "Schneide weniger als das Bild ab: Es hat %(width)s × %(height)s Pixel."
 msgid "%(width)s × %(height)s mm labels"
 msgstr "Etiketten %(width)s × %(height)s mm"
 
-#: outcomes.py:45
+#: outcomes.py:50
 msgid ""
 "No labels are set as loaded in this printer (on its print agent's display)."
 msgstr ""
 "Für diesen Drucker sind keine eingelegten Etiketten eingestellt (auf dem "
 "Display seines Druckagenten)."
 
-#: outcomes.py:46
+#: outcomes.py:51
 msgid "No labels are set as loaded in this printer (admin: its settings)."
 msgstr ""
 "Für diesen Drucker sind keine eingelegten Etiketten eingestellt (Admin: "
 "seine Einstellungen)."
 
-#: outcomes.py:81 outcomes.py:82
+#: outcomes.py:86 outcomes.py:87
 msgid "any"
 msgstr "beliebig"
 
-#: outcomes.py:139
+#: outcomes.py:144
 #, python-format
 msgid "Prints on %(printer)s."
 msgstr "Druckt auf %(printer)s."
 
-#: outcomes.py:141
+#: outcomes.py:146
 #, python-format
 msgid "No printer has these labels: %(labels)s."
 msgstr "Kein Drucker hat diese Etiketten: %(labels)s."
 
-#: outcomes.py:144
+#: outcomes.py:149
 #, python-format
 msgid "%(printer)s is online, but not with these labels: %(reason)s"
 msgstr "%(printer)s ist online, aber nicht mit diesen Etiketten: %(reason)s"
 
-#: outcomes.py:146
+#: outcomes.py:151
 #, python-format
 msgid "No suitable printer is online: %(reason)s"
 msgstr "Kein passender Drucker online: %(reason)s"
 
-#: outcomes.py:175
+#: outcomes.py:180
 msgid "No printer has labels of this size."
 msgstr "Kein Drucker hat Etiketten dieser Größe."
 
@@ -1775,7 +1775,7 @@ msgstr "Die Etikettenvorlage hat einen Fehler: %(error)s"
 msgid "Choose labels for this printer."
 msgstr "Wähle Etiketten für diesen Drucker."
 
-#: services.py:91 services.py:745
+#: services.py:91 services.py:760
 #, python-format
 msgid "Print between 1 and %(max)d copies."
 msgstr "Drucke zwischen 1 und %(max)d Stück."
@@ -1784,7 +1784,7 @@ msgstr "Drucke zwischen 1 und %(max)d Stück."
 msgid "Nothing to print."
 msgstr "Nichts zu drucken."
 
-#: services.py:97 services.py:909
+#: services.py:97 services.py:928
 msgid "Unknown layout."
 msgstr "Unbekanntes Layout."
 
@@ -1792,32 +1792,32 @@ msgstr "Unbekanntes Layout."
 msgid "This layout does not fit the chosen printer and medium."
 msgstr "Dieses Layout passt nicht zu Drucker und Etiketten."
 
-#: services.py:102 services.py:747
+#: services.py:102 services.py:762
 msgid "Unknown print quality."
 msgstr "Unbekannte Druckqualität."
 
-#: services.py:311
+#: services.py:330
 #, python-format
 msgid "%(printer)s is not held."
 msgstr "%(printer)s ist nicht angehalten."
 
-#: services.py:313
+#: services.py:332
 #, python-format
 msgid "%(printer)s goes on with the next poll of its print agent."
 msgstr ""
 "%(printer)s wird mit der nächsten Abfrage seines Druckagenten fortgesetzt."
 
-#: services.py:325
+#: services.py:342
 #, python-format
 msgid "Job %(job)s aborted before it was printed."
 msgstr "Auftrag %(job)s abgebrochen, bevor er gedruckt wurde."
 
-#: services.py:328
+#: services.py:345
 #, python-format
 msgid "Job %(job)s is %(status)s."
 msgstr "Auftrag %(job)s: %(status)s."
 
-#: services.py:330
+#: services.py:347
 #, python-format
 msgid ""
 "Job %(job)s is printed by the print worker on the network; it cannot be "
@@ -1826,50 +1826,55 @@ msgstr ""
 "Auftrag %(job)s druckt der Druck-Worker im Netzwerk; er lässt sich nicht "
 "anhalten."
 
-#: services.py:333
+#: services.py:350
+#, python-format
+msgid "Job %(job)s is no longer being printed."
+msgstr "Auftrag %(job)s wird nicht mehr gedruckt."
+
+#: services.py:351
 #, python-format
 msgid "Job %(job)s: the print agent %(agent)s gets the command “%(command)s”."
 msgstr ""
 "Auftrag %(job)s: Der Druckagent %(agent)s bekommt den Befehl „%(command)s“."
 
-#: services.py:600 services.py:608 services.py:1030
+#: services.py:615 services.py:623 services.py:1054
 #, python-format
 msgid "Nothing of job %(job)s can be printed again."
 msgstr "Von Auftrag %(job)s lässt sich nichts neu drucken."
 
-#: services.py:632
+#: services.py:647
 #, python-format
 msgid "Offsets are whole numbers of dots between -%(limit)d and %(limit)d."
 msgstr ""
 "Versätze sind ganze Zahlen von Punkten zwischen -%(limit)d und %(limit)d."
 
-#: services.py:661
+#: services.py:676
 msgid "Give the printer a name."
 msgstr "Gib dem Drucker einen Namen."
 
-#: services.py:663
+#: services.py:678
 #, python-format
 msgid "A printer's name has at most %(limit)d characters."
 msgstr "Der Name eines Druckers hat höchstens %(limit)d Zeichen."
 
-#: services.py:684
+#: services.py:699
 msgid "Set the labels loaded in it on the print agent's display."
 msgstr ""
 "Lege auf dem Display des Druckagenten fest, welche Etiketten eingelegt sind."
 
-#: services.py:685
+#: services.py:700
 msgid "Set the labels loaded in it."
 msgstr "Lege fest, welche Etiketten eingelegt sind."
 
-#: services.py:738
+#: services.py:753
 msgid "No printer can print this label now."
 msgstr "Gerade kann kein Drucker dieses Etikett drucken."
 
-#: services.py:901
+#: services.py:920
 msgid "It takes no label material on hand."
 msgstr "Er nimmt kein vorrätiges Etikettenmaterial."
 
-#: services.py:902
+#: services.py:921
 msgid ""
 "Mark label material as on hand (Label material) or check what the printer "
 "takes."
@@ -1877,40 +1882,40 @@ msgstr ""
 "Markiere Etikettenmaterial als vorrätig (Etikettenmaterial) oder prüfe, "
 "welche Etiketten der Drucker nimmt."
 
-#: services.py:946
+#: services.py:965
 msgid "No default printer is set up (admin: Label printing → Printers)."
 msgstr ""
 "Es ist kein Standarddrucker eingerichtet (Admin: Etikettendruck → Drucker)."
 
-#: services.py:949
+#: services.py:968
 #, python-format
 msgid "The printer %(printer)s takes no label material on hand."
 msgstr "Der Drucker %(printer)s nimmt kein vorrätiges Etikettenmaterial."
 
-#: services.py:966
+#: services.py:985
 msgid "This label cannot be printed any more; choose another one."
 msgstr "Dieses Etikett lässt sich nicht mehr drucken; wähle ein anderes."
 
-#: services.py:996
+#: services.py:1015
 #, python-format
 msgid "%(old)s is now %(new)s"
 msgstr "%(old)s heißt jetzt %(new)s"
 
-#: services.py:999
+#: services.py:1018
 #, python-format
 msgid "%(name)s: price now %(price)s"
 msgstr "%(name)s: Preis jetzt %(price)s"
 
-#: services.py:1000
+#: services.py:1019
 msgid "none"
 msgstr "keiner"
 
-#: services.py:1002
+#: services.py:1021
 #, python-format
 msgid "%(old)s is now called %(new)s"
 msgstr "%(old)s heißt jetzt %(new)s"
 
-#: services.py:1043
+#: services.py:1067
 #, python-format
 msgid "No label ID label fits %(medium)s."
 msgstr "Kein ID-Etikett passt auf %(medium)s."
@@ -1962,7 +1967,7 @@ msgid "Preview of the label"
 msgstr "Vorschau des Etiketts"
 
 #: templates/label_printing/admin/label_template_change_form.html:16
-#: views.py:300
+#: views.py:304
 msgid "How to describe labels"
 msgstr "Wie man Etiketten beschreibt"
 
@@ -2214,7 +2219,7 @@ msgstr "%(count)d warten auf einen Drucker"
 msgid "%(count)d not printed"
 msgstr "%(count)d nicht gedruckt"
 
-#: views.py:286
+#: views.py:290
 #, python-format
 msgid ""
 "%(width)s × %(height)s dots at %(dpi)s dpi: %(width_mm).1f × %(height_mm).1f "
@@ -2223,7 +2228,7 @@ msgstr ""
 "%(width)s × %(height)s Punkte bei %(dpi)s dpi: %(width_mm).1f × "
 "%(height_mm).1f mm"
 
-#: views.py:290
+#: views.py:294
 #, python-format
 msgid "%(labels)d labels"
 msgstr "%(labels)d Etiketten"

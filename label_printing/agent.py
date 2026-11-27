@@ -51,7 +51,7 @@ if sys.version_info < MIN_PYTHON:  # an older Pi (bullseye: 3.9, bookworm: 3.11)
           f"not {sys.version.split()[0]}: put a new image on the card", file=sys.stderr)
     sys.exit(EX_CONFIG)
 
-from .devices import brother, usb, zebra  # noqa: E402 (after the check)
+from .devices import brother, protocol, usb, zebra  # noqa: E402 (after the check)
 from .devices.io import DeviceError, device_for  # noqa: E402
 from .devices.run import FAILED, Control, Result, query_status, run_job  # noqa: E402
 
@@ -183,11 +183,11 @@ class Spooler(threading.Thread):
             if task is None:
                 return False
             paused = task.control.paused or self.held
-        if command == "abort":
+        if command == protocol.ABORT:
             self.abort("server", job_id, link)
-        elif command == "pause" and not paused:
+        elif command == protocol.PAUSE and not paused:
             self.pause()
-        elif command == "resume" and paused:
+        elif command == protocol.RESUME and paused:
             self.resume()
         return True
 
@@ -537,7 +537,7 @@ class Link(threading.Thread):
             if self.printers.command(self, int(job_id), command):
                 log.info("%s: job %s: %s (from the server)", self.server, job_id, command)
         for uid, command in (answer.get("printer_commands") or {}).items():
-            if command == "resume":  # held on the display or by a paused job, perhaps aborted since
+            if command == protocol.RESUME:  # held on the display or by a paused job, perhaps aborted since
                 self.printers.resume(uid)
                 log.info("%s: printer %s goes on (from the server)", self.server, uid)
         jobs = answer.get("jobs") or []

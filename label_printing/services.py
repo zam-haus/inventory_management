@@ -126,22 +126,38 @@ def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, use
     return job
 
 
+def end(jobs, status, code, now=None, **fields):
+    """Ends the jobs of `jobs`, a queryset narrowed to the state they must still be in (so a job that moved on
+    meanwhile is left alone): the status and code, when, and no data or command any more. Every way a job ends goes
+    through here. Returns how many ended."""
+    return jobs.update(status=status, code=code, finished_at=now or timezone.now(), payload=None, command="",
+                       **fields)
+
+
+def still_waiting(job):
+    return PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.WAITING)
+
+
+def still_processing(job):
+    return PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.PROCESSING)
+
+
 def expire_stale(now=None):
     """Jobs no printer took in time are not printed any more; jobs without a result count as failed: after
     PRINT_JOB_LEASE seconds without a sign of life (an agent's jobs: since its last report of them), a network
     printer's job after that plus as long as sending it may take (the worker reports back once the printer has
     printed it)."""
     now = now or timezone.now()
-    PrintJob.objects.filter(status=PrintJob.Status.WAITING, expires_at__lt=now).update(
-        status=PrintJob.Status.EXPIRED, code="wait_expired", finished_at=now, payload=None)
+    end(PrintJob.objects.filter(status=PrintJob.Status.WAITING, expires_at__lt=now),
+        PrintJob.Status.EXPIRED, "wait_expired", now)
     lease = timedelta(seconds=settings.PRINT_JOB_LEASE)
     overdue = [pk for pk, agent_id, claimed_at, pages in PrintJob.objects.filter(
                    status=PrintJob.Status.PROCESSING, claimed_at__lt=now - lease,
                ).values_list("pk", "agent_id", "claimed_at", "pages")
                if agent_id is not None or claimed_at + lease + timedelta(seconds=send_timeout(pages)) < now]
     if overdue:
-        PrintJob.objects.filter(pk__in=overdue, status=PrintJob.Status.PROCESSING).update(
-            status=PrintJob.Status.FAILED, code="lease_expired", finished_at=now, payload=None)
+        end(PrintJob.objects.filter(pk__in=overdue, status=PrintJob.Status.PROCESSING),
+            PrintJob.Status.FAILED, "lease_expired", now)
 
 
 def take(printer, by, agent=None, found=None):
@@ -180,8 +196,7 @@ def take(printer, by, agent=None, found=None):
             if changes is None:
                 continue  # failed: not to be printed
         now = timezone.now()
-        if PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.WAITING).update(
-                status=PrintJob.Status.PROCESSING, claimed_by=by, claimed_at=now, agent=agent, **changes):
+        if still_waiting(job).update(status=PrintJob.Status.PROCESSING, claimed_by=by, claimed_at=now, agent=agent, **changes):
             return PrintJob.objects.select_related("printer", "medium").get(pk=job.pk)
     return None
 
@@ -199,20 +214,17 @@ def own_label_for(job, printer, medium):
 def rendered_for(job, outcome, target):
     """The fields of a job of the print dialog rendered for the target (printer and labels); None if it cannot be
     rendered (the job failed: its subject is gone, or the label does not come out)."""
-    now = timezone.now()
-    still_waiting = PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.WAITING)
     try:
         subjects = subjects_of_refs(job.request.get("subjects", []))
     except (LookupError, ObjectDoesNotExist):
-        still_waiting.update(status=PrintJob.Status.FAILED, code="subject_gone", finished_at=now)
+        end(still_waiting(job), PrintJob.Status.FAILED, "subject_gone")
         return None
     quality = print_quality(outcome.layout, target.printer, job.quality)
     try:
         rendered = render(outcome.layout, subjects, target.medium, user=job.user, quality=quality)
         payload, pages = build_payload(target.printer, target.medium, rendered, job.copies, quality)
     except PrintError as error:
-        still_waiting.update(status=PrintJob.Status.FAILED, code="not_rendered", detail={"error": str(error)},
-                             finished_at=now)
+        end(still_waiting(job), PrintJob.Status.FAILED, "not_rendered", detail={"error": str(error)})
         return None
     return {"printer": target.printer, "medium": target.medium.stock, "layout_key": outcome.layout.key,
             "payload": payload, "pages": pages, "quality": quality, "label_code": rendered[0].label_code,
@@ -221,10 +233,8 @@ def rendered_for(job, outcome, target):
 
 def finish(job, result):
     """Record the result of a job that was being printed; returns the job, reloaded."""
-    finished = PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.PROCESSING).update(
-        status=RESULT_STATUS[result.status], code=result.code, detail=result.detail or {},
-        printer_status=result.printer_status, finished_at=timezone.now(), payload=None,
-    )
+    finished = end(still_processing(job), RESULT_STATUS[result.status], result.code, detail=result.detail or {},
+                   printer_status=result.printer_status)
     job.printer.remember_status(result.printer_status)
     job.refresh_from_db()
     if job.status in (PrintJob.Status.DONE, PrintJob.Status.SENT):
@@ -289,9 +299,10 @@ def keep_printing(agent, printing):
         changes = {"claimed_at": now}
         if paused != bool(job.paused_at):
             changes["paused_at"] = now if paused else None
+        still_processing(job).update(**changes)
         if (job.command, paused) in ((PrintJob.Command.PAUSE, True), (PrintJob.Command.RESUME, False)):
-            changes["command"] = ""
-        PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.PROCESSING).update(**changes)
+            # Done, unless another command came meanwhile (e.g. abort): that one is still to be sent.
+            still_processing(job).filter(command=job.command).update(command="")
     return dict(PrintJob.objects.filter(agent=agent, status=PrintJob.Status.PROCESSING).exclude(command="")
                 .values_list("pk", "command"))
 
@@ -307,7 +318,7 @@ def held_printers(agent, held):
         elif not is_held and (printer.held_at or printer.resume_requested):
             Printer.objects.filter(pk=printer.pk).update(held_at=None, resume_requested=False)
         if is_held and printer.resume_requested:
-            commands[printer.uid or printer.slug] = "resume"
+            commands[printer.uid or printer.slug] = PrintJob.Command.RESUME.value
     return commands
 
 
@@ -327,9 +338,7 @@ def control(job, command, by="admin"):
     PrintError."""
     job.refresh_from_db()
     if command == PrintJob.Command.ABORT and job.status == PrintJob.Status.WAITING:
-        if PrintJob.objects.filter(pk=job.pk, status=job.status).update(
-                status=PrintJob.Status.FAILED, code="aborted", detail={"by": by}, finished_at=timezone.now(),
-                payload=None):
+        if end(still_waiting(job), PrintJob.Status.FAILED, "aborted", detail={"by": by}):
             return _("Job %(job)s aborted before it was printed.") % {"job": job.pk}
         job.refresh_from_db()
     if job.status != PrintJob.Status.PROCESSING:
@@ -337,7 +346,8 @@ def control(job, command, by="admin"):
     if job.agent_id is None:
         raise PrintError(_("Job %(job)s is printed by the print worker on the network; it cannot be stopped.")
                          % {"job": job.pk})
-    PrintJob.objects.filter(pk=job.pk).update(command=command)
+    if not still_processing(job).update(command=command):
+        raise PrintError(_("Job %(job)s is no longer being printed.") % {"job": job.pk})
     return _("Job %(job)s: the print agent %(agent)s gets the command “%(command)s”.") % {
         "job": job.pk, "agent": job.agent, "command": PrintJob.Command(command).label}
 
@@ -532,9 +542,6 @@ def with_alternatives(printer, others):
 
 
 RECENT_JOBS = 25
-FINISHED = (PrintJob.Status.DONE, PrintJob.Status.SENT, PrintJob.Status.FAILED, PrintJob.Status.EXPIRED)
-
-
 def concerns(agent, job, printers=None, taking=None):
     """Whether a job is one for the agent's display: for one of its printers, or, without a printer, for labels
     one of its active printers takes (on hand or not)."""
@@ -563,7 +570,7 @@ def recent_jobs(agent, limit=RECENT_JOBS):
     """The agent's last finished jobs (printed, failed, expired), the newest first (job_entry each): those of its
     printers, and those without a printer for labels one of them takes."""
     printers, taking, now = active_printers_of(agent), {}, timezone.now()
-    jobs = (PrintJob.objects.filter(status__in=FINISHED).filter(Q(printer__agent=agent) | Q(printer__isnull=True))
+    jobs = (PrintJob.objects.filter(status__in=PrintJob.FINISHED).filter(Q(printer__agent=agent) | Q(printer__isnull=True))
             .select_related("printer", "medium").order_by("-finished_at", "-pk")[:4 * limit])
     return [job_entry(job, now) for job in jobs if concerns(agent, job, printers, taking)][:limit]
 
@@ -626,7 +633,7 @@ def extend(job):
     now = timezone.now()
     step = timedelta(seconds=settings.PRINT_WAIT_MAX)
     expires_at = min(max(job.expires_at or now, now) + step, now + 12 * step)
-    PrintJob.objects.filter(pk=job.pk, status=PrintJob.Status.WAITING).update(expires_at=expires_at)
+    still_waiting(job).update(expires_at=expires_at)
     return expires_at
 
 

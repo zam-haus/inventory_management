@@ -20,7 +20,10 @@ ERRORS = {
     "paper_out": "keine Etiketten", "paused": "Pause am Drucker", "head_open": "Druckkopf offen",
     "ribbon_out": "Farbband leer", "temperature": "Kopftemperatur", "buffer_full": "Speicher voll",
     "system_error": "Systemfehler", "unreachable": "nicht erreichbar", "no_response": "antwortet nicht",
-}
+    "wrong_tape": "falsche Bandbreite", "wrong_length": "falsche Etikettenlänge", "printer_error": "Druckerfehler",
+    "write_failed": "Senden fehlgeschlagen", "connection_lost": "Verbindung abgebrochen",
+    "no_confirmation": "nicht bestätigt", "printing": "druckt gerade", "aborted": "abgebrochen",
+}  # each of protocol.PRINTER_ERRORS
 
 
 BLUETOOTH = {

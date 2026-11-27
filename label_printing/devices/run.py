@@ -6,12 +6,13 @@ from dataclasses import asdict, dataclass, field
 
 from . import brother, zebra
 from .io import DeviceError
+from .protocol import DONE, FAILED, SENT
 
 PROTOCOLS = {"ptouch": brother, "zpl": zebra}
 
-# Results, see PrintJob.Status: done = the printer reported it printed; sent = it took the data but
+# Results (protocol.py), see PrintJob.Status: done = the printer reported it printed; sent = it took the data but
 # did not confirm (or does not report its status); failed = nothing or not everything was printed.
-DONE, SENT, FAILED = "done", "sent", "failed"
+__all__ = ["DONE", "SENT", "FAILED"]
 
 
 @dataclass

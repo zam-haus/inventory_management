@@ -16,6 +16,7 @@ from django.utils.translation import gettext_lazy as _
 from PIL import Image, ImageOps
 
 from . import drivers, messages
+from .devices import protocol
 
 
 # A network printer's host name or IPv4 address (IPv6 addresses: valid_host)
@@ -82,10 +83,7 @@ class PrintAgent(models.Model):
 
     def runs_at_least(self, version):
         """Whether the agent's last reported version ("6.4") is `version` ((6, 4)) or later."""
-        try:
-            return tuple(int(part) for part in self.version.split(".")[:len(version)]) >= tuple(version)
-        except ValueError:
-            return False
+        return protocol.version_at_least(self.version, version)
 
 
 class Winding(models.TextChoices):
@@ -646,15 +644,16 @@ class PrintJob(models.Model):
         permissions = [("print_label", _("Can print labels"))]
         indexes = [models.Index(fields=["printer", "status", "created_at"])]
 
+    # The values the print agent knows as well (devices/protocol.py).
     class Status(models.TextChoices):
-        WAITING = "waiting", _("waiting for a printer")
-        PROCESSING = "processing", _("printing")
-        DONE = "done", _("printed")
-        SENT = "sent", _("sent, not confirmed")
-        FAILED = "failed", _("failed")
-        EXPIRED = "expired", _("expired")
+        WAITING = protocol.WAITING, _("waiting for a printer")
+        PROCESSING = protocol.PROCESSING, _("printing")
+        DONE = protocol.DONE, _("printed")
+        SENT = protocol.SENT, _("sent, not confirmed")
+        FAILED = protocol.FAILED, _("failed")
+        EXPIRED = protocol.EXPIRED, _("expired")
 
-    FINISHED = (Status.DONE, Status.SENT, Status.FAILED, Status.EXPIRED)
+    FINISHED = tuple(map(Status, protocol.FINISHED))
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name=_("user"), null=True, blank=True,
                              on_delete=models.SET_NULL, related_name="+")
@@ -682,9 +681,9 @@ class PrintJob(models.Model):
     claimed_by = models.CharField(_("processed by"), max_length=64, blank=True)
 
     class Command(models.TextChoices):
-        PAUSE = "pause", _("pause")
-        RESUME = "resume", _("go on")
-        ABORT = "abort", _("abort")
+        PAUSE = protocol.PAUSE, _("pause")
+        RESUME = protocol.RESUME, _("go on")
+        ABORT = protocol.ABORT, _("abort")
 
     # For the print agent printing it, from the admin: sent with its polls until it did so.
     command = models.CharField(_("command for the print agent"), max_length=8, choices=Command.choices, blank=True)

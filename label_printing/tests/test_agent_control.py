@@ -2,6 +2,7 @@
 or in the admin), and agents learn which labels wait for one of their printers to be loaded with them."""
 import base64
 import io
+from unittest import mock
 import json
 import threading
 import time
@@ -125,6 +126,23 @@ class PollTests(InventoryData, TestCase):
         self.assertEqual(self.poll()["commands"], {})
         with self.assertRaisesMessage(services.PrintError, "is failed"):
             services.control(job, "pause")
+
+    def test_an_abort_given_while_a_pause_is_carried_out_is_not_lost(self):
+        job = self.queue(self.zebra, self.labels)
+        self.poll()
+        services.control(job, "pause")
+        original = services.still_processing
+
+        def abort_meanwhile(job_):
+            # The admin aborts between reading the job and taking back the pause it carried out.
+            PrintJob.objects.filter(pk=job_.pk).update(command="abort")
+            return original(job_)
+
+        printing = {str(job.pk): {"printer": self.zebra.uid, "paused": True}}
+        with mock.patch.object(services, "still_processing", side_effect=abort_meanwhile):
+            self.assertEqual(self.poll([self.zebra.uid], printing)["commands"], {str(job.pk): "abort"})
+        job.refresh_from_db()
+        self.assertEqual(job.command, "abort")
 
     def test_jobs_not_printed_yet_are_aborted_at_once(self):
         job = self.queue(self.zebra, self.labels)

@@ -20,6 +20,7 @@ first touch then only lights it.
 """
 import time
 
+from .devices import protocol
 from .station import BLUETOOTH, Station, addresses
 
 WIDTH, HEIGHT = 800, 480
@@ -67,9 +68,9 @@ def png_size(png):
 
 
 # A job's state in words, for its page and the list of finished ones
-JOB_STATES = {"waiting": "wartet auf einen Drucker", "processing": "druckt", "done": "gedruckt",
-              "sent": "gesendet, nicht bestätigt", "failed": "nicht gedruckt", "expired": "abgelaufen, nicht gedruckt"}
-FINISHED = ("done", "sent", "failed", "expired")
+JOB_STATES = {protocol.WAITING: "wartet auf einen Drucker", protocol.PROCESSING: "druckt", protocol.DONE: "gedruckt",
+              protocol.SENT: "gesendet, nicht bestätigt", protocol.FAILED: "nicht gedruckt",
+              protocol.EXPIRED: "abgelaufen, nicht gedruckt"}
 
 
 def ago(seconds):
@@ -471,7 +472,7 @@ class Touch(Station):
         for label, value in lines:
             items.append(Text(2 * PAD, y, 170, label, 20, "muted"))
             y = self.paragraph(items, 2 * PAD + 180, y, inner - 180, value, 20) + 4
-        if job.get("status") in FINISHED:
+        if job.get("status") in protocol.FINISHED:
             items.append(Button(2 * PAD, y + 4, 300, ROW - 12, "Nochmal drucken", lambda: self.reprint(job_id),
                                 "primary"))
             y += ROW

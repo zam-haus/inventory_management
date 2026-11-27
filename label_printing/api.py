@@ -32,6 +32,7 @@ from django.views.decorators.http import require_POST
 from imzam.client_ip import client_ip
 
 from . import drivers, render, services
+from .devices import protocol
 from .devices.run import DONE, FAILED, SENT, Result
 from .models import LabelStock, PrintAgent, Printer, PrintJob, Ribbon
 
@@ -145,7 +146,7 @@ def poll(request, agent, data):
     busy (each the oldest it can print now, rendered for it and claimed for the agent), the commands for the jobs
     it holds and the labels waiting to be loaded; asked for ("recent": true, agents since 6.3), the last finished
     jobs. Agents before version 6 are refused: they must be updated."""
-    if not version_at_least(data.get("version"), 6):
+    if not protocol.version_at_least(data.get("version"), (6,)):
         return JsonResponse({"error": "update the print agent (version 6 or later)"}, status=426)
     agent.last_seen = timezone.now()
     agent.version = str(data.get("version", ""))[:32]
@@ -172,14 +173,6 @@ def poll(request, agent, data):
                          "printer_commands": printer_commands, "waiting": services.material_waits(agent, found),
                          "offered": services.offered_jobs(agent, found),
                          **({"recent": services.recent_jobs(agent)} if data.get("recent") is True else {})})
-
-
-def version_at_least(version, major):
-    """Whether an agent's version ("6.0") is `major` or later."""
-    try:
-        return int(str(version).split(".")[0]) >= major
-    except ValueError:
-        return False
 
 
 def job_data(job):
