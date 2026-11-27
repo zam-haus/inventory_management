@@ -350,13 +350,10 @@ OIDC_CLAIM_USERNAME_KEY = os.getenv("OIDC_CLAIM_USERNAME_KEY", 'preferred_userna
 LOGIN_URL = '/oidc/authenticate'
 OIDC_CALLBACK_CLASS = 'accounts.auth.TolerantCallbackView'
 
-OIDC_ADMIN_GROUPS = list(map(
-    str.strip,
-    os.getenv("OIDC_ADMIN_GROUPS", 'Admin, InventoryAdmin').split(',')))
-
-OIDC_STAFF_GROUPS = list(map(
-    str.strip,
-    os.getenv("OIDC_ADMIN_GROUPS", 'Admin, InventoryAdmin').split(',')))
+# SSO groups (or roles) whose members are superusers here, and those who may use the admin (staff); superusers
+# always may. OIDC_STAFF_GROUPS unset: the admin groups.
+OIDC_ADMIN_GROUPS = env_list("OIDC_ADMIN_GROUPS", "Admin, InventoryAdmin")
+OIDC_STAFF_GROUPS = env_list("OIDC_STAFF_GROUPS", ", ".join(OIDC_ADMIN_GROUPS))
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.0/topics/i18n/

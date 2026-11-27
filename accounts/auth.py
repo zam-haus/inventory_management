@@ -58,21 +58,20 @@ class CustomOidcAuthenticationBackend(OIDCAuthenticationBackend):
         return user
 
     def update_profile(self, user, claims, save_user=True):
-        user.email = claims.get("email")
-        if claims.get("email_verified") == False:
-            user.email = None
-        user.first_name = claims.get("given_name")
-        user.last_name = claims.get("family_name")
-        groups = list(chain(claims.get('groups', []), claims.get('roles', [])))
-        user.is_superuser = any(group in settings.OIDC_ADMIN_GROUPS for group in groups)
-        user.is_staff = any(group in settings.OIDC_STAFF_GROUPS for group in groups)
+        # The fields hold text: a missing or unverified address and missing names are empty, not None.
+        user.email = (claims.get("email") or "") if claims.get("email_verified") is not False else ""
+        user.first_name = (claims.get("given_name") or "")[:User._meta.get_field("first_name").max_length]
+        user.last_name = (claims.get("family_name") or "")[:User._meta.get_field("last_name").max_length]
+        groups = set(chain(claims.get('groups') or [], claims.get('roles') or []))
+        user.is_superuser = bool(groups & set(settings.OIDC_ADMIN_GROUPS))
+        user.is_staff = user.is_superuser or bool(groups & set(settings.OIDC_STAFF_GROUPS))
         if save_user:
             user.save()
 
     def update_groups(self, user, claims, save_user=True):
         # The claim is authoritative for all groups except locally managed ones.
         local = local_group_name()
-        names = set(claims.get('groups', [])) - {local}
+        names = set(claims.get('groups') or []) - {local}
         stale = user.groups.exclude(name=local).exclude(name__in=names)
         user.groups.remove(*stale)
         for name in names:

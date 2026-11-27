@@ -1,3 +1,5 @@
+import os
+import runpy
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -123,6 +125,43 @@ class OidcProfileTests(TestCase):
         user.refresh_from_db()
         self.assertFalse(user.is_superuser)
         self.assertFalse(user.is_staff)
+
+    @override_settings(OIDC_ADMIN_GROUPS=["admins"], OIDC_STAFF_GROUPS=["staff"])
+    def test_superusers_are_staff_too(self):
+        user = get_user_model().objects.create_user(username="admin")
+        backend = object.__new__(CustomOidcAuthenticationBackend)
+        backend.update_profile(user, {"groups": ["admins"]})
+        self.assertEqual((user.is_superuser, user.is_staff), (True, True))
+        backend.update_profile(user, {"roles": ["staff"]})
+        self.assertEqual((user.is_superuser, user.is_staff), (False, True))
+
+    def test_staff_groups_have_their_own_setting(self):
+        def groups(**environment):
+            with patch.dict("os.environ", environment):
+                for name in {"OIDC_ADMIN_GROUPS", "OIDC_STAFF_GROUPS"} - set(environment):
+                    os.environ.pop(name, None)
+                values = runpy.run_module("imzam.settings")
+            return values["OIDC_ADMIN_GROUPS"], values["OIDC_STAFF_GROUPS"]
+
+        self.assertEqual(groups(OIDC_ADMIN_GROUPS="Admin", OIDC_STAFF_GROUPS="Helfer, Admin"),
+                         (["Admin"], ["Helfer", "Admin"]))
+        # Unset, the staff groups are the admin groups, as before the setting existed.
+        self.assertEqual(groups(OIDC_ADMIN_GROUPS="Admin, Vorstand"), (["Admin", "Vorstand"], ["Admin", "Vorstand"]))
+
+    def test_missing_or_empty_profile_claims_leave_empty_fields(self):
+        user = get_user_model().objects.create_user(username="sparse", email="old@example.org",
+                                                    first_name="Alt", last_name="Name")
+        backend = object.__new__(CustomOidcAuthenticationBackend)
+        backend.update_profile(user, {"email": None, "given_name": None, "family_name": None, "groups": None})
+        user.refresh_from_db()
+        self.assertEqual((user.email, user.first_name, user.last_name), ("", "", ""))
+        backend.update_profile(user, {"email": "sparse@example.org", "email_verified": False,
+                                      "given_name": "x" * 300})
+        user.refresh_from_db()
+        self.assertEqual((user.email, len(user.first_name)), ("", 150))
+        backend.update_profile(user, {"email": "sparse@example.org"})
+        user.refresh_from_db()
+        self.assertEqual(user.email, "sparse@example.org")
 
     def test_groups_missing_from_claim_are_removed(self):
         user = get_user_model().objects.create_user(username="member")

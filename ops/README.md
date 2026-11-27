@@ -63,6 +63,7 @@ write their own messages into database dumps; the backup detects this and stops)
    * `SECRET_KEY`: a long random string (`openssl rand -base64 48`)
    * `POSTGRES_PASSWORD`: a random string
    * `OIDC_RP_CLIENT_ID` and `OIDC_RP_CLIENT_SECRET`: for login via SSO
+     (`OIDC_ADMIN_GROUPS`/`OIDC_STAFF_GROUPS`: the SSO groups for superusers and admin access)
    * optionally `GUNICORN_WORKERS` (default 3) and `GUNICORN_TIMEOUT` (seconds, default 120)
 
    How values are read (`imzam/settings.py`): flags `true`/`false` (also `yes`/`no`, `1`/`0`), numbers, lists
