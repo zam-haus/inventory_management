@@ -13,21 +13,16 @@
     // buttons fit beside each other on a phone.
     const toolbarItems = image => [['heading', 'bold', 'italic', 'ul', 'ol', 'task', 'link', ...(image ? [image] : [])]];
 
-    function csrfToken(form) {
-        return form?.querySelector('[name=csrfmiddlewaretoken]')?.value
-            || document.cookie.match(/(?:^|; )csrftoken=([^;]*)/)?.[1] || '';
-    }
-
     async function upload(textarea, blob) {
         const body = new FormData();
         body.append('image', blob, blob.name || 'image.png');
-        const response = await fetch(textarea.dataset.markdownEditor, {
-            method: 'POST', body, credentials: 'same-origin',
-            headers: {'X-CSRFToken': csrfToken(textarea.form), 'Accept': 'application/json'},
-        });
-        const answer = await response.json().catch(() => ({}));
-        if (!response.ok || !answer.url) throw new Error(answer.error || textarea.dataset.uploadError);
-        return answer.url;
+        const token = textarea.form?.querySelector('[name=csrfmiddlewaretoken]')?.value;
+        if (token) body.append('csrfmiddlewaretoken', token);
+        try {
+            return (await window.ZamRequests.postForm(textarea.dataset.markdownEditor, body)).url;
+        } catch (refusal) {
+            throw new Error(refusal.message || textarea.dataset.uploadError);
+        }
     }
 
     function setup(textarea) {

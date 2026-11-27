@@ -142,6 +142,7 @@
 {% block bootstrap5_extra_script %}
     {{ block.super }}
     {% include 'script_templates.html' %}
+    <script src="{% static 'inventory/requests.js' %}"></script>
     <script src="{% static 'inventory/actions.js' %}"></script>
     <script src="{% static 'inventory/navbar.js' %}"></script>
     <script src="{% static 'inventory/page_jump.js' %}"></script>

@@ -279,11 +279,12 @@
                 : withScreenshot.checked ? `failed: ${screenshotProblem}` : 'left out';
             data.set('url', location.href);
             data.set('browser_context', browserContext(state));
-            const response = await fetch(form.action, {method: 'POST', body: data, headers: {Accept: 'application/json'}});
-            const answer = await response.json().catch(() => ({}));
-            if (!response.ok || !answer.ok) {
-                const messages = Object.values(answer.errors || {}).flat().map(problem => problem.message);
-                showError([answer.error, ...messages].filter(Boolean).join(' ') || modalElement.dataset.error);
+            let answer;
+            try {
+                answer = await window.ZamRequests.postForm(form.action, data);
+            } catch (refusal) {
+                const messages = Object.values(refusal.errors || {}).flat().map(problem => problem.message);
+                showError([refusal.message, ...messages].filter(Boolean).join(' ') || modalElement.dataset.error);
                 return;
             }
             done.querySelector('p').textContent = answer.message;

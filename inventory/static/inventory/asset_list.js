@@ -7,25 +7,20 @@
     const error = document.querySelector('[data-asset-error]');
     if (!form || !results) return;
     form.querySelector('[data-asset-filter-submit]').hidden = true;
-    let request = null;
+    const load = window.ZamRequests.partLoader();
 
     async function update() {
         const params = new URLSearchParams(new FormData(form));
         for (const [key, value] of [...params]) if (!value) params.delete(key);
         history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
         params.set('partial', '1');
-        request?.abort();
-        request = new AbortController();
         results.setAttribute('aria-busy', 'true');
         try {
-            const response = await fetch(`${location.pathname}?${params}`,
-                {signal: request.signal, credentials: 'same-origin', headers: {Accept: 'text/html'}});
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            results.innerHTML = await response.text();
+            results.innerHTML = await load(`${location.pathname}?${params}`);
             window.inventoryResults?.watch(results);  // the next rows load while scrolling (results.js)
             error.hidden = true;
         } catch (failure) {
-            if (failure.name !== 'AbortError') error.hidden = false;
+            if (!window.ZamRequests.cancelled(failure)) error.hidden = false;
         } finally {
             results.removeAttribute('aria-busy');
         }

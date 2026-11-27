@@ -761,15 +761,9 @@
     // Saved, the level is drawn anew and what was saved stays selected. Resolves true then, else false (the bar says
     // why).
     function request(url, body) {
-        return fetch(url, {method: 'POST', body: body, credentials: 'same-origin',
-            headers: {'Accept': 'application/json'}})
-            .then(function (response) {
-                return response.json().then(function (answer) {
-                    if (!response.ok || !answer.ok) {
-                        throw new Error(answer.error || response.status);
-                    }
-                });
-            });
+        return window.ZamRequests.postForm(url, body).catch(function (refusal) {
+            throw new Error(refusal.message || (refusal.network ? strings.offline : strings.failed));
+        });
     }
 
     function send(url, body) {

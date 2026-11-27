@@ -357,28 +357,21 @@ function setUp(form, options) {
         clearErrors();
         setBusy(true);
         showStatus(text.labelWaiting, 'info');
-        let result = null;
+        let result;
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: new FormData(form), credentials: 'same-origin',
-                headers: {Accept: 'application/json'},
-            });
-            result = await response.json().catch(() => null);
-        } catch {
-            showStatus(text.labelNetworkError, 'danger');
-            setBusy(false);  // same request ID: jobs that did arrive are not printed twice
+            result = await window.ZamRequests.postForm(form.action, new FormData(form));
+        } catch (refusal) {
+            if (refusal.network) showStatus(text.labelNetworkError, 'danger');  // same request ID: jobs that did arrive are not printed twice
+            else if (refusal.errors) {
+                showStatus('', 'info');
+                showErrors(refusal.errors);
+            } else showStatus(refusal.message || text.labelError, 'danger');
+            setBusy(false);
             return;
         }
-        if (result && result.ok) {
-            if (result.batch) followBatch(result.batch);
-            else follow(result.job);
-            if (queued && pending) finish();
-            return;
-        }
-        showStatus('', 'info');
-        if (result && result.errors) showErrors(result.errors);
-        else showStatus(text.labelError, 'danger');
-        setBusy(false);
+        if (result.batch) followBatch(result.batch);
+        else follow(result.job);
+        if (queued && pending) finish();
     });
 
     // Closed, the dialog forgets what was changed (modals.js resets the form): previews, marks, menus and

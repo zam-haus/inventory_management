@@ -204,7 +204,8 @@ class MarkdownEditor(Textarea):
     class Media:
         css = {"all": ["inventory/vendor/toastui-editor/toastui-editor.min.css", "inventory/markdown_editor.css"]}
         js = ["inventory/vendor/toastui-editor/toastui-editor-all.min.js",
-              "inventory/vendor/toastui-editor/toastui-editor-de-de.min.js", "inventory/markdown_editor.js"]
+              "inventory/vendor/toastui-editor/toastui-editor-de-de.min.js", "inventory/requests.js",
+              "inventory/markdown_editor.js"]
 
     def __init__(self, attrs=None):
         super().__init__({"rows": 3, **(attrs or {})})

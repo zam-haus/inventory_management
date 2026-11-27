@@ -33,7 +33,8 @@
                            data-invalid="{% trans 'This photo could not be opened. Try a JPEG or PNG photo, or choose another file.' %}"
                            data-photo-error="{% trans 'The photo could not be prepared. Try another photo or turn off cropping.' %}"
                            data-network-error="{% trans 'Saving failed. Check your connection and try again.' %}"
-                           data-validation-error="{% trans 'Please correct the errors below.' %}"></p>
+                           data-validation-error="{% trans 'Please correct the errors below.' %}"
+                           data-save-error="{% trans 'The overview could not be saved. Please try again later.' %}"></p>
                         <img class="location-overview-edit-preview" data-overview-preview{% if object.overview_photo %} src="{{ object.overview_photo.url }}"{% else %} hidden{% endif %} alt="{% trans 'Overview photo preview' %}">
                         <div id="location-overview-crop" class="location-overview-crop" hidden>
                             <p class="form-text" id="location-overview-crop-help">{% trans "Drag a rectangle around this location, or adjust its edges below. Only the selected area will be uploaded." %}</p>

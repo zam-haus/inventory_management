@@ -43,20 +43,12 @@
         const body = new FormData();
         body.set('csrfmiddlewaretoken', csrfToken);
         Object.entries(data).forEach(([key, value]) => body.set(key, value));
-        let response;
         try {
-            response = await fetch(url, {
-                method: 'POST', body, headers: {Accept: 'application/json'}, credentials: 'same-origin',
-            });
-        } catch {
-            throw Object.assign(new Error(texts.networkError), {status: 0});
+            return await window.ZamRequests.postForm(url, body);
+        } catch (error) {
+            const message = error.network ? texts.networkError : error.message || texts.saveError;
+            throw Object.assign(new Error(message), {status: error.status});
         }
-        let result = null;
-        try { result = await response.json(); } catch { /* error pages are HTML */ }
-        if (!response.ok || !result || !result.ok) {
-            throw Object.assign(new Error((result && result.error) || texts.saveError), {status: response.status});
-        }
-        return result;
     }
 
     // Operations on one row run in order, so edits made while the row is still

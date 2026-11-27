@@ -109,6 +109,7 @@
          data-rectangle-fixed="{% trans 'Drag the middle handle to move it and one of the outer ones to turn it; then save.' %}"
          data-point="{% trans 'Drag the handle; then save.' %}"
          data-edit-this="{% trans 'Edit the position' %}" data-error="{% trans 'Not saved:' %}"
+         data-offline="{% trans 'no connection to the server.' %}" data-failed="{% trans 'the server could not save it.' %}"
          data-snap-note="{% trans 'Snapped. Hold Alt (⌥) while dragging to place without snapping.' %}">
         {% csrf_token %}
         {# A new position: what it is for, and the shapes it can have (views.unplaced), the usual one chosen. #}

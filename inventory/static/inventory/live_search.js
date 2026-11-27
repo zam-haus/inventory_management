@@ -10,7 +10,6 @@
 (() => {
     const MIN_LENGTH = 2;
     const DELAY = 200;  // ms after the last key
-    const headers = {Accept: 'text/html'};
 
     document.querySelectorAll('form[data-live-search]').forEach(form => {
         const input = form.elements.q;
@@ -38,7 +37,7 @@
         results.addEventListener('results:loaded', () => { error.hidden = true; });
 
         let timer = 0;
-        let controller = null;
+        const load = window.ZamRequests.partLoader();
 
         function url(query, partial) {
             const target = new URL(form.action, window.location.href);
@@ -91,8 +90,7 @@
         });
 
         async function show(typed) {
-            controller?.abort();
-            controller = new AbortController();
+            load.cancel();
             const query = typed.length < MIN_LENGTH ? '' : typed;
             window.history.replaceState(null, '', url(query, false));
             if (!query && !listing) {
@@ -103,9 +101,7 @@
                 return;
             }
             try {
-                const response = await fetch(url(query, true), {signal: controller.signal, credentials: 'same-origin', headers});
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const text = await response.text();
+                const text = await load(url(query, true));
                 shown()?.close();
                 results.innerHTML = text;
                 status.textContent = results.firstElementChild?.dataset.status || '';
@@ -113,7 +109,7 @@
                 shown()?.watch(results);
                 results.dispatchEvent(new CustomEvent('results:replaced', {bubbles: true}));
             } catch (failure) {
-                if (failure.name === 'AbortError') return;
+                if (window.ZamRequests.cancelled(failure)) return;
                 error.hidden = false;
             }
         }
@@ -130,7 +126,7 @@
         });
         form.addEventListener('submit', () => {
             window.clearTimeout(timer);
-            controller?.abort();
+            load.cancel();
         });
     });
 })();

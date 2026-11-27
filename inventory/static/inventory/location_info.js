@@ -7,18 +7,14 @@
     const modal = document.getElementById('location-info');
     const content = modal?.querySelector('[data-location-info-content]');
     if (!content || !window.bootstrap || !window.fetch) return;
-    let controller = null;
+    const load = window.ZamRequests.partLoader();
     let opener = null;
 
     async function show(pk) {
-        controller?.abort();
-        controller = new AbortController();
         try {
-            const response = await fetch(`/location/${pk}/info/`, {signal: controller.signal, credentials: 'same-origin'});
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            content.innerHTML = await response.text();
+            content.innerHTML = await load(`/location/${pk}/info/`);
         } catch (failure) {
-            if (failure.name === 'AbortError') return;
+            if (window.ZamRequests.cancelled(failure)) return;
             content.innerHTML = '';
             const message = document.createElement('p');
             message.className = 'modal-body text-danger';

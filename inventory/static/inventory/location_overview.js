@@ -339,31 +339,15 @@
                 data.set('overview_photo', photo, photo.name);
             }
             phase = 'request';
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, headers: {Accept: 'application/json'}, credentials: 'same-origin',
-            });
-            const result = await response.json();
-            if (response.ok && result.ok) {
-                window.location.assign(result.url);
+            let result;
+            try {
+                result = await window.ZamRequests.postForm(form.action, data);
+            } catch (error) {
+                if (error.network) throw error;
+                showRefusal(error);
                 return;
             }
-            Object.entries(result.errors || {}).forEach(([name, messages]) => {
-                const target = [...editor.querySelectorAll('[data-overview-field-errors]')].find(element => element.dataset.overviewFieldErrors === name);
-                const message = messages.map(error => error.message || String(error)).join(' ');
-                if (target) {
-                    target.textContent = message;
-                    if (form.elements[name]) form.elements[name].setAttribute('aria-invalid', 'true');
-                } else {
-                    const paragraph = document.createElement('p');
-                    paragraph.textContent = message;
-                    errors.append(paragraph);
-                }
-            });
-            if (errors.childElementCount) {
-                errors.hidden = false;
-                errors.tabIndex = -1;
-                errors.focus();
-            } else showError(status.dataset.validationError);
+            window.location.assign(result.url);
         } catch {
             showError(phase === 'photo' ? status.dataset.photoError : status.dataset.networkError);
         } finally {
@@ -371,6 +355,32 @@
             updateBusy();
         }
     });
+
+    // The server's reasons: by field where the editor has a place for them, the rest above.
+    function showRefusal(error) {
+        Object.entries(error.errors || {}).forEach(([name, messages]) => {
+            const target = [...editor.querySelectorAll('[data-overview-field-errors]')].find(element => element.dataset.overviewFieldErrors === name);
+            const message = messages.map(problem => problem.message || String(problem)).join(' ');
+            if (target) {
+                target.textContent = message;
+                if (form.elements[name]) form.elements[name].setAttribute('aria-invalid', 'true');
+            } else {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = message;
+                errors.append(paragraph);
+            }
+        });
+        if (error.message) {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = error.message;
+            errors.append(paragraph);
+        }
+        if (errors.childElementCount) {
+            errors.hidden = false;
+            errors.tabIndex = -1;
+            errors.focus();
+        } else showError(error.errors ? status.dataset.validationError : status.dataset.saveError);
+    }
 
     // Opens the device's picker: camera (capture) for a first photo, otherwise camera or library.
     function pickPhoto({camera = false} = {}) {

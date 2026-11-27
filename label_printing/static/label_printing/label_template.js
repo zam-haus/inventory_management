@@ -36,11 +36,7 @@
         if (data.template) body.append('template', data.template);
         let result;
         try {
-            const response = await fetch(data.preview_url, {
-                method: 'POST', body, credentials: 'same-origin',
-                headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value},
-            });
-            result = await response.json();
+            result = await window.ZamRequests.postForm(data.preview_url, body);
         } catch {
             return;  // the last preview stays
         }

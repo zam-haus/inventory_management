@@ -22,7 +22,8 @@ class MarkdownImageForm(forms.Form):
 
 
 class MarkdownImageUploadView(PermissionRequiredMixin, View):
-    """Stores an image from the editor and answers with its URL to embed: {"url": …}, or {"error": …}."""
+    """Stores an image from the editor and answers with its URL to embed: {"ok": true, "url": …}, or
+    {"ok": false, "error": …} (requests.js)."""
     permission_required = "inventory.add_markdownimage"
     raise_exception = True
     http_method_names = ["post"]
@@ -30,6 +31,6 @@ class MarkdownImageUploadView(PermissionRequiredMixin, View):
     def post(self, request):
         form = MarkdownImageForm(files=request.FILES)
         if not form.is_valid():
-            return JsonResponse({"error": " ".join(form.errors.get("image", []))}, status=400)
+            return JsonResponse({"ok": False, "error": " ".join(form.errors.get("image", []))}, status=400)
         image = MarkdownImage.create_from_upload(form.cleaned_data["image"], request.user)
-        return JsonResponse({"url": image.image.url})
+        return JsonResponse({"ok": True, "url": image.image.url})

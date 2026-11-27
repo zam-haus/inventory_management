@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-01 21:52+0100\n"
+"POT-Creation-Date: 2026-11-27 16:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -43,11 +43,11 @@ msgstr "Karte"
 msgid "map (assets)"
 msgstr "Karte (Einzelobjekte)"
 
-#: apps.py:28
+#: apps.py:30
 msgid "Maps"
 msgstr "Karten"
 
-#: apps.py:59 apps.py:60
+#: apps.py:61 apps.py:62
 msgid "Position on the map"
 msgstr "Position auf der Karte"
 
@@ -64,16 +64,16 @@ msgstr ""
 "und teilen sich eine Karte; eine Ebene kann mehrere Pläne haben (z. B. einen "
 "je Haus)."
 
-#: models.py:24 templates/maps/map.html:114 templates/maps/place_tools.html:5
+#: models.py:24 templates/maps/map.html:118 templates/maps/place_tools.html:5
 msgid "Point"
 msgstr "Punkt"
 
-#: models.py:25 templates/maps/map.html:115 templates/maps/place_tools.html:7
+#: models.py:25 templates/maps/map.html:119 templates/maps/place_tools.html:7
 #: templates/maps/plan_align.html:54
 msgid "Rectangle"
 msgstr "Rechteck"
 
-#: models.py:26 templates/maps/map.html:116 templates/maps/place_tools.html:9
+#: models.py:26 templates/maps/map.html:120 templates/maps/place_tools.html:9
 msgid "Area"
 msgstr "Polygon"
 
@@ -675,7 +675,11 @@ msgstr "Du darfst dieses Einzelobjekt nicht ändern."
 msgid "Removed from the inventory."
 msgstr "Aus dem Inventar entfernt."
 
-#: permissions.py:73
+#: permissions.py:74
+msgid "You do not have permission to change assets."
+msgstr "Du darfst keine Einzelobjekte ändern."
+
+#: permissions.py:80
 msgid "Floor plans need the permission to change floor plans."
 msgstr "Für Grundrisse fehlt die Berechtigung, sie zu verwalten."
 
@@ -688,36 +692,36 @@ msgstr "Die Passpunkte sind nicht lesbar."
 msgid "The control points do not place the plan: %(error)s"
 msgstr "Die Passpunkte legen den Plan nicht fest: %(error)s"
 
-#: positions.py:33
+#: positions.py:37
 #, python-format
 msgid "area of %(area)s m²"
 msgstr "Polygon mit %(area)s m²"
 
-#: positions.py:38
+#: positions.py:42
 #, python-format
 msgid "rectangle %(width)s × %(depth)s cm, turned %(rotation)s°, at %(where)s"
 msgstr ""
 "Rechteck %(width)s × %(depth)s cm, um %(rotation)s° gedreht, bei %(where)s"
 
-#: positions.py:41
+#: positions.py:45
 #, python-format
 msgid "point at %(where)s"
 msgstr "Punkt bei %(where)s"
 
-#: positions.py:66 views.py:265
+#: positions.py:88 views.py:266
 msgid "The position could not be read."
 msgstr "Die Position ist nicht lesbar."
 
-#: positions.py:71
+#: positions.py:93
 #, python-format
 msgid "The position is not a valid %(kinds)s."
 msgstr "Die Position ist kein gültiges %(kinds)s."
 
-#: positions.py:74
+#: positions.py:96
 msgid "The position is outside the earth's coordinates."
 msgstr "Die Position liegt außerhalb der Erdkoordinaten."
 
-#: positions.py:113
+#: positions.py:135
 #, python-format
 msgid ""
 "“%(location)s” is %(width)s × %(depth)s cm: change its dimensions on its "
@@ -726,55 +730,55 @@ msgstr ""
 "„%(location)s“ ist %(width)s × %(depth)s cm groß: die Maße auf seiner Seite "
 "ändern."
 
-#: positions.py:164
+#: positions.py:186
 #, python-format
 msgid "Locations of type “%(type)s” are not placed as %(kind)s."
 msgstr "Standorte vom Typ „%(type)s“ werden nicht als %(kind)s platziert."
 
-#: positions.py:231 positions.py:233
+#: positions.py:253 positions.py:255
 msgid "Width and depth are numbers of centimetres."
 msgstr "Breite und Tiefe sind Zentimeterangaben."
 
-#: preview.py:187 templates/maps/map.html:32
+#: preview.py:188 templates/maps/map.html:35
 msgid "Marked point"
 msgstr "Markierter Punkt"
 
-#: preview.py:191 templates/maps/map.html:32
+#: preview.py:192 templates/maps/map.html:35
 msgid "Marked area"
 msgstr "Markierter Bereich"
 
-#: preview.py:194
+#: preview.py:195
 #, python-format
 msgid "Marked point in %(area)s, level %(level)s"
 msgstr "Markierter Punkt in %(area)s, Ebene %(level)s"
 
-#: preview.py:195
+#: preview.py:196
 #, python-format
 msgid "Marked point on level %(level)s"
 msgstr "Markierter Punkt auf Ebene %(level)s"
 
-#: preview.py:199
+#: preview.py:200
 #, python-format
 msgid "Marked area in %(area)s, level %(level)s, about %(size)s m²"
 msgstr "Markierter Bereich in %(area)s, Ebene %(level)s, etwa %(size)s m²"
 
-#: preview.py:200
+#: preview.py:201
 #, python-format
 msgid "Marked area on level %(level)s, about %(size)s m²"
 msgstr "Markierter Bereich auf Ebene %(level)s, etwa %(size)s m²"
 
-#: preview.py:212
+#: preview.py:213
 #, python-format
 msgid "%(where)s, on the map of level %(level)s"
 msgstr "%(where)s, auf der Karte von Ebene %(level)s"
 
-#: preview.py:213
+#: preview.py:214
 #, python-format
 msgid "On the map of level %(level)s"
 msgstr "Auf der Karte von Ebene %(level)s"
 
-#: preview.py:215 templates/maps/map.html:11 templates/maps/map.html:13
-#: templates/maps/map.html:21
+#: preview.py:216 templates/maps/map.html:11 templates/maps/map.html:13
+#: templates/maps/map.html:24
 #, python-format
 msgid "Map, level %(label)s"
 msgstr "Karte, Ebene %(label)s"
@@ -823,7 +827,7 @@ msgstr "Das ist keine SVG-Datei."
 msgid "The SVG has neither a viewBox nor a width and height."
 msgstr "Das SVG hat weder eine viewBox noch Breite und Höhe."
 
-#: render.py:169 views.py:542
+#: render.py:169 views.py:559
 msgid "SVG plans cannot be cropped here; crop them before uploading."
 msgstr ""
 "SVG-Pläne lassen sich hier nicht zuschneiden; vor dem Hochladen zuschneiden."
@@ -840,186 +844,186 @@ msgstr ""
 msgid "Remove corner"
 msgstr "Ecke entfernen"
 
-#: templates/maps/map.html:17
+#: templates/maps/map.html:20
 msgid "Levels"
 msgstr "Ebenen"
 
-#: templates/maps/map.html:21 templates/maps/place_strings.html:1
+#: templates/maps/map.html:24 templates/maps/place_strings.html:1
 #, python-format
 msgid "Level %(level_label)s"
 msgstr "Ebene %(level_label)s"
 
-#: templates/maps/map.html:31
+#: templates/maps/map.html:34
 msgid "Click the spot"
 msgstr "Stelle anklicken"
 
-#: templates/maps/map.html:31
+#: templates/maps/map.html:34
 msgid "Click the corners"
 msgstr "Ecken anklicken"
 
-#: templates/maps/map.html:32
+#: templates/maps/map.html:35
 msgid "Click the first corner to finish"
 msgstr "Zum Abschließen erste Ecke anklicken"
 
-#: templates/maps/map.html:32
+#: templates/maps/map.html:35
 msgctxt "map marker"
 msgid "Here"
 msgstr "Hier"
 
-#: templates/maps/map.html:32
+#: templates/maps/map.html:35
 msgid "Change the text above the marker"
 msgstr "Text über dem Marker ändern"
 
-#: templates/maps/map.html:33
+#: templates/maps/map.html:36
 msgctxt "located in"
 msgid "In"
 msgstr "In"
 
-#: templates/maps/map.html:34
+#: templates/maps/map.html:37
 msgid "Copy link"
 msgstr "Link kopieren"
 
-#: templates/maps/map.html:35
+#: templates/maps/map.html:38
 msgid "Link copied."
 msgstr "Link kopiert."
 
-#: templates/maps/map.html:35
+#: templates/maps/map.html:38
 msgid "Copy the link with Ctrl+C or ⌘C:"
 msgstr "Den Link mit Strg+C oder ⌘C kopieren:"
 
-#: templates/maps/map.html:36
+#: templates/maps/map.html:39
 msgid "Share link"
 msgstr "Link teilen"
 
-#: templates/maps/map.html:36
+#: templates/maps/map.html:39
 msgctxt "map marker"
 msgid "Remove"
 msgstr "Entfernen"
 
-#: templates/maps/map.html:36
+#: templates/maps/map.html:39
 msgctxt "map"
 msgid "Mark"
 msgstr "Markieren"
 
-#: templates/maps/map.html:38
+#: templates/maps/map.html:41
 msgctxt "map marker"
 msgid "Place"
 msgstr "Ort"
 
-#: templates/maps/map.html:39
+#: templates/maps/map.html:42
 msgctxt "map marker"
 msgid "Area"
 msgstr "Bereich"
 
-#: templates/maps/map.html:43 templates/maps/map.html:45
+#: templates/maps/map.html:46 templates/maps/map.html:48
 msgid "Measure"
 msgstr "Messen"
 
-#: templates/maps/map.html:46
+#: templates/maps/map.html:49
 msgid "Distance"
 msgstr "Abstand"
 
-#: templates/maps/map.html:47
+#: templates/maps/map.html:50
 msgctxt "measure"
 msgid "Area"
 msgstr "Fläche"
 
-#: templates/maps/map.html:48
+#: templates/maps/map.html:51
 msgid "Radius"
 msgstr "Radius"
 
-#: templates/maps/map.html:51
+#: templates/maps/map.html:54
 msgid "Stop editing"
 msgstr "Bearbeitung beenden"
 
-#: templates/maps/map.html:51 templates/maps/map.html:65
+#: templates/maps/map.html:54 templates/maps/map.html:68
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: templates/maps/map.html:53 templates/maps/place_inline.html:25
+#: templates/maps/map.html:56 templates/maps/place_inline.html:25
 msgid "Undo"
 msgstr "Rückgängig machen"
 
-#: templates/maps/map.html:54 templates/maps/place_inline.html:26
+#: templates/maps/map.html:57 templates/maps/place_inline.html:26
 msgid "Redo"
 msgstr "Wiederholen"
 
-#: templates/maps/map.html:59
+#: templates/maps/map.html:62
 msgid "Add a position"
 msgstr "Position anlegen"
 
-#: templates/maps/map.html:62 templates/maps/map.html:153
-#: templates/maps/map.html:194 templates/maps/place_inline.html:46
+#: templates/maps/map.html:65 templates/maps/map.html:157
+#: templates/maps/map.html:198 templates/maps/place_inline.html:47
 #: templates/maps/plan_align.html:129
 msgid "Save"
 msgstr "Speichern"
 
-#: templates/maps/map.html:63 templates/maps/map.html:192
+#: templates/maps/map.html:66 templates/maps/map.html:196
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: templates/maps/map.html:65
+#: templates/maps/map.html:68
 msgid "Edit the map"
 msgstr "Karte bearbeiten"
 
-#: templates/maps/map.html:66
+#: templates/maps/map.html:69
 msgid "Manage floor plans"
 msgstr "Grundrisse verwalten"
 
-#: templates/maps/map.html:70
+#: templates/maps/map.html:73
 msgid "No floor plan or position on this level yet."
 msgstr "Auf dieser Ebene gibt es noch keinen Grundriss und keine Position."
 
-#: templates/maps/map.html:70 templates/maps/place_strings.html:1
+#: templates/maps/map.html:73 templates/maps/place_strings.html:1
 msgid "The map could not be loaded."
 msgstr "Die Karte ließ sich nicht laden."
 
-#: templates/maps/map.html:74
+#: templates/maps/map.html:77
 msgid "Choose what to measure."
 msgstr "Auswählen, was gemessen werden soll."
 
-#: templates/maps/map.html:75
+#: templates/maps/map.html:78
 msgid "Click the points of the line; click the last one again to finish."
 msgstr ""
 "Die Punkte der Linie anklicken; zum Abschließen den letzten noch einmal."
 
-#: templates/maps/map.html:76
+#: templates/maps/map.html:79
 msgid "Click the corners; click the first one again to finish."
 msgstr "Die Ecken anklicken; zum Abschließen die erste noch einmal."
 
-#: templates/maps/map.html:77
+#: templates/maps/map.html:80
 msgid "Click the centre, then a point on the circle."
 msgstr "Den Mittelpunkt anklicken, dann einen Punkt auf dem Kreis."
 
-#: templates/maps/map.html:78
+#: templates/maps/map.html:81
 msgid "Drag the points to correct them."
 msgstr "Zum Korrigieren die Punkte ziehen."
 
-#: templates/maps/map.html:79
+#: templates/maps/map.html:82
 msgid "perimeter"
 msgstr "Umfang"
 
-#: templates/maps/map.html:79
+#: templates/maps/map.html:82
 msgid "radius"
 msgstr "Radius"
 
-#: templates/maps/map.html:82
+#: templates/maps/map.html:85
 msgid "Remove all"
 msgstr "Alle entfernen"
 
-#: templates/maps/map.html:83
+#: templates/maps/map.html:86
 msgid "Stop measuring"
 msgstr "Messen beenden"
 
-#: templates/maps/map.html:91
+#: templates/maps/map.html:94
 msgid "Choose what the new position is for."
 msgstr "Wähle, wofür die neue Position ist."
 
-#: templates/maps/map.html:92
+#: templates/maps/map.html:95
 msgid "Click where it is."
 msgstr "Dorthin klicken, wo es ist."
 
-#: templates/maps/map.html:93
+#: templates/maps/map.html:96
 msgid ""
 "Click a corner; then enter width and depth (Enter), or click the opposite "
 "corner."
@@ -1027,17 +1031,17 @@ msgstr ""
 "Eine Ecke anklicken; dann Breite und Tiefe eingeben (Enter) oder die "
 "gegenüberliegende Ecke anklicken."
 
-#: templates/maps/map.html:94
+#: templates/maps/map.html:97
 msgid "Click a corner, then where it lies (or Enter); or enter another size."
 msgstr ""
 "Eine Ecke anklicken, dann die Richtung, in der es liegt (oder Enter); oder "
 "eine andere Größe eingeben."
 
-#: templates/maps/map.html:95
+#: templates/maps/map.html:98
 msgid "Click where its middle is."
 msgstr "Dorthin klicken, wo seine Mitte ist."
 
-#: templates/maps/map.html:96
+#: templates/maps/map.html:99
 msgid ""
 "Click the corners of the area one after the other (the first again to "
 "finish)."
@@ -1045,7 +1049,7 @@ msgstr ""
 "Die Ecken der Fläche nacheinander anklicken (zum Abschließen wieder die "
 "erste)."
 
-#: templates/maps/map.html:97
+#: templates/maps/map.html:100
 msgid ""
 "Click where the middle of the row is; the next locations of its type without "
 "a position follow in the order of their codes."
@@ -1053,18 +1057,18 @@ msgstr ""
 "Die Mitte der Reihe anklicken; die nächsten Standorte seines Typs ohne "
 "Position folgen in der Reihenfolge ihrer Codes."
 
-#: templates/maps/map.html:98
+#: templates/maps/map.html:101
 #, python-brace-format
 msgid ""
 "{width} × {depth} cm, the dimensions of the location (changed on its page)"
 msgstr ""
 "{width} × {depth} cm, die Maße des Standorts (auf seiner Seite änderbar)"
 
-#: templates/maps/map.html:99
+#: templates/maps/map.html:102
 msgid "Drag to change the size"
 msgstr "Ziehen, um die Größe zu ändern"
 
-#: templates/maps/map.html:100
+#: templates/maps/map.html:103
 msgid ""
 "Drag the middle handle to move the row and one of the outer ones to turn it; "
 "then save."
@@ -1072,7 +1076,7 @@ msgstr ""
 "Am mittleren Griff die Reihe verschieben, an einem der äußeren drehen; dann "
 "speichern."
 
-#: templates/maps/map.html:101
+#: templates/maps/map.html:104
 #, python-brace-format
 msgid ""
 "Only {count} locations of this type without a position follow; choose "
@@ -1081,20 +1085,20 @@ msgstr ""
 "Nur {count} Standorte dieses Typs ohne Position folgen; einen anderen ersten "
 "wählen oder weniger."
 
-#: templates/maps/map.html:102
+#: templates/maps/map.html:105
 msgid "Everything of this kind on this level has a position already."
 msgstr "Alles dieser Art auf dieser Ebene hat schon eine Position."
 
-#: templates/maps/map.html:103
+#: templates/maps/map.html:106
 msgid "Choose what it belongs to first."
 msgstr "Erst wählen, wozu es gehört."
 
-#: templates/maps/map.html:104
+#: templates/maps/map.html:107
 msgid "Click a building part or storage unit to change its position."
 msgstr ""
 "Ein Gebäudeteil oder Lagermöbel anklicken, um seine Position zu ändern."
 
-#: templates/maps/map.html:105
+#: templates/maps/map.html:108
 msgid ""
 "Drag the middle handle to move it, one of the outer ones to turn it and a "
 "corner to size it; then save."
@@ -1102,7 +1106,7 @@ msgstr ""
 "Mit dem mittleren Griff verschieben, mit einem der äußeren drehen, an einer "
 "Ecke die Größe ändern; dann speichern."
 
-#: templates/maps/map.html:106
+#: templates/maps/map.html:109
 msgid ""
 "Drag the middle handle to move it and one of the outer ones to turn it; then "
 "save."
@@ -1110,85 +1114,93 @@ msgstr ""
 "Mit dem mittleren Griff verschieben, mit einem der äußeren drehen; dann "
 "speichern."
 
-#: templates/maps/map.html:107
+#: templates/maps/map.html:110
 msgid "Drag the handle; then save."
 msgstr "Den Griff ziehen; dann speichern."
 
-#: templates/maps/map.html:108
+#: templates/maps/map.html:111
 msgid "Edit the position"
 msgstr "Position bearbeiten"
 
-#: templates/maps/map.html:108
+#: templates/maps/map.html:111
 msgid "Not saved:"
 msgstr "Nicht gespeichert:"
 
-#: templates/maps/map.html:109 templates/maps/place_strings.html:1
+#: templates/maps/map.html:112
+msgid "no connection to the server."
+msgstr "keine Verbindung zum Server."
+
+#: templates/maps/map.html:112
+msgid "the server could not save it."
+msgstr "der Server konnte es nicht speichern."
+
+#: templates/maps/map.html:113 templates/maps/place_strings.html:1
 msgid "Snapped. Hold Alt (⌥) while dragging to place without snapping."
 msgstr ""
 "Eingerastet. Mit gedrückter Alt-Taste (⌥) ziehen, um ohne Einrasten zu "
 "platzieren."
 
-#: templates/maps/map.html:113 templates/maps/place_tools.html:3
+#: templates/maps/map.html:117 templates/maps/place_tools.html:3
 msgid "Shape"
 msgstr "Form"
 
-#: templates/maps/map.html:117
+#: templates/maps/map.html:121
 msgid "Row"
 msgstr "Reihe"
 
-#: templates/maps/map.html:121 templates/maps/place_tools.html:12
+#: templates/maps/map.html:125 templates/maps/place_tools.html:12
 msgid "Width"
 msgstr "Breite"
 
-#: templates/maps/map.html:124 templates/maps/place_tools.html:15
+#: templates/maps/map.html:128 templates/maps/place_tools.html:15
 msgid "Depth"
 msgstr "Tiefe"
 
-#: templates/maps/map.html:129
+#: templates/maps/map.html:133
 msgctxt "row"
 msgid "Number"
 msgstr "Anzahl"
 
-#: templates/maps/map.html:131
+#: templates/maps/map.html:135
 msgid "Reverse order"
 msgstr "Reihenfolge umdrehen"
 
-#: templates/maps/map.html:135 templates/maps/place_tools.html:23
+#: templates/maps/map.html:139 templates/maps/place_tools.html:23
 msgid "Turned"
 msgstr "Gedreht"
 
-#: templates/maps/map.html:145
+#: templates/maps/map.html:149
 msgid "Change the location"
 msgstr "Standort ändern"
 
-#: templates/maps/map.html:148
+#: templates/maps/map.html:152
 msgid "Location"
 msgstr "Standort"
 
-#: templates/maps/map.html:149
+#: templates/maps/map.html:153
 msgid "Search the location…"
 msgstr "Standort suchen …"
 
-#: templates/maps/map.html:155 templates/maps/map.html:172
-#: templates/maps/place_inline.html:44
+#: templates/maps/map.html:159 templates/maps/map.html:176
+#: templates/maps/place_inline.html:45
 msgid "Remove position"
 msgstr "Position entfernen"
 
-#: templates/maps/map.html:155
+#: templates/maps/map.html:159
 msgid "Drop the shape"
 msgstr "Form verwerfen"
 
-#: templates/maps/map.html:163
+#: templates/maps/map.html:167
 msgid "Remove the position?"
 msgstr "Position entfernen?"
 
-#: templates/maps/map.html:164 templates/maps/map.html:171
-#: templates/maps/place_inline.html:18 templates/maps/place_inline.html:45
+#: templates/maps/map.html:168 templates/maps/map.html:175
+#: templates/maps/place_inline.html:18 templates/maps/place_inline.html:46
 #: templates/maps/plan_align.html:69
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: templates/maps/map.html:168
+#: templates/maps/map.html:172
 msgid ""
 "It no longer has a position on the map; that is saved at once. The shape "
 "stays, to give it to another location, until it is dropped."
@@ -1197,30 +1209,30 @@ msgstr ""
 "Die Form bleibt, um sie einem anderen Standort zu geben, bis sie verworfen "
 "wird."
 
-#: templates/maps/map.html:182 templates/maps/map.html:183
+#: templates/maps/map.html:186 templates/maps/map.html:187
 msgid "Save the change?"
 msgstr "Änderung speichern?"
 
-#: templates/maps/map.html:183
+#: templates/maps/map.html:187
 msgid "Assign the shape?"
 msgstr "Form zuordnen?"
 
-#: templates/maps/map.html:184 templates/maps/map.html:193
+#: templates/maps/map.html:188 templates/maps/map.html:197
 msgid "Keep editing"
 msgstr "Weiter bearbeiten"
 
-#: templates/maps/map.html:187 templates/maps/map.html:188
+#: templates/maps/map.html:191 templates/maps/map.html:192
 msgid "The position was changed and is not saved yet."
 msgstr "Die Position wurde geändert und ist noch nicht gespeichert."
 
-#: templates/maps/map.html:188
+#: templates/maps/map.html:192
 msgid ""
 "The shape belongs to no location yet: assign it and save it, or discard it."
 msgstr ""
 "Die Form gehört noch zu keinem Standort: zuordnen und speichern oder "
 "verwerfen."
 
-#: templates/maps/map.html:195
+#: templates/maps/map.html:199
 msgid "Assign"
 msgstr "Zuordnen"
 
@@ -1240,22 +1252,23 @@ msgstr "Auf der Karte platzieren"
 msgid "Show on the map"
 msgstr "Auf Karte anzeigen"
 
-#: templates/maps/place_inline.html:31
+#: templates/maps/place_inline.html:32
 #: templates/maps/slots/location_info_body.html:5
+#: templates/maps/slots/result_slides.html:7
 #, python-format
 msgid "Its own position is not known; it is in %(where)s (highlighted)."
 msgstr ""
 "Die genaue Position ist nicht bekannt; es ist in %(where)s (hervorgehoben)."
 
-#: templates/maps/place_inline.html:39
+#: templates/maps/place_inline.html:40
 msgid "Move and save"
 msgstr "Bewegen und speichern"
 
-#: templates/maps/place_inline.html:40
+#: templates/maps/place_inline.html:41
 msgid "Back"
 msgstr "Zurück"
 
-#: templates/maps/place_inline.html:42
+#: templates/maps/place_inline.html:43
 msgid "No position yet."
 msgstr "Noch keine Position."
 
@@ -1625,7 +1638,21 @@ msgstr ""
 "maps.md). Eine Ebene kann mehrere Pläne haben; der neue wird danach "
 "zugeschnitten und ausgerichtet."
 
+#: templates/maps/slots/asset_create.html:4
+msgid "Choose the location first."
+msgstr "Wähle zuerst den Standort."
+
+#: templates/maps/slots/asset_create.html:7
+msgid "Mark where it is on the map (optional)"
+msgstr "Auf der Karte markieren, wo es ist (optional)"
+
+#: templates/maps/slots/asset_move.html:6
+#: templates/maps/slots/location_move.html:7
+msgid "Mark the new place on the map (optional)"
+msgstr "Neuen Platz auf der Karte markieren (optional)"
+
 #: templates/maps/slots/location_info_body.html:4
+#: templates/maps/slots/result_slides.html:4
 #, python-format
 msgid "Map: where %(location)s is"
 msgstr "Karte: wo %(location)s ist"
@@ -1635,100 +1662,100 @@ msgstr "Karte: wo %(location)s ist"
 msgid "Map: %(location)s is in %(where)s"
 msgstr "Karte: %(location)s ist in %(where)s"
 
-#: templates/maps/slots/location_move.html:7
-#: templates/maps/slots/unique_item_move.html:6
-msgid "Mark the new place on the map (optional)"
-msgstr "Neuen Platz auf der Karte markieren (optional)"
-
 #: templates/maps/slots/navbar_item.html:1
 #: templates/maps/slots/navbar_menu.html:1
 msgid "Map"
 msgstr "Karte"
 
-#: templates/maps/slots/result_entry.html:2
-msgid "On the map"
-msgstr "Auf der Karte"
+#: templates/maps/slots/result_slides.html:5
+msgid "Large map"
+msgstr "Große Karte"
 
-#: templatetags/maps_tags.py:41
+#: templates/maps/slots/result_slides.html:7
+#, python-format
+msgid "(its own position is not known; in %(where)s, highlighted)"
+msgstr "(genaue Position nicht bekannt; in %(where)s, hervorgehoben)"
+
+#: templatetags/maps_tags.py:50
 msgid "No background"
 msgstr "Ohne Hintergrund"
 
-#: views.py:192
+#: views.py:193
 #, python-brace-format
 msgid "Plan: {name}"
 msgstr "Plan: {name}"
 
-#: views.py:192
+#: views.py:193
 msgid "Building parts"
 msgstr "Gebäudeteile"
 
-#: views.py:192
+#: views.py:193
 msgid "Storage units"
 msgstr "Lagermöbel"
 
-#: views.py:193
+#: views.py:194
 msgid "Containers"
 msgstr "Behälter"
 
-#: views.py:193
+#: views.py:194
 msgid "Assets"
 msgstr "Einzelobjekte"
 
-#: views.py:193
+#: views.py:194
 msgid "Assets (points)"
 msgstr "Einzelobjekte (Punkte)"
 
-#: views.py:194
+#: views.py:195
 msgid "all"
 msgstr "alle"
 
-#: views.py:221
+#: views.py:222
 msgid "The location the position belonged to does not exist (any more)."
 msgstr "Der Standort, zu dem die Position gehörte, existiert nicht (mehr)."
 
-#: views.py:251
+#: views.py:252
 msgid "The row could not be read."
 msgstr "Die Reihe ist nicht lesbar."
 
-#: views.py:258
+#: views.py:259
 msgid "A location of the row does not exist (any more)."
 msgstr "Einen Standort der Reihe gibt es nicht (mehr)."
 
-#: views.py:513
+#: views.py:530
 msgid "Plan added. Now place it, then crop it to the drawing."
 msgstr ""
 "Plan hinzugefügt. Jetzt ausrichten, dann auf die Zeichnung zuschneiden."
 
-#: views.py:543
+#: views.py:560
 msgid "Place the plan first."
 msgstr "Erst den Plan ausrichten."
 
-#: views.py:570
+#: views.py:587
 msgid "Plan cropped; its placement stays."
 msgstr "Plan zugeschnitten; er bleibt, wo er ausgerichtet war."
 
-#: views.py:570
+#: views.py:587
 msgid "Plan cropped."
 msgstr "Plan zugeschnitten."
 
-#: views.py:575
+#: views.py:592
 #, python-format
 msgid "Plan placed; largest deviation %(residual).2f m."
 msgstr "Plan ausgerichtet; größte Abweichung %(residual).2f m."
 
-#: views.py:576
+#: views.py:593
 msgid "Control points saved."
 msgstr "Passpunkte gespeichert."
 
-#: views.py:579
+#: views.py:596
 msgid "Choose the new file."
 msgstr "Bitte die neue Datei wählen."
 
-#: views.py:582
+#: views.py:599
 msgid "The page is a number from 1."
 msgstr "Die Seite ist eine Zahl ab 1."
 
-#: views.py:586
+#: views.py:603
 msgid ""
 "New source file: the plan keeps its placement and crop, at the same places "
 "on the page. Check them."
@@ -1736,69 +1763,10 @@ msgstr ""
 "Neue Quelldatei: Der Plan behält Ausrichtung und Zuschnitt, an denselben "
 "Stellen der Seite. Bitte prüfen."
 
-#: views.py:587
+#: views.py:604
 msgid "New source file."
 msgstr "Neue Quelldatei."
 
-#: views.py:596
+#: views.py:613
 msgid "Saved."
 msgstr "Gespeichert."
-
-#: templates/maps/slots/result_slides.html
-msgid "Large map"
-msgstr "Große Karte"
-
-#: templates/maps/slots/result_slides.html
-#, python-format
-msgid "(its own position is not known; in %(where)s, highlighted)"
-msgstr "(genaue Position nicht bekannt; in %(where)s, hervorgehoben)"
-
-#~ msgid "Done"
-#~ msgstr "Fertig"
-
-#~ msgid "New position"
-#~ msgstr "Neue Position"
-
-#~ msgid "Empty: the default of the location type."
-#~ msgstr "Leer: die übliche Größe des Standorttyps."
-
-#~ msgid "New point"
-#~ msgstr "Neuer Punkt"
-
-#~ msgid "New rectangle"
-#~ msgstr "Neues Rechteck"
-
-#~ msgid "New area"
-#~ msgstr "Neues Polygon"
-
-#~ msgid "New row"
-#~ msgstr "Neue Reihe"
-
-#~ msgid "Click where it is, then choose what it belongs to."
-#~ msgstr "Dorthin klicken, wo es ist; dann wählen, wozu es gehört."
-
-#~ msgid ""
-#~ "Click two opposite corners, or drag from one to the other; then choose "
-#~ "what it belongs to."
-#~ msgstr ""
-#~ "Zwei gegenüberliegende Ecken anklicken oder von einer zur anderen ziehen; "
-#~ "dann wählen, wozu es gehört."
-
-#~ msgid ""
-#~ "Click the corners of the area one after the other (the first again to "
-#~ "finish), then choose what it belongs to."
-#~ msgstr ""
-#~ "Die Ecken des Polygons nacheinander anklicken (zum Abschließen wieder die "
-#~ "erste), dann wählen, wozu es gehört."
-
-#: permissions.py
-msgid "You do not have permission to change assets."
-msgstr "Du darfst keine Einzelobjekte ändern."
-
-#: templates/maps/slots/asset_create.html
-msgid "Choose the location first."
-msgstr "Wähle zuerst den Standort."
-
-#: templates/maps/slots/asset_create.html
-msgid "Mark where it is on the map (optional)"
-msgstr "Auf der Karte markieren, wo es ist (optional)"

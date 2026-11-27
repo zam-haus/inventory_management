@@ -281,7 +281,7 @@ def design_preview(request):
     medium = editor.medium_for(request.POST.get("medium"))
     image, problems, canvas = editor.preview(request.POST.get("description", ""), variables, medium, (
         request.POST.get("print_color", ""), request.POST.get("background_color", "")))
-    data = {"problems": [{"line": problem.line, "message": problem.message} for problem in problems],
+    data = {"ok": True, "problems": [{"line": problem.line, "message": problem.message} for problem in problems],
             "records": [name for name, _subject in records], "image": None}
     if image is not None:
         data["image"] = "data:image/png;base64," + base64.b64encode(png(image, canvas.dpi)).decode("ascii")

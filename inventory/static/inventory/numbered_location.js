@@ -26,26 +26,22 @@
 
     const fields = form.querySelector('[data-numbering-fields]');
     const button = form.querySelector('[data-numbering-submit-button]');
-    let loading = null;
+    const load = window.ZamRequests.partLoader();
     async function choose(type) {
-        loading?.abort();
-        loading = new AbortController();
         const url = new URL(form.dataset.fieldsUrl, window.location.href);
         url.searchParams.set('type', type);
         fields.setAttribute('aria-busy', 'true');
         button.disabled = true;
         try {
-            const response = await fetch(`${url}&partial=1`, {signal: loading.signal, credentials: 'same-origin'});
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const part = document.createElement('div');
-            part.innerHTML = await response.text();
+            part.innerHTML = await load(`${url}&partial=1`);
             const label = part.querySelector('template[data-numbering-submit]');
             if (label) button.replaceChildren(label.content);
             fields.replaceChildren(...part.children);
             window.history.replaceState(window.history.state, '', url);
             update();
         } catch (failure) {
-            if (failure.name !== 'AbortError') window.location.assign(url);  // the page for that type, as without JavaScript
+            if (!window.ZamRequests.cancelled(failure)) window.location.assign(url);  // the page for that type, as without JavaScript
         } finally {
             fields.removeAttribute('aria-busy');
             button.disabled = false;

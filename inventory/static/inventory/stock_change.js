@@ -289,22 +289,15 @@
         setBusy(true);
         const controller = new AbortController();
         const timer = window.setTimeout(() => controller.abort(), 20000);
-        let data = null;
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: new FormData(form), credentials: 'same-origin',
-                headers: {Accept: 'application/json'}, signal: controller.signal,
-            });
-            data = await response.json().catch(() => null);
-            if (data && data.ok) {
-                // Also when the dialog was closed meanwhile: the stock has changed.
-                go(data.url);
-                return;
-            }
-            if (data && data.errors) showErrors(data.errors);
-            else showError(text.labelError);
-        } catch {
-            showError(text.labelNetworkError);
+            const data = await window.ZamRequests.postForm(form.action, new FormData(form), {signal: controller.signal});
+            // Also when the dialog was closed meanwhile: the stock has changed.
+            go(data.url);
+            return;
+        } catch (refusal) {
+            if (refusal.network) showError(text.labelNetworkError);
+            else if (refusal.errors) showErrors(refusal.errors);
+            else showError(refusal.message || text.labelError);
         } finally {
             window.clearTimeout(timer);
         }

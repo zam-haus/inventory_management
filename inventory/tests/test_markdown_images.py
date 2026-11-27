@@ -54,7 +54,7 @@ class MarkdownImageTests(InventoryFixture, TestCase):
         self.client.force_login(self.writer)
         response = self.upload(image_file())
         image = MarkdownImage.objects.get()
-        self.assertEqual(response.json(), {"url": image.image.url})
+        self.assertEqual(response.json(), {"ok": True, "url": image.image.url})
         self.assertTrue(image.image.url.startswith(markdown.image_url_prefix()))
         self.assertEqual(image.uploaded_by, self.writer)
         html = render(f"Look: ![front]({image.image.url})")

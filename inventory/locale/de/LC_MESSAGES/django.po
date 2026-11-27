@@ -807,6 +807,9 @@ msgstr "Speichern fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut
 msgid "Please correct the errors below."
 msgstr "Bitte korrigiere die folgenden Fehler."
 
+msgid "The overview could not be saved. Please try again later."
+msgstr "Die Übersicht ließ sich nicht speichern. Bitte versuche es später noch einmal."
+
 msgid "Overview photo preview"
 msgstr "Vorschau des Übersichtsfotos"
 
