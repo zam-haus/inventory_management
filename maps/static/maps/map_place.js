@@ -98,8 +98,7 @@
     };
 
     Placer.prototype.readSize = function () {
-        var width = Number(this.widthInput.value), depth = Number(this.depthInput.value);
-        this.size = width > 0 && depth > 0 ? [width / 100, depth / 100] : null;
+        this.size = ZamMap.sizeFromFields(this.widthInput, this.depthInput);
     };
 
     Placer.prototype.sayWhatToDo = function () {
@@ -180,14 +179,12 @@
             self.root.querySelectorAll('[data-place-kind-label]').forEach(function (label) {
                 label.hidden = kinds.indexOf(label.dataset.placeKindLabel) < 0;
             });
-            self.widthInput.value = self.size ? Math.round(self.size[0] * 100) : '';
-            self.depthInput.value = self.size ? Math.round(self.size[1] * 100) : '';
+            ZamMap.sizeToFields(self.size, self.widthInput, self.depthInput);
             // A location with dimensions has that size (views.place_context: size_fixed); changed on its page.
             self.widthInput.disabled = self.depthInput.disabled = Boolean(own.size_fixed);
             self.root.querySelector('[data-place-size-fixed]').hidden = !own.size_fixed;
             // The type's usual size as a hint (admin: the location type's map settings).
-            self.widthInput.placeholder = own.type_size ? Math.round(own.type_size[0] * 100) : '';
-            self.depthInput.placeholder = own.type_size ? Math.round(own.type_size[1] * 100) : '';
+            ZamMap.sizeToFields(own.type_size, self.widthInput, self.depthInput, 'placeholder');
             self.checkKind();
             if (!context.data_url) {
                 self.say(strings.noLevel);
@@ -267,9 +264,8 @@
 
     Placer.prototype.drawnCorners = function (drawn) {
         this.center = drawn.center;
-        this.size = drawn.size.map(function (metres) { return Math.max(1, Math.round(metres * 100)) / 100; });
-        this.widthInput.value = Math.round(this.size[0] * 100);
-        this.depthInput.value = Math.round(this.size[1] * 100);
+        this.size = ZamMap.wholeCentimetres(drawn.size);
+        ZamMap.sizeToFields(this.size, this.widthInput, this.depthInput);
         this.changed = true;
         this.redraw();
         this.sayWhatToDo();
@@ -386,8 +382,7 @@
         this.kind = state.kind;
         this.checkKind();
         this.size = state.size && state.size.slice();
-        this.widthInput.value = this.size ? Math.round(this.size[0] * 100) : '';
-        this.depthInput.value = this.size ? Math.round(this.size[1] * 100) : '';
+        ZamMap.sizeToFields(this.size, this.widthInput, this.depthInput);
         this.rotation = state.rotation;
         this.center = state.center ? L.latLng(state.center[0], state.center[1]) : null;
         if (rings && this.area && this.s && this.s.area === this.area) {
@@ -454,12 +449,9 @@
     // The fields saved with a location's or asset's position (LocationShapeView, ItemPositionView,
     // positions.placement_from).
     Placer.prototype.fields = function (geometry) {
-        var fields = {map_geometry: geometry, map_rotation: this.rotation,
-            map_kind: this.kind === 'area' ? 'area' : (this.isRectangle() ? 'rectangle' : 'point')};
-        if (this.isRectangle()) {
-            fields.map_width_cm = Math.round(this.size[0] * 100);
-            fields.map_depth_cm = Math.round(this.size[1] * 100);
-        }
+        var fields = ZamMap.placementFields({area: this.kind === 'area' ? this.area : null, center: this.center,
+            size: this.isRectangle() ? this.size : null, rotation: this.rotation});
+        fields.map_geometry = geometry;  // "" removes the position
         return fields;
     };
 

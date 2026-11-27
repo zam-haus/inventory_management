@@ -8,7 +8,7 @@ from inventory.change_log import stamp
 from inventory.models import Location, Asset
 from inventory.permissions import asset_move_denied, location_move_denied
 
-from .. import permissions
+from .. import permissions, styles
 from ..levels import Tree
 from ..models import BackgroundLayer, FloorPlan, LocationShape, AssetPosition
 from ..positions import last_set
@@ -43,11 +43,12 @@ def map_placeable(obj):
 
 @register.simple_tag
 def map_config():
-    """The background layers (admin: Background layers) and start view for the map scripts (map.js), as
-    <script id="map-config">."""
+    """The background layers (admin: Background layers), start view and styles (styles.py) for the map scripts
+    (map.js), as <script id="map-config">."""
     layers = [{"name": layer.name, "url": layer.url, "attribution": layer.attribution, "max_zoom": layer.max_zoom,
                "default": layer.is_default} for layer in BackgroundLayer.objects.filter(active=True)]
-    return json_script({"layers": layers, "start": settings.MAPS_START, "none": _("No background")}, "map-config")
+    return json_script({"layers": layers, "start": settings.MAPS_START, "none": _("No background"),
+                        **styles.for_scripts()}, "map-config")
 
 
 class _Index:

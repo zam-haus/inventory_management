@@ -19,7 +19,7 @@ from inventory.label_ids.testing import make_id
 from inventory.models import ChangeLog, Location, LocationType
 from PIL import Image
 
-from .. import geo, positions, render
+from .. import geo, positions, preview, render, styles
 from ..models import BackgroundLayer, FloorPlan, ItemMap, LocationShape, LocationTypeMap, SurveyedPoint
 from .test_geo import CENTER, local_point
 from .test_positions import Building
@@ -85,6 +85,10 @@ class MapViewTests(Building, TestCase):
         config = json.loads(page.content.decode().split('<script id="map-config" type="application/json">')[1]
                             .split("</script>")[0])
         self.assertEqual([layer["default"] for layer in config["layers"] if layer.get("default")], [True])
+        # The styles the link pictures draw with as well (styles.py; map.js and map_mark.js have no copy).
+        self.assertEqual((config["styles"], config["item_point"], config["mark"]),
+                         (styles.STYLES, styles.ITEM_POINT, styles.MARK))
+        self.assertIs(preview.STYLES, styles.STYLES)
         BackgroundLayer.objects.update(active=False)
         page = self.client.get(reverse("maps:level", args=[-1]))
         self.assertContains(page, '"layers": []')

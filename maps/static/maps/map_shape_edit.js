@@ -434,7 +434,7 @@
                     return;
                 }
                 s.center = drawn.center;
-                s.size = drawn.size.map(function (metres) { return Math.max(1, Math.round(metres * 100)) / 100; });
+                s.size = wholeCentimetres(drawn.size);
                 s.handle.setLatLng(s.center);
                 follow(s);
                 call('sized', s);
@@ -654,6 +654,48 @@
         });
     }
 
+    // Sizes are kept in metres here, and shown and saved in whole centimetres.
+    function cm(metres) {
+        return Math.round(metres * 100);
+    }
+
+    // [width, depth] in metres from two fields in centimetres; null unless both are above 0.
+    function sizeFromFields(widthInput, depthInput) {
+        var width = Number(widthInput.value), depth = Number(depthInput.value);
+        return width > 0 && depth > 0 ? [width / 100, depth / 100] : null;
+    }
+
+    // A size into two fields in centimetres (empty without one); `attribute` "placeholder" for a hint.
+    function sizeToFields(size, widthInput, depthInput, attribute) {
+        widthInput[attribute || 'value'] = size ? cm(size[0]) : '';
+        depthInput[attribute || 'value'] = size ? cm(size[1]) : '';
+    }
+
+    // A size drawn on the map, in whole centimetres (at least one).
+    function wholeCentimetres(size) {
+        return size.map(function (metres) { return Math.max(1, cm(metres)) / 100; });
+    }
+
+    // The fields a position is saved with (positions.placement_from: map_geometry, map_kind, map_rotation and for a
+    // rectangle map_width_cm, map_depth_cm; a row of LocationShapeRowView names them without "map_"): an area's
+    // outline, else its centre as the geometry ("" without either); `shape` as the editor's state {area (an
+    // L.Polygon), center, size (in m: a rectangle), rotation}.
+    function placementFields(shape, prefix) {
+        prefix = prefix === undefined ? 'map_' : prefix;
+        var fields = {}, center = shape.center;
+        var geometry = shape.area ? shape.area.toGeoJSON().geometry
+            : center ? {type: 'Point', coordinates: [center.lng, center.lat]} : null;
+        fields[prefix + 'geometry'] = geometry ? JSON.stringify(geometry) : '';
+        fields[prefix + 'kind'] = shape.area ? 'area' : shape.size ? 'rectangle' : 'point';
+        fields[prefix + 'rotation'] = shape.rotation || 0;
+        if (!shape.area && shape.size) {
+            fields[prefix + 'width_cm'] = cm(shape.size[0]);
+            fields[prefix + 'depth_cm'] = cm(shape.size[1]);
+        }
+        return fields;
+    }
+
     Object.assign(ZamMap, {shapeEditor: shapeEditor, editSteps: editSteps, editKeys: editKeys,
-        AREA_EDITING: AREA_EDITING, editBox: overlay, showBox: showAt});
+        AREA_EDITING: AREA_EDITING, editBox: overlay, showBox: showAt, cm: cm, sizeFromFields: sizeFromFields,
+        sizeToFields: sizeToFields, wholeCentimetres: wholeCentimetres, placementFields: placementFields});
 })();

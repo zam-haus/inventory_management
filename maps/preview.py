@@ -38,6 +38,7 @@ from inventory.models import Location, Asset
 
 from . import geo, levels
 from .models import FloorPlan, LocationShape, AssetPosition
+from .styles import ITEM_POINT, MARK, STYLES
 
 RENDER_VERSION = 2  # raise when the drawing changes: kept pictures are made anew
 WIDTH, HEIGHT = 1200, 630
@@ -52,16 +53,9 @@ FOLDER = "map_previews"
 KEEP = timedelta(days=90)
 SWEEP_EVERY = timedelta(days=1)
 
-# As map.js: STYLES, ITEM_POINT, HIGHLIGHT, the white casing under areas, the marking's colour (map_mark.js).
-STYLES = {
-    "space": {"color": "#1f2937", "weight": 2, "fillColor": "#9ca3af", "fillOpacity": 0.12},
-    "storage_unit": {"color": "#b35c00", "weight": 1.5, "fillColor": "#fd7e14", "fillOpacity": 0.45},
-    "container": {"color": "#0b5ed7", "weight": 1.5, "fillColor": "#6ea8fe", "fillOpacity": 0.45},
-    "item": {"color": "#0f766e", "weight": 1.5, "fillColor": "#2dd4bf", "fillOpacity": 0.35},
-}
-ITEM_POINT = {"color": "#ffffff", "weight": 1.5, "opacity": 1, "fillColor": "#0f766e", "fillOpacity": 0.95, "radius": 5}
+# The map's styles and the marking's colour as the map draws them (styles.py); what a link names stands out in a
+# picture, which has no popup to show it, and the titles have a colour of their own.
 HIGHLIGHT = {"color": "#d63384", "weight": 4, "fillOpacity": 0.35}
-MARK = "#d6336c"
 LABEL = "#495057"
 
 FEATURE_ID = re.compile(r"^(loc|item):(\d+)$")

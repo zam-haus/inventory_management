@@ -17,7 +17,7 @@
     var map = page.map, strings = toggleButton.dataset, label = toggleButton.querySelector('[data-mark-label]');
     var labelText = label.textContent;
     var measureButton = document.querySelector('[data-map-measure-toggle]');
-    var COLOUR = '#d6336c', FINISH_PIXELS = 10;
+    var COLOUR = ZamMap.MARK, FINISH_PIXELS = 10;  // maps/styles.py, as the link pictures
     // The marking: {kind: 'point' or 'area', layer, level: its level's number}; its text (null: "Here").
     var marked = null, text = null;
     var armed = null, corners = [], sketch = null, asked = 0;

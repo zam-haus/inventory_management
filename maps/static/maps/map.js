@@ -4,15 +4,6 @@
 (function () {
     'use strict';
 
-    var STYLES = {
-        space: {color: '#1f2937', weight: 2, fillColor: '#9ca3af', fillOpacity: 0.12},
-        storage_unit: {color: '#b35c00', weight: 1.5, fillColor: '#fd7e14', fillOpacity: 0.45},
-        container: {color: '#0b5ed7', weight: 1.5, fillColor: '#6ea8fe', fillOpacity: 0.45},
-        // Assets in petrol, a colour of their own that does not shout: rectangles and polygons lightly filled,
-        // as storage units; points solid with a white rim, visible on aerial photos too (ITEM_POINT).
-        item: {color: '#0f766e', weight: 1.5, fillColor: '#2dd4bf', fillOpacity: 0.35}
-    };
-    var ITEM_POINT = {color: '#ffffff', weight: 1.5, opacity: 1, fillColor: '#0f766e', fillOpacity: 0.95, radius: 5};
     // What is clicked on the map (while its popup is open) and what a link names: a wide white halo under it, its own
     // outline twice as thick (select). It keeps its colours, so one still sees what kind of thing it is.
     var HALO_PIXELS = 8;
@@ -83,8 +74,11 @@
         }
     });
 
+    // The background layers, start view and styles (maps_tags.map_config; the styles in maps/styles.py, which the
+    // link pictures draw with as well): by category, assets that are points, the marking's colour.
     var CONFIG_ELEMENT = document.getElementById('map-config');
     var CONFIG = CONFIG_ELEMENT ? JSON.parse(CONFIG_ELEMENT.textContent) : {layers: [], start: [49.6, 11.0, 17]};
+    var STYLES = CONFIG.styles || {}, ITEM_POINT = CONFIG.item_point || {};
     var BASE_KEY = 'zam-map-background';
 
     function storedBase() {
@@ -1055,7 +1049,7 @@
     window.ZamMap = {create: create, draw: draw, planLayer: planLayer, load: load, highlight: highlight, reveal: reveal,
         focus: focus, focusAll: focusAll, unselect: unselect, openPopupAbove: openPopupAbove,
         stackControl: stackControl,
-        filterStacks: filterStacks, layerControl: layerControl, STYLES: STYLES, ITEM_POINT: ITEM_POINT,
+        filterStacks: filterStacks, layerControl: layerControl, STYLES: STYLES, ITEM_POINT: ITEM_POINT, MARK: CONFIG.mark,
         cornerDrawing: cornerDrawing,
         geometry: {metresPerDegree: metresPerDegree, distance: distance, offset: offset, rectangle: rectangle,
             fromCorners: fromCorners, planRotation: planRotation,

@@ -314,8 +314,7 @@
         stepped: function () { record(); },
         resizable: true, sizeHandle: strings.sizeHandle,
         sized: function (s) {
-            widthInput.value = Math.round(s.size[0] * 100);
-            depthInput.value = Math.round(s.size[1] * 100);
+            ZamMap.sizeToFields(s.size, widthInput, depthInput);
             showPending();
         },
         followed: function (s) {
@@ -412,8 +411,8 @@
         sizeBox.hidden = !rectangle || selected.sizeFixed;
         fixedText.hidden = !rectangle || !selected.sizeFixed;
         if (selected.sizeFixed && selected.size) {
-            fixedText.textContent = strings.sizeFixed.replace('{width}', Math.round(selected.size[0] * 100))
-                .replace('{depth}', Math.round(selected.size[1] * 100));
+            fixedText.textContent = strings.sizeFixed.replace('{width}', ZamMap.cm(selected.size[0]))
+                .replace('{depth}', ZamMap.cm(selected.size[1]));
         }
         countBox.hidden = !selected.count;
         if (selected.count) {
@@ -421,8 +420,7 @@
             reverseButton.setAttribute('aria-pressed', selected.reversed ? 'true' : 'false');
             reverseButton.classList.toggle('active', selected.reversed);
         }
-        widthInput.value = selected.size ? Math.round(selected.size[0] * 100) : '';
-        depthInput.value = selected.size ? Math.round(selected.size[1] * 100) : '';
+        ZamMap.sizeToFields(selected.size, widthInput, depthInput);
         rotationBox.hidden = !rectangle;
         rotationInput.value = Math.round(selected.rotation || 0);
         rotationOutput.textContent = Math.round(selected.rotation || 0) + '°';
@@ -430,14 +428,14 @@
 
     [widthInput, depthInput].forEach(function (input) {
         input.addEventListener('input', function () {
-            var width = Number(widthInput.value), depth = Number(depthInput.value);
+            var size = ZamMap.sizeFromFields(widthInput, depthInput);
             if (selected && selected.awaitingCorners) {  // a new rectangle: of this size, or by its corners
-                selected.size = width > 0 && depth > 0 ? [width / 100, depth / 100] : null;
+                selected.size = size;
                 cornerTool.preview();
                 return;
             }
-            if (selected && selected.size && !selected.sizeFixed && width > 0 && depth > 0) {
-                selected.size = [width / 100, depth / 100];
+            if (selected && selected.size && !selected.sizeFixed && size) {
+                selected.size = size;
                 selected.sizeChanged = true;
                 if (selected.shape) {
                     follow();
@@ -556,7 +554,7 @@
         done: function (drawn) {
             selected.awaitingCorners = false;
             selected.center = drawn.center;
-            selected.size = drawn.size.map(function (metres) { return Math.max(1, Math.round(metres * 100)) / 100; });
+            selected.size = ZamMap.wholeCentimetres(drawn.size);
             selected.sizeChanged = true;  // drawn: not the usual size of what is chosen
             placed();
         }
@@ -716,10 +714,8 @@
         var body = new FormData();
         body.append('csrfmiddlewaretoken', bar.querySelector('[name=csrfmiddlewaretoken]').value);
         body.append('rows', JSON.stringify(shapes.centers(selected, selected.center).map(function (middle, index) {
-            var size = rowSize(locations[index]);
-            return {pk: locations[index].pk, kind: 'rectangle', rotation: selected.rotation,
-                geometry: JSON.stringify({type: 'Point', coordinates: [middle.lng, middle.lat]}),
-                width_cm: Math.round(size[0] * 100), depth_cm: Math.round(size[1] * 100)};
+            return Object.assign({pk: locations[index].pk}, ZamMap.placementFields(
+                {center: middle, size: rowSize(locations[index]), rotation: selected.rotation}, ''));
         })));
         return send(strings.rowUrl, body);
     }
@@ -746,15 +742,8 @@
                 body.append('take_from', p.pk);
             }
         }
-        var geojson = selected.area ? selected.area.toGeoJSON().geometry :
-            {type: 'Point', coordinates: [selected.center.lng, selected.center.lat]};
-        body.append('map_geometry', JSON.stringify(geojson));
-        body.append('map_kind', selected.area ? 'area' : selected.size ? 'rectangle' : 'point');
-        body.append('map_rotation', selected.rotation || 0);
-        if (selected.size) {
-            body.append('map_width_cm', Math.round(selected.size[0] * 100));
-            body.append('map_depth_cm', Math.round(selected.size[1] * 100));
-        }
+        var fields = ZamMap.placementFields(selected);
+        Object.keys(fields).forEach(function (name) { body.append(name, fields[name]); });
         return send(url, body);
     }
 
