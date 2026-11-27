@@ -721,9 +721,6 @@ msgstr "Du hast keine Berechtigung, diesen Eintrag zu löschen."
 msgid "You do not have permission to move this entry."
 msgstr "Du hast keine Berechtigung, diesen Eintrag zu bewegen."
 
-msgid "You do not have permission for the selected action."
-msgstr "Du hast keine Berechtigung für die ausgewählte Aktion."
-
 msgid "Location history"
 msgstr "Standortverlauf"
 

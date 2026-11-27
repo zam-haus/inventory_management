@@ -21,7 +21,7 @@ from dal import autocomplete
 from .help_views import help_link
 from .keyboard_layouts import layout_corrections
 from .location_lookup import scan_prefixes
-from .permissions import location_deletion_denied
+from .permissions import dissolution_step_denied
 from .models import (
     USAGE_LEVEL_DESCRIPTIONS, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,
     Asset, UsageLevel, LabelId, LogbookEntry, LogbookFile,
@@ -881,15 +881,9 @@ class DissolveLocationForm(Form):
         self.can_delete_rows = False
         for row in plan.rows:
             key = row["key"]
-            model = "location" if row["kind"] == "location" else "itemlocation"
-            if row["kind"] == "location":
-                delete_denied = location_deletion_denied(user, row["object"])
-            elif not user.has_perm("inventory.delete_itemlocation"):
-                delete_denied = _("You do not have permission to delete this entry.")
-            else:
-                delete_denied = None
-            can_delete = delete_denied is None
-            can_move = user.has_perm(f"inventory.change_{model}")
+            delete_denied = dissolution_step_denied(user, row["kind"], row["object"], "delete")
+            move_denied = dissolution_step_denied(user, row["kind"], row["object"], "move")
+            can_delete, can_move = delete_denied is None, move_denied is None
             self.can_move_rows |= can_move
             self.can_delete_rows |= can_delete
             self.fields[key + "_delete"] = BooleanField(label=_("Delete"), required=False, disabled=not can_delete)
@@ -901,7 +895,7 @@ class DissolveLocationForm(Form):
             self.fields[key + "_destination"] = destination_field(queryset)
             if not can_move:
                 self.fields[key + "_destination"].widget.attrs["data-move-forbidden"] = "true"
-                self.fields[key + "_destination"].widget.attrs["title"] = _("You do not have permission to move this entry.")
+                self.fields[key + "_destination"].widget.attrs["title"] = move_denied
             if not can_move or (self.is_bound and self[key + "_delete"].value()):
                 self.fields[key + "_destination"].disabled = True
             self.rows.append({**row, "delete": self[key + "_delete"], "destination": self[key + "_destination"]})
@@ -915,12 +909,8 @@ class DissolveLocationForm(Form):
             destination = cleaned.get(key + "_destination")
             # Without a destination or deletion an entry stays where it is.
             action = "delete" if cleaned.get(key + "_delete") else "move" if destination else "keep"
-            model = "location" if row["kind"] == "location" else "itemlocation"
-            verb = "delete" if action == "delete" else "change"
-            if action != "keep" and not self.user.has_perm(f"inventory.{verb}_{model}"):
-                self.add_error(None, _("You do not have permission for the selected action."))
-            elif action == "delete" and row["kind"] == "location" and location_deletion_denied(self.user, row["object"]):
-                self.add_error(None, location_deletion_denied(self.user, row["object"]))
+            if denied := dissolution_step_denied(self.user, row["kind"], row["object"], action):
+                self.add_error(None, denied)
             operations.append([row["kind"], row["object"].pk, action, destination.pk if action == "move" else None])
         deleted = self.plan.deleted_locations(operations)
         for row, (kind, _pk, action, destination) in zip(self.plan.rows, operations):

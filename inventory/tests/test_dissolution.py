@@ -389,6 +389,27 @@ class MoveContentsTests(DissolutionTestCase):
         response = self.post({("location", self.child): self.destination}, delete="1")
         self.assertContains(response, "Assets are still stored here.")
 
+    def test_one_rule_for_every_step(self):
+        """The form's rows, its check and the confirmation ask the same (permissions.dissolution_step_denied)."""
+        from django.core.exceptions import PermissionDenied
+        from ..permissions import dissolution_step_denied, require_dissolution_permissions
+        mover = get_user_model().objects.create_user(username="mover")
+        mover.user_permissions.add(Permission.objects.get(content_type__app_label="inventory", codename="change_itemlocation"))
+        mover = get_user_model().objects.get(pk=mover.pk)  # without the cached permissions
+        self.assertIsNone(dissolution_step_denied(mover, "item", self.stock, "move"))
+        self.assertIsNone(dissolution_step_denied(mover, "location", self.child, "keep"))
+        self.assertEqual(dissolution_step_denied(mover, "item", self.stock, "delete"),
+                         "You do not have permission to delete this entry.")
+        self.assertEqual(dissolution_step_denied(mover, "location", self.child, "move"),
+                         "You do not have permission to move this entry.")
+        self.assertEqual(dissolution_step_denied(mover, "location", self.child, "delete"),
+                         "You do not have permission to delete this location.")
+        require_dissolution_permissions(mover, [["item", self.stock.pk, "move", self.destination.pk]], delete_root=False)
+        for operation in (["location", self.child.pk, "move", self.destination.pk], ["item", self.stock.pk, "delete", None],
+                          ["location", self.child.pk, "delete", None]):
+            with self.subTest(operation=operation), self.assertRaises(PermissionDenied):
+                require_dissolution_permissions(mover, [operation], delete_root=False)
+
     def test_moving_contents_needs_no_delete_permission(self):
         mover = get_user_model().objects.create_user(username="mover")
         mover.user_permissions.add(Permission.objects.get(content_type__app_label="inventory", codename="change_itemlocation"))

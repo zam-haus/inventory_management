@@ -136,8 +136,8 @@ class AdminOnlyTypeTests(TestCase):
         self.assertIn('id="location-overview-editor"', crate_page)
 
     def test_deleting_is_left_to_the_admin(self):
-        from ..permissions import can_delete_location
-        self.assertFalse(can_delete_location(self.member, self.room))
+        from ..permissions import location_deletion_denied
+        self.assertTrue(location_deletion_denied(self.member, self.room))
 
 
 class NumberRangeTests(TestCase):

@@ -149,25 +149,37 @@ def location_deletion_denied(user, location):
     return None
 
 
-def can_delete_location(user, location):
-    return location_deletion_denied(user, location) is None
+def dissolution_step_denied(user, kind, obj, action):
+    """Why `user` may not do `action` with a row of a dissolution plan (dissolution.DissolutionPlan), or None: `kind`
+    "location" (`obj` the location) or "item" (`obj` its stock entry), `action` "move", "delete" or "keep" (always
+    allowed). The one rule for the form's rows, its check and the confirmation (require_dissolution_permissions)."""
+    if action == "keep":
+        return None
+    if action == "delete":
+        if kind == "location":
+            return location_deletion_denied(user, obj)
+        if not user.has_perm("inventory.delete_itemlocation"):
+            return _("You do not have permission to delete this entry.")
+        return None
+    if not user.has_perm("inventory.change_location" if kind == "location" else "inventory.change_itemlocation"):
+        return _("You do not have permission to move this entry.")
+    return None
 
 
 def require_dissolution_permissions(user, operations, delete_root=True, root=None):
-    permissions = {"inventory.delete_location"} if delete_root else set()
-    for kind, _pk, action, _destination in operations:
-        if action == "keep":
-            continue
-        model = "location" if kind == "location" else "itemlocation"
-        verb = "delete" if action == "delete" else "change"
-        permissions.add(f"inventory.{verb}_{model}")
-    if not user.has_perms(permissions):
-        raise PermissionDenied
+    """Raises PermissionDenied unless `user` may do every one of `operations` ([kind, pk, action, destination]) and,
+    with `delete_root`, delete `root`."""
     from .models import Location
-    deleted = {pk for kind, pk, action, _destination in operations if kind == "location" and action == "delete"}
-    if delete_root and root is not None:
-        deleted.add(root.pk)
-    if any(not can_delete_location(user, location) for location in Location.objects.filter(pk__in=deleted).select_related("type")):
+    deleted = [pk for kind, pk, action, _destination in operations if kind == "location" and action == "delete"]
+    locations = Location.objects.select_related("type").in_bulk(deleted)
+    for kind, pk, action, _destination in operations:
+        obj = locations.get(pk) if kind == "location" else None
+        if kind == "location" and action == "delete" and obj is None:
+            continue  # gone meanwhile: the plan's fingerprint no longer matches
+        if dissolution_step_denied(user, kind, obj, action):
+            raise PermissionDenied
+    if delete_root and (root is None and not user.has_perm("inventory.delete_location")
+                        or root is not None and location_deletion_denied(user, root)):
         raise PermissionDenied
 
 
