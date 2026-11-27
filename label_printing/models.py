@@ -310,7 +310,7 @@ class Printer(models.Model):
             return []
         stocks = list(LabelStock.objects.filter(language=self.language, tape_mm=tape["tape_mm"]).values(
             "pk", "background_color", "print_color", "description", "in_stock").order_by("pk"))
-        stocks = [stock for stock in stocks if all(stock[key] in ("", tape[key])
+        stocks = [stock for stock in stocks if all(colours_match(stock[key], tape[key])
                                                    for key in ("background_color", "print_color"))] or stocks
         stocks = [stock for stock in stocks if tape_kind_fits(stock["description"], tape["media_type"])] or stocks
         stocks.sort(key=lambda stock: (not stock["in_stock"], not stock["description"].startswith("Standard")))
@@ -366,6 +366,19 @@ class Printer(models.Model):
         if status.get("errors"):
             return messages.describe(status["errors"][0])
         return " ".join(str(part) for part in (_("Ready."), loaded_text(status)) if part)
+
+
+def colour_name(name):
+    """A colour as label material and Brother printers name it, without what the brackets say about its surface or
+    kind ("weiß (matt)", "gelb (Flexi)": "weiß", "gelb"), in lower case; "" for none."""
+    return " ".join(re.sub(r"\([^)]*\)", " ", name or "").casefold().split())
+
+
+def colours_match(stock_colour, reported):
+    """Whether label material of this colour can be what a printer reported; "" on either side (none set, or the
+    printer cannot tell): yes."""
+    stock_colour, reported = colour_name(stock_colour), colour_name(reported)
+    return not stock_colour or not reported or stock_colour == reported
 
 
 def reported_tape(status):

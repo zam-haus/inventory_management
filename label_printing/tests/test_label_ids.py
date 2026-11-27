@@ -80,6 +80,7 @@ class LabelIdPrintingTests(SimulatedPrinters, TestCase):
 
     def setUp(self):
         super().setUp()
+        self.brother_state.tape_color = 0x06  # yellow, as the tape (every ZAMid on yellow)
         self.client.force_login(self.user)
 
     def test_printed_at_is_set_once_printed(self):

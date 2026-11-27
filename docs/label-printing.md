@@ -434,7 +434,9 @@ back or gets other labels just takes what it can print.
   tried again a few times; anything else is never repeated, so nothing is printed twice. The
   dialog's request ID makes a repeated submission return the same job.
 * The printer's last status is kept and shown in the dialog; for a Brother, the label material with the
-  loaded tape width is preselected. It comes from each job, from the print agents (every 30
+  loaded tape width is preselected. A Brother prints only on tape of the colours it last reported (tape and print
+  colour; what the brackets say, e.g. matt or Flexi, does not count, nor colours it cannot tell): a template for
+  yellow tape, e.g. every ZAMid, waits while white tape of the same width is loaded. It comes from each job, from the print agents (every 30
   seconds), from **Check the printer status** in the admin and, for network printers, from the
   worker's regular check (below).
 

@@ -10,7 +10,7 @@ from inventory.models import LocationLabelTemplate
 from .. import dialog, outcomes, services
 from ..devices.run import DONE, Result
 from ..models import PrintAgent, Printer, PrintJob
-from .helpers import SETTINGS, create_printers, create_user, labels, outcome_key
+from .helpers import SETTINGS, create_printers, create_user, generated, labels, outcome_key
 from .test_dialog import InventoryData
 
 TAPE_24 = {"ok": True, "errors": [], "media_width_mm": 24}
@@ -36,6 +36,21 @@ class OutcomeTests(InventoryData, TestCase):
         self.assertIn(self.on_tape, found)
         self.assertEqual((found[self.on_tape].target().printer, found[self.on_tape].size), (self.brother, "12 mm tape"))
         self.assertEqual(found[self.on_labels].size, "57 × 32 mm labels")
+
+    def test_tape_of_another_colour_is_not_loaded(self):
+        """A template for yellow tape (every ZAMid) does not print on the white tape of the same width loaded; what
+        the brackets say (matt, Flexi) does not count, nor what the printer cannot tell."""
+        yellow = labels(self.brother, name="12 mm gelb", ptouch_tape=12, background_color="gelb", print_color="schwarz")
+        self.brother.remember_status({"media_width_mm": 12, "tape_color": "weiß", "text_color": "schwarz"})
+        self.assertEqual(outcomes.not_loaded(self.brother, yellow), "Loaded: 12 mm tape, schwarz on weiß.")
+        self.assertEqual(outcomes.not_loaded(self.brother, self.tape), "")  # tape without colours: any
+        zamid = generated("labelid", "tape12")
+        found = {outcome.key: outcome for outcome in outcomes.outcomes("labelid")}
+        self.assertEqual(found[f"design:{zamid.pk}@tape12"].why_not, "Loaded: 12 mm tape, schwarz on weiß.")
+        for reported in ("gelb", "gelb (Flexi)", "andere"):
+            with self.subTest(reported=reported):
+                self.brother.remember_status({"media_width_mm": 12, "tape_color": reported, "text_color": "schwarz"})
+                self.assertEqual(outcomes.not_loaded(self.brother, yellow), "")
 
     def test_greyed_with_the_reason(self):
         Printer.objects.filter(pk=self.zebra.pk).update(is_active=False)

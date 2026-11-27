@@ -13,7 +13,7 @@ from . import messages
 from .devices.run import LENGTH_TOLERANCE_MM
 from .layouts import layouts_for
 from .layouts.designs import DesignLayout
-from .models import Printer, loaded_text, ribbon_problem
+from .models import Printer, colours_match, loaded_text, reported_tape, ribbon_problem
 
 
 
@@ -32,12 +32,17 @@ def size_text(medium):
 
 def not_loaded(printer, medium):
     """Why the medium is not in the printer, or "" if it is (or the printer does not tell). Brother: the tape's
-    width as it last reported. Zebra: the labels set as loaded in the admin, whose height must match the label
+    width and colours as it last reported (e.g. a template for yellow tape does not print on the white tape loaded).
+    Zebra: the labels set as loaded in the admin, whose height must match the label
     length the printer measured (their width it cannot tell)."""
     status = printer.last_status or {}
     if medium.is_tape:
         width = status.get("media_width_mm")
         if width and width not in (medium.ptouch_tape, 3.5 if medium.ptouch_tape == 4 else None):
+            return str(loaded_text(status))
+        tape, stock = reported_tape(status), medium.stock if medium.stock_id else None
+        if tape and stock and not all(colours_match(getattr(stock, key), tape[key])
+                                      for key in ("background_color", "print_color")):
             return str(loaded_text(status))
         return ""
     if printer.loaded_medium_id is None:
