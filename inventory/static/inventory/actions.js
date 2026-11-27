@@ -65,6 +65,7 @@ window.fillTemplate = (element, template, values) => {
         enable(button) {
             const wrapper = button.closest('.disabled-action');
             button.disabled = false;
+            button.removeAttribute('aria-hidden');  // the wrapper stood for it
             if (!wrapper) return;
             window.bootstrap?.Tooltip.getInstance(wrapper)?.dispose();
             wrapper.replaceWith(button);
@@ -72,6 +73,9 @@ window.fillTemplate = (element, template, values) => {
         explain(button, reason) {
             const wrapper = button.closest('.disabled-action');
             if (!wrapper) return;
+            // What screen readers read out as its description (script_button in templatetags/actions.py).
+            const description = document.getElementById(wrapper.getAttribute('aria-describedby'));
+            if (description) description.textContent = reason;
             const tooltip = window.bootstrap?.Tooltip.getInstance(wrapper);
             if (tooltip) {
                 tooltip.setContent({'.tooltip-inner': reason});

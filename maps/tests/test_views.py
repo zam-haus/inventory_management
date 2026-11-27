@@ -4,6 +4,8 @@ import json
 import shutil
 import tempfile
 import unittest
+import unittest.mock
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -20,7 +22,8 @@ from inventory.models import ChangeLog, Location, LocationType
 from PIL import Image
 
 from .. import geo, positions, preview, render, styles
-from ..models import BackgroundLayer, FloorPlan, ItemMap, LocationShape, LocationTypeMap, SurveyedPoint
+from ..models import (AssetPosition, BackgroundLayer, FloorPlan, ItemMap, LocationShape, LocationTypeMap,
+                      SurveyedPoint)
 from .test_geo import CENTER, local_point
 from .test_positions import Building
 
@@ -371,6 +374,25 @@ class MapViewTests(Building, TestCase):
         self.assertEqual(self.client.get(reverse("maps:map") + "?focus=x").context["number"], -1)  # ignored
         self.assertNotContains(self.client.get(reverse("maps:map")), "data-page-jump")  # the map does not scroll
 
+    def test_a_detail_page_works_out_its_place_once(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from ..templatetags import maps_tags
+        positions.set_location_shape(self.store, "area", local_point(20, 0).buffer(0.00005), 0)
+        self.client.force_login(self.staff)
+        with unittest.mock.patch.object(maps_tags, "_place", wraps=maps_tags._place) as place, \
+                CaptureQueriesContext(connection) as queries:
+            self.assertContains(self.client.get(self.store.get_absolute_url()), "data-map-place")
+        self.assertEqual(place.call_count, 1)  # asked in the summary, the scripts and the move dialog
+        # Only what the page shows is looked up, not every location or asset with a position.
+        shape_table, position_table = LocationShape._meta.db_table, AssetPosition._meta.db_table
+        self.assertFalse([query["sql"] for query in queries.captured_queries
+                          if f'FROM "{shape_table}"' in query["sql"] and " IN (" not in query["sql"]
+                          and "LIMIT" not in query["sql"]])
+        self.assertFalse([query["sql"] for query in queries.captured_queries
+                          if f'FROM "{position_table}"' in query["sql"] and " IN (" not in query["sql"]
+                          and "LIMIT" not in query["sql"]])
+
     def test_containers_are_not_placed_for_now_assets_are(self):
         self.client.force_login(self.member)
         response = self.client.post(reverse("maps:location_shape", args=[self.pallet.pk]), {"map_geometry": CENTER.json})
@@ -636,6 +658,29 @@ class MapViewTests(Building, TestCase):
         plan.refresh_from_db()
         self.assertEqual([point["pixel"] for point in plan.control_points], [[-200.0, 0.0], [0.0, 0.0]])
         self.assertLess(plan.residual_m, 0.01)
+
+    def test_control_points_that_cannot_be_used_are_refused(self):
+        plan = self.plan()
+        self.client.force_login(self.staff)
+        url = reverse("maps:plan_align", args=[plan.pk])
+        files = sorted(path.relative_to(self.media) for path in Path(self.media).rglob("*") if path.is_file())
+        for action, points in [("place", "{}"), ("place", '[{"pixel": [0, 0]}]'), ("crop", '[{"pixel": "x"}]'),
+                               ("crop", '[{"pixel": [0, 0], "lonlat": [500, 0]}]'), ("place", "[1, 2]"),
+                               ("place", "nonsense"), ("place", '[{"pixel": [0, NaN], "lonlat": [11, 49]}]')]:
+            with self.subTest(action=action, points=points):
+                response = self.client.post(url, {"action": action, "crop": "[0.5, 0, 1, 1]",
+                                                  "control_points": points}, follow=True)
+                self.assertContains(response, "The control points cannot be read.")
+        # Rendered, then not placed (the same pixel at two places): the new image and tiles are removed again.
+        same = [{"pixel": [0, 0], "lonlat": list(CENTER.coords)},
+                {"pixel": [0, 0], "lonlat": list(local_point(8, 0).coords)}]
+        response = self.client.post(url, {"action": "crop", "crop": "[0.5, 0, 1, 1]",
+                                          "control_points": json.dumps(same)}, follow=True)
+        self.assertContains(response, "do not place the plan")
+        self.assertEqual(sorted(path.relative_to(self.media) for path in Path(self.media).rglob("*") if path.is_file()),
+                         files)
+        plan.refresh_from_db()
+        self.assertEqual((plan.crop, plan.control_points), (None, []))
 
     def test_the_placement_is_copied_from_another_plan(self):
         # Another sheet, placed on its whole page; this one cropped to the right half: the points come at the same

@@ -11,14 +11,23 @@ from django.utils.translation import gettext_lazy as _
 FEW, MANY = Decimal(-1), Decimal(-9999)
 
 
+class AmountKind(models.TextChoices):
+    """What a stored amount says (amount_kind); also the stock dialog's data-kind (stock_change.js)."""
+    PRECISE = "precise"
+    ESTIMATE = "estimate"
+    FEW = "few"
+    MANY = "many"
+    UNKNOWN = "unknown"
+
+
 def amount_kind(amount):
     if amount is None:
-        return "unknown"
+        return AmountKind.UNKNOWN
     if amount == FEW:
-        return "few"
+        return AmountKind.FEW
     if amount == MANY:
-        return "many"
-    return "estimate" if amount < 0 else "precise"
+        return AmountKind.MANY
+    return AmountKind.ESTIMATE if amount < 0 else AmountKind.PRECISE
 
 
 def amount_without_zeros(amount):
@@ -96,7 +105,7 @@ class ItemLocation(models.Model):
 
     @property
     def sale_value(self):
-        if self.item.sale_price is None or self.amount is None or self.amount in (-1, -9999):
+        if self.item.sale_price is None or self.amount is None or self.amount in (FEW, MANY):
             return None
         return abs(self.amount) * self.item.sale_price
 

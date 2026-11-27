@@ -86,9 +86,11 @@ class UnavailableActionsStayVisibleTests(TestCase):
         for url in (self.shelf.get_absolute_url(), self.item.get_absolute_url(), reverse("index_items"), reverse("index_locations")):
             with self.subTest(url=url):
                 response = self.client.get(url)
-                # Only the navbar scanner waits for JavaScript (a technical reason everyone sees).
-                self.assertNotContains(response, 'role="button" aria-disabled="true"')  # {% disabled_action %}
-                self.assertContains(response, "disabled-action", count=1)
+                # Only the navbar scanner waits for JavaScript (a technical reason everyone sees, {% script_action %});
+                # nothing is disabled for a lacking permission ({% disabled_action %}).
+                self.assertContains(response, 'role="button" aria-disabled="true"', count=1)
+                self.assertContains(response, 'title="Das braucht JavaScript."', count=1)
+                self.assertContains(response, 'class="disabled-action', count=1)
                 self.assertNotContains(response, "stock-change-button")
         response = self.client.get(self.item.get_absolute_url())
         self.assertNotContains(response, "Dateien")
@@ -97,11 +99,13 @@ class UnavailableActionsStayVisibleTests(TestCase):
     def test_permitted_users_get_working_actions(self):
         self.client.force_login(get_user_model().objects.create_superuser(username="admin"))
         response = self.client.get(self.shelf.get_absolute_url())
-        self.assertNotContains(response, 'role="button" aria-disabled="true"')  # {% disabled_action %}
+        # Disabled ones only wait for JavaScript ({% script_action %}), none lacks a permission ({% disabled_action %}).
+        page = response.content.decode()
+        self.assertEqual(page.count('role="button" aria-disabled="true"'), page.count('title="Das braucht JavaScript."'))
         self.assertContains(response, reverse("location_dissolve", args=[self.shelf.pk]))
 
     def test_scan_button_waits_for_javascript(self):
         # A technical reason: guests see it disabled with the explanation, too.
         response = self.client.get(reverse("index"))
         self.assertContains(response, 'title="Das braucht JavaScript."')
-        self.assertContains(response, 'data-scan-link disabled')
+        self.assertContains(response, 'disabled aria-hidden="true" aria-label="QR-Code oder Barcode scannen" data-scan-link')

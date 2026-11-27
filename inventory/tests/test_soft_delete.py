@@ -47,6 +47,21 @@ class SoftDeleteTests(TestCase):
         self.assertFalse(ItemLocation.objects.filter(pk=self.stock.pk).exists())
         self.assertFalse(ItemBarcode.objects.filter(pk=self.barcode.pk).exists())
 
+    def test_code_says_whether_it_deletes_softly_or_for_good(self):
+        pk = self.item.pk
+        self.assertEqual(self.item.soft_delete(), (1, {"inventory.Item": 1}))
+        self.assertEqual(self.item.soft_delete(), (0, {}))  # again: still only marked
+        self.assertTrue(Item.objects.get(pk=pk).is_deleted)
+        other = Item.objects.create(name="Never kept", measurement_unit=self.unit)
+        other.hard_delete()  # for good at once, not marked first
+        self.assertFalse(Item.objects.filter(name="Never kept").exists())
+        child = Location.objects.create(type=self.kind, name="Shelf", short_name="SH", parent_location=self.other)
+        child.soft_delete()
+        with self.assertRaises(ValidationError):
+            self.other.hard_delete()  # its deleted child is still stored
+        with self.assertRaises(ValidationError):
+            self.location.soft_delete()  # not empty
+
     def test_mixed_bulk_delete_marks_active_items_and_removes_marked_items(self):
         archived = Item.objects.create(name="Already marked", measurement_unit=self.unit, is_deleted=True)
         archived_pk = archived.pk

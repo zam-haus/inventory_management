@@ -1,0 +1,25 @@
+{% load i18n icons thumbnail %}{# A photo in photos_panel.html: `general` marks one of the item in general. #}
+{% if image.image %}
+<figure>
+    <div class="item-image-frame">
+        {% thumbnail image.image "640x480" as im %}
+            <a class="item-image-link" href="{{ image.image.url }}"><img src="{{ im.url }}" width="{{ im.width }}" height="{{ im.height }}" alt="{{ image.description|default:alt }}" loading="lazy"></a>
+        {% empty %}
+            <a class="item-image-link" href="{{ image.image.url }}"><img src="{{ image.image.url }}" alt="{{ image.description|default:alt }}" loading="lazy"></a>
+        {% endthumbnail %}
+        {% if image.ocr_text.strip %}
+            <details class="item-image-ocr">
+                <summary aria-label="{% trans 'OCR information' %}" title="{% trans 'OCR information' %}">{% icon "info-circle" %}</summary>
+                <div class="item-image-ocr-panel" tabindex="0">
+                    <h3>{% trans "Recognized text (OCR)" %}</h3>
+                    <pre>{{ image.ocr_text }}</pre>
+                    {% if image.ocr_timestamp %}
+                        <p>{% trans "Recognized on" %}: <time datetime="{{ image.ocr_timestamp|date:'c' }}">{{ image.ocr_timestamp|date:"SHORT_DATETIME_FORMAT" }}</time></p>
+                    {% endif %}
+                </div>
+            </details>
+        {% endif %}
+    </div>
+    {% if image.description or general %}<figcaption>{% if general %}<span class="asset-general">{% trans "general" %}</span> {% endif %}{{ image.description }}</figcaption>{% endif %}
+</figure>
+{% endif %}

@@ -3,9 +3,7 @@
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'maps/vendor/leaflet/leaflet.css' %}">
-    {% if not edit_denied %}<link rel="stylesheet" href="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.css' %}">{% endif %}
-    <link rel="stylesheet" href="{% static 'maps/maps.css' %}">
+    {% if edit_denied %}{% map_styles %}{% else %}{% map_styles geoman=True %}{% endif %}
 {% endblock %}
 
 {% block title %}{% blocktrans %}Map, level {{ label }}{% endblocktrans %}{% endblock %}
@@ -207,13 +205,5 @@
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
-    <script src="{% static 'maps/vendor/leaflet/leaflet.js' %}"></script>
-    {# Geoman before the map is made (map.js), so that the map gets its editing tools. #}
-    {% if not edit_denied %}<script src="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.min.js' %}"></script>{% endif %}
-    <script src="{% static 'maps/plan_overlay.js' %}"></script>
-    <script src="{% static 'maps/map.js' %}"></script>
-    <script src="{% static 'maps/map_measure.js' %}"></script>
-    <script src="{% static 'maps/map_mark.js' %}"></script>
-    {% if not edit_denied %}<script src="{% static 'maps/map_shape_edit.js' %}"></script>
-    <script src="{% static 'maps/map_edit.js' %}"></script>{% endif %}
+    {% if edit_denied %}{% map_scripts "measure mark" %}{% else %}{% map_scripts "measure mark edit" geoman=True %}{% endif %}
 {% endblock %}

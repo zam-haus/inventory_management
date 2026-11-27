@@ -265,7 +265,8 @@ link of an earlier version pasted into the open page's address applies at once (
 - A place sent along with a move or a new asset is only set if the one who saves may place it, as the map's own
   dialogs decide (`permissions.shape_denied`, `item_position_denied`, for the logged-in user, `inventory.actor`);
   else it is left out (and the old position cleared, as without one). The move or the new asset is saved all the
-  same, also when the place cannot be read (sizes or a turn that are no finite numbers).
+  same, also when the place cannot be read (sizes or a turn that are no finite numbers); the page then says why it
+  was not placed ("Moved, but not placed on the map: …").
 - **Building parts** keep their areas when they get another parent; that is restructuring.
 - Every change is in the change log of the location or asset ("Position on the map: changed"), without
   coordinates, sizes or areas: they say nothing to people (`inventory.change_log.SUMMARY_FIELDS`).

@@ -178,6 +178,22 @@ class PositionTests(Building, TestCase):
         self.client.post(reverse("move_asset", args=[self.saw.pk]), {"location": self.box.pk})
         self.assertFalse(AssetPosition.objects.exists())
 
+    def test_a_place_that_cannot_be_used_is_said_after_the_move(self):
+        self.place_all()
+        self.client.force_login(self.member)
+        response = self.client.post(reverse("move_asset", args=[self.saw.pk]),
+                                    {"location": self.store.pk, "map_geometry": "nonsense"}, follow=True)
+        self.assertEqual(Asset.objects.get(pk=self.saw.pk).location, self.store)  # moved all the same
+        self.assertFalse(AssetPosition.objects.exists())
+        self.assertContains(response, "not placed on the map: The position could not be read.")
+        response = self.client.post(reverse("location_move", args=[self.pallet.pk]), {
+            "parent_location": self.store.pk, "map_geometry": local_point(20, 0).json, "map_kind": "rectangle",
+            "map_width_cm": "abc", "map_depth_cm": "80"}, follow=True)
+        self.pallet.refresh_from_db()
+        self.assertEqual(self.pallet.parent_location, self.store)
+        self.assertIsNone(self.shape(self.pallet).geometry)
+        self.assertContains(response, "not placed on the map: Width and depth are numbers of centimetres.")
+
     def test_a_new_asset_is_placed_while_it_is_created(self):
         # The claim page (and the new asset's form) send the point along with the save (signals.moved on creation).
         from inventory.label_ids.testing import make_id

@@ -22,7 +22,7 @@ from django.views import View
 
 from .change_log import change_context, record_stock
 from .forms import StockChangeForm
-from .models import FEW, ChangeLog, Item, ItemLocation, format_amount
+from .models import FEW, AmountKind, ChangeLog, Item, ItemLocation, format_amount
 
 
 def has_other_stock(entry):
@@ -50,10 +50,10 @@ def change_stock(entry, data):
         if data["complete"]:
             entry.delete()
             after = None
-        elif entry.amount_kind == "precise":
+        elif entry.amount_kind == AmountKind.PRECISE:
             entry.amount = after = before + data["amount"] if increase else before - data["amount"]
             entry.save(update_fields=["amount"])
-        elif entry.amount_kind == "estimate":
+        elif entry.amount_kind == AmountKind.ESTIMATE:
             # An estimate stays one (stored negative); if nothing would be
             # left without removing everything, a few remain. "Few", "many"
             # and unknown amounts stay unchanged.
@@ -67,7 +67,7 @@ def change_stock(entry, data):
         )
         item_deleted = data["complete"] and not has_other_stock(entry)
         if item_deleted:
-            entry.item.delete()
+            entry.item.soft_delete()
     return log, item_deleted
 
 

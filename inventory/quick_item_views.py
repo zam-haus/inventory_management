@@ -21,7 +21,6 @@ from sorl.thumbnail import get_thumbnail
 
 from .models import Item, ItemImage, ItemLocation, Location
 from .permissions import QUICK_ITEM_PERMISSIONS
-from .soft_delete import SoftDeleteModel
 
 NAME_MAX_LENGTH = Item._meta.get_field("name").max_length
 # The panel the quick-items live in on the location page.
@@ -113,8 +112,8 @@ def hard_delete(entry):
         or item.label_ids.exists()
     ):
         raise QuickItemError(_("This item has more details now. Open it to delete it."))
-    # Bypass the soft delete: a quick-item carries nothing worth keeping (its single photo goes too).
-    super(SoftDeleteModel, item).delete()
+    # For good at once: a quick-item carries nothing worth keeping (its single photo goes too).
+    item.hard_delete()
 
 
 class QuickItemCreateView(QuickItemView):

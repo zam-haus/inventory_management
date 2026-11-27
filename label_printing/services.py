@@ -21,7 +21,7 @@ from inventory.label_ids import services as label_ids
 from inventory.models import Item, LabelId, Location, Asset
 from . import drivers, label_urls, messages, selection
 from .devices.run import DONE, FAILED, SENT, send_timeout
-from .layouts import Canvas, LabelTooSmall, NotRendered, get_layout, layouts_for
+from .layouts import OWN_LABELS, Canvas, LabelTooSmall, NotRendered, get_layout, layouts_for
 from .models import Medium, PrintJob, Printer, Quality
 from .render import squeeze
 
@@ -542,9 +542,6 @@ def default_medium(printer):
     media = sorted(printer.media(), key=lambda medium: (loaded.index(medium.pk) if medium.pk in loaded else len(loaded),
                                                         medium.name))
     return media[0] if media else None
-
-
-OWN_LABELS = ("test", "calibration")
 
 
 def no_material_text():

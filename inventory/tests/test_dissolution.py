@@ -255,14 +255,14 @@ class DissolveLocationTests(DissolutionTestCase):
         data = self.data(recursive=True)
         data[f"item_{self.stock.pk}_delete"] = True
         response = self.client.post(self.url, data)
-        original = Location.delete
+        original = Location.soft_delete
 
         def fail_at_root(location, *args, **kwargs):
             if location.pk == self.root.pk:
                 raise ValidationError("Cannot delete now")
             return original(location, *args, **kwargs)
 
-        with patch.object(Location, "delete", fail_at_root):
+        with patch.object(Location, "soft_delete", fail_at_root):
             result = self.confirm(response)
         self.assertContains(result, "Cannot delete now")
         self.assert_unchanged()

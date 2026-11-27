@@ -7,9 +7,11 @@
 // `signal`), else the server's `message` (its error, may be empty), `errors` and `status` — also for an error page
 // in HTML (403, 500), which is no JSON.
 //
-// ZamRequests.partLoader(): a function that loads a part of a page as HTML (?partial=1 views); the newest load wins:
-// a new one cancels the one before, whose promise rejects with an error ZamRequests.cancelled() recognizes, to be
-// ignored; load.cancel() cancels the one going on without a new one. Fails as postForm does.
+// ZamRequests.partLoader({busy}): a function that loads a part of a page as HTML (?partial=1 views); the newest load
+// wins: a new one cancels the one before, whose promise rejects with an error ZamRequests.cancelled() recognizes, to
+// be ignored; load.cancel() cancels the one going on without a new one. Fails as postForm does. busy(true) is called
+// when a load starts, busy(false) once none is going on any more: not when a newer load cancels an older one, so a
+// page shows itself busy (and keeps its buttons off) until the part it shows next has come.
 (() => {
     class RequestError extends Error {
         constructor(message, {status = 0, errors = null, answer = null, cause = null} = {}) {
@@ -51,20 +53,33 @@
         throw new RequestError(answer?.error, {status: response.status, errors: answer?.errors || null, answer});
     }
 
-    function partLoader() {
+    function partLoader({busy = () => {}} = {}) {
         let controller = null;
+        const done = () => {
+            controller = null;
+            busy(false);
+        };
         async function load(url) {
             controller?.abort();
             const current = controller = new AbortController();
-            const response = await send(url, {signal: current.signal, headers: {Accept: 'text/html'}});
-            if (!response.ok) throw new RequestError('', {status: response.status});
+            busy(true);
             try {
-                return await response.text();
-            } catch (error) {
-                throw new RequestError('', {cause: error});
+                const response = await send(url, {signal: current.signal, headers: {Accept: 'text/html'}});
+                if (!response.ok) throw new RequestError('', {status: response.status});
+                try {
+                    return await response.text();
+                } catch (error) {
+                    throw new RequestError('', {cause: error});
+                }
+            } finally {
+                if (controller === current) done();  // not after being cancelled: the newer load is still going on
             }
         }
-        load.cancel = () => controller?.abort();
+        load.cancel = () => {
+            if (!controller) return;
+            controller.abort();
+            done();
+        };
         return load;
     }
 

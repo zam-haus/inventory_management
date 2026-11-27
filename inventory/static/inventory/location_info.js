@@ -1,6 +1,7 @@
 // A location's code chip ([data-location-info], location_display.code_html) shows the location in brief in a
 // window (location_info_modal.html): its path, title, overview photo and description, with a button to its
-// page. The chip works by click, Enter or space, also inside a link, whose name leads to the page as before.
+// page; it comes from data-url (the address for location 0, with the location's number put in). The chip works by
+// click, Enter or space, also inside a link, whose name leads to the page as before.
 // Closing the window returns the focus to the chip. Once a location is in the window, it sends
 // "location-info:shown" (for optional apps, e.g. the small map of the maps app).
 (() => {
@@ -12,7 +13,7 @@
 
     async function show(pk) {
         try {
-            content.innerHTML = await load(`/location/${pk}/info/`);
+            content.innerHTML = await load(content.dataset.url.replace('/0/', `/${pk}/`));
         } catch (failure) {
             if (window.ZamRequests.cancelled(failure)) return;
             content.innerHTML = '';

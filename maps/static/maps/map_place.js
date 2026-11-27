@@ -158,14 +158,23 @@
     };
 
     // Loads the context (thing, level, area around) and draws the level to place it on; `query` e.g.
-    // "location=12&target=40".
+    // "location=12&target=40". The newest load wins: the promise of one overtaken by a newer load never settles,
+    // so nothing of it is drawn or used. Until it has come, nothing is placed (the hidden fields of a move dialog
+    // are empty, not the place in the location chosen before).
+    var STALE = new Promise(function () {});
     Placer.prototype.load = function (query) {
         var self = this;
         var strings = this.root.dataset;
+        var load = this.loading = (this.loading || 0) + 1;
+        function stale() { return self.loading !== load; }
         this.prepare();
         this.reset();
+        this.changedFields();
         this.say(strings.loading);
         return ZamMap.load(strings.context + '?' + query).then(function (context) {
+            if (stale()) {
+                return STALE;
+            }
             self.context = context;
             var own = self.own();
             // The shapes its type allows (admin: map settings): as stored, else a rectangle if its size is known.
@@ -191,6 +200,9 @@
                 return null;
             }
             return ZamMap.load(context.data_url).then(function (data) {
+                if (stale()) {
+                    return STALE;
+                }
                 var drawn = ZamMap.draw(self.map, data, {interactive: false, skip: function (feature) {
                     return feature.properties.id === own.id;
                 }});
@@ -217,6 +229,9 @@
                 return context;
             });
         }).catch(function () {
+            if (stale()) {
+                return STALE;
+            }
             self.say(strings.error);
         });
     };
@@ -736,6 +751,9 @@
                 needTarget.textContent = missing ? strings.needTarget : '';
                 needTarget.hidden = !missing;
                 if (missing) {
+                    placer.loading = (placer.loading || 0) + 1;  // one still going on is for the location before
+                    placer.reset();
+                    placer.changedFields();
                     return;
                 }
             }
@@ -761,9 +779,12 @@
         });
         [target, item].forEach(function (field) {
             if (field) {
-                field.addEventListener('change', load);
+                // The search fields (select2) tell of a choice as a jQuery event only, which jQuery's own listener
+                // gets together with the native ones: one listener, else a change loads twice.
                 if (window.jQuery) {
-                    window.jQuery(field).on('change', load);  // the search fields (select2) fire jQuery events
+                    window.jQuery(field).on('change', load);
+                } else {
+                    field.addEventListener('change', load);
                 }
             }
         });
@@ -772,6 +793,7 @@
         if (modal) {
             modal.addEventListener('hidden.bs.modal', function () {
                 panel.hidden = true;
+                placer.loading = (placer.loading || 0) + 1;  // one still going on places nothing any more
                 placer.center = null;
                 if (placer.map) {
                     placer.redraw();

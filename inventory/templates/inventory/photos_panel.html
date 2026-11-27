@@ -1,0 +1,24 @@
+{% load i18n actions icons %}
+{# The photos of an item or asset: `photos` its own, `general_photos` its item's in general (marked so), with #}
+{# `photo_count` in the heading (default: how many photos). show_add: photos can be added here at all; can_add: the #}
+{# user may (quick add, quick_add_modals.html), otherwise logged-in users see it disabled; add_fallback: where to add #}
+{# without JavaScript; alt: an image's text without a description of its own. #}
+{% if photos or general_photos or show_add and user.is_authenticated %}
+<section class="item-panel" aria-labelledby="photos-heading">
+    <div class="item-panel-heading">
+        <div class="item-panel-title-row">
+            <h2 id="photos-heading">{% trans "Photos" %} <span class="item-count">{% if photo_count != None %}{{ photo_count }}{% else %}{{ photos|length }}{% endif %}</span></h2>
+            {% if show_add %}{% add_icon "camera" as plus_icon %}{% action add_fallback plus_icon name=_("Add photo") allowed=can_add classes="btn btn-success item-panel-add" data_modal_open="quick-photo-modal" %}{% endif %}
+        </div>
+        {% if photos or general_photos %}<p class="item-muted">{% trans "Click a photo to enlarge it; click again to close. Use arrow keys or swipe to browse." %}</p>{% endif %}
+    </div>
+    {% if photos or general_photos %}
+        <div class="item-gallery" data-gallery-label="{% trans 'Photos' %}" data-close-label="{% trans 'Close photo' %}" data-previous-label="{% trans 'Previous photo' %}" data-next-label="{% trans 'Next photo' %}" data-error-message="{% trans 'Image could not be loaded.' %}" data-retry-label="{% trans 'Try again' %}" data-loading-label="{% trans 'Loading photo…' %}">
+            {% for image in photos %}{% include 'inventory/photo.html' %}{% endfor %}
+            {% for image in general_photos %}{% include 'inventory/photo.html' with general=True %}{% endfor %}
+        </div>
+    {% else %}
+        <p class="item-empty item-muted">{% trans "No images" %}</p>
+    {% endif %}
+</section>
+{% endif %}

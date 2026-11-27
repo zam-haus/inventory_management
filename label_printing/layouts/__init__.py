@@ -65,14 +65,13 @@ class Layout:
     key = ""
     name = ""
     subject_type = ""
-    languages = ("zpl", "ptouch")
     # Drawn pixel-exact for the printer's standard resolution: printed in high quality as standard.
     fixed_resolution = False
     # Its print quality (label templates set it); None: the medium's.
     quality = None
 
     def supports(self, printer, medium):
-        return printer.language in self.languages
+        return True
 
     def render(self, subject, canvas, medium, *, preview=False, user=None):
         """The label for `subject`; a preview must not change anything (e.g. hand out label IDs)."""
@@ -82,18 +81,10 @@ class Layout:
         return str(self.name)
 
 
-REGISTRY = {}
-
-
-def register(cls):
-    REGISTRY[cls.key] = cls()
-    return cls
-
-
 def layouts_for(subject_type, printer, medium):
     """The layouts for subjects of this type on this printer and medium, label templates first."""
     layouts = list(template_layouts(subject_type, printer, medium))
-    layouts += [layout for layout in REGISTRY.values()
+    layouts += [layout for layout in OWN_LABELS.values()
                 if layout.subject_type == subject_type and layout.supports(printer, medium)]
     return layouts
 
@@ -102,11 +93,13 @@ def get_layout(key):
     if key.startswith("design:"):
         return template_layout(key)
     try:
-        return REGISTRY[key]
+        return OWN_LABELS[key]
     except KeyError:
         raise ValueError(f"unknown layout {key!r}") from None
 
 
-# The layouts register themselves.
-from . import test_label  # noqa: E402,F401
 from .designs import template_layout, template_layouts  # noqa: E402
+from .test_label import CalibrationLabel, TestLabel  # noqa: E402
+
+# A printer's own labels, by key; all other labels are drawn from label templates (designs.py).
+OWN_LABELS = {layout.key: layout for layout in (TestLabel(), CalibrationLabel())}

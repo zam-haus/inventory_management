@@ -18,7 +18,9 @@ for a missing permission). Guests do not see actions they lack the permission fo
 JavaScript, no camera) are explained to them like to everyone else. Templates
 render these buttons with `{% disabled_action %}`
 (`inventory/templatetags/actions.py`), which also takes other reasons, such as a
-location type that cannot be moved, and renders nothing for guests.
+location type that cannot be moved, and renders nothing for guests. Buttons that a script makes usable (scanning,
+printing the page) use `{% script_action %}` (in Python `script_button`, e.g. the scan buttons of form fields): disabled
+for everyone until the script enables them or explains another reason, such as a missing camera.
 
 The [cleanup](item-cleanup.md) of items and categories in the admin checks the permissions of each
 change it applies.

@@ -1,13 +1,7 @@
 {% load static maps_tags %}{% map_place object as place %}{% if place.show %}{% map_config %}{# Leaflet and the map scripts for the position in the grey box (location and asset pages). #}
-<link rel="stylesheet" href="{% static 'maps/vendor/leaflet/leaflet.css' %}">
-<link rel="stylesheet" href="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.css' %}">
-<link rel="stylesheet" href="{% static 'maps/maps.css' %}">
-<script src="{% static 'maps/vendor/leaflet/leaflet.js' %}"></script>
-{% if place.editable and place.area %}<script src="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.min.js' %}"></script>{% endif %}
-<script src="{% static 'maps/plan_overlay.js' %}"></script>
-<script src="{% static 'maps/map.js' %}"></script>
-<script src="{% static 'maps/map_shape_edit.js' %}"></script>
-<script src="{% static 'maps/map_place.js' %}"></script>
+{% if place.editable and place.area %}{% map_styles geoman=True %}
+{% map_scripts "place" geoman=True %}{% else %}{% map_styles %}
+{% map_scripts "place" %}{% endif %}
 {% elif place.edit_denied %}{# Only the disabled "Place on the map": no map, no scripts. #}
 <link rel="stylesheet" href="{% static 'maps/maps.css' %}">
 {% endif %}

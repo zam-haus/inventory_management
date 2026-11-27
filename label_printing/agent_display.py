@@ -5,9 +5,9 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from django.utils import timezone
 
-from .layouts import get_layout
+from .layouts import OWN_LABELS, get_layout
 from .models import LabelStock, PrintJob, Printer, Ribbon, ribbon_problem, suitable_ribbon
-from .services import (OWN_LABELS, default_medium, job_medium, layout_name, subjects_of, subjects_of_refs,
+from .services import (default_medium, job_medium, layout_name, subjects_of, subjects_of_refs,
                        waiting_outcomes)
 
 

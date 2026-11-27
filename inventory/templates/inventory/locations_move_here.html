@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load django_bootstrap5 i18n static icons locations %}
+{% load actions django_bootstrap5 i18n static icons locations %}
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
@@ -40,11 +40,8 @@
             <form class="location-move-form" method="post" novalidate>
                 {% csrf_token %}
                 {% bootstrap_form form %}
-                <span class="disabled-action" tabindex="0" data-bs-toggle="tooltip" title="{% trans 'This needs JavaScript.' %}"><button type="button" class="btn btn-secondary location-scan-button" data-scan-locations disabled
-                        data-title="{% trans 'Scan location labels' %}"
-                        data-hint="{% trans 'Hold the QR code of a location label in front of the camera. Every scanned label is added to the list.' %}"
-                        data-added="{% blocktrans with code='{code}' %}Added: {{ code }}{% endblocktrans %}"
-                        data-duplicate="{% blocktrans with code='{code}' %}Already in the list: {{ code }}{% endblocktrans %}">{% icon "qr-code-scan" %} {% trans "Scan QR codes" %}</button></span>
+                {% icon "qr-code-scan" as scan_icon %}{% blocktrans asvar added with code="{code}" %}Added: {{ code }}{% endblocktrans %}{% blocktrans asvar duplicate with code="{code}" %}Already in the list: {{ code }}{% endblocktrans %}
+                {% script_action scan_icon label=_("Scan QR codes") classes="btn btn-secondary location-scan-button" data_scan_locations=True data_title=_("Scan location labels") data_hint=_("Hold the QR code of a location label in front of the camera. Every scanned label is added to the list.") data_added=added data_duplicate=duplicate %}
                 <div class="location-actions mt-3">
                     <button class="btn btn-warning" type="submit">{% trans "Move locations here" %}</button>
                 </div>

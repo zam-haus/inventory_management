@@ -2,8 +2,9 @@
 
 `action` writes both ways of an action, the link and the disabled button, from one place; the reason comes from
 inventory/permissions.py, the same check the view makes. Guests do not see actions they lack the permission for. Technical reasons that a
-guest can solve (no JavaScript, no camera) are explained to everyone; those
-buttons are rendered by their templates and enabled by scripts (actions.js)."""
+guest can solve (no JavaScript, no camera) are explained to everyone: `script_action` (in Python script_button, e.g.
+for the scan buttons of form fields) renders such a button disabled, and its script enables it or explains another
+reason (inventoryActions in actions.js)."""
 from itertools import count
 
 from django import template
@@ -33,14 +34,47 @@ def disabled_action(context, content, name="", reason="", classes="btn btn-secon
     if label:
         content = format_html('{} <span class="action-label">{}</span>', content, label)
         name = name or label
+    return _disabled(content, name or content, reason, classes)
+
+
+def _attributes(attributes):
+    """Keyword arguments as HTML attributes: underscores written as hyphens, True an attribute without a value,
+    None or False none."""
+    return format_html_join(
+        "", " {}", ((format_html('{}="{}"', key.replace("_", "-"), value) if value is not True else key.replace("_", "-"),)
+                    for key, value in attributes.items() if value is not None and value is not False))
+
+
+def _disabled(content, name, reason, classes, attributes=None, wrapper_classes=""):
+    """The disabled button in its wrapper, which takes the focus, names it and shows `reason` (as a tooltip, and
+    to screen readers as its description). `attributes` go on the button."""
     reason_id = f"disabled-action-{next(_ids)}"
     return format_html(
-        '<span class="disabled-action" tabindex="0" role="button" aria-disabled="true" aria-label="{}"'
+        '<span class="{}" tabindex="0" role="button" aria-disabled="true" aria-label="{}"'
         ' aria-describedby="{}" data-bs-toggle="tooltip" title="{}">'
-        '<button class="{}" type="button" disabled aria-hidden="true">{}</button>'
+        '<button class="{}" type="button" disabled aria-hidden="true"{}>{}</button>'
         '<span id="{}" class="visually-hidden">{}</span></span>',
-        name or content, reason_id, reason, classes, content, reason_id, reason,
+        " ".join(["disabled-action", *wrapper_classes.split()]), name, reason_id, reason, classes,
+        _attributes(attributes or {}), content, reason_id, reason,
     )
+
+
+def script_button(content, name, classes="btn btn-secondary", wrapper_classes="", **attributes):
+    """A button its script makes usable, disabled until then, for guests too: without JavaScript it says so; the
+    script enables it or gives another reason, e.g. no camera (inventoryActions.enable/explain, actions.js).
+    `name` is what screen readers announce, also once it is enabled; `attributes` go on the button, written as for
+    `action` (data_scan_locations=True); `wrapper_classes` on the wrapper while it is disabled."""
+    return _disabled(content, name, _("This needs JavaScript."), classes, {"aria_label": name, **attributes},
+                     wrapper_classes)
+
+
+@register.simple_tag
+def script_action(content, name="", label="", classes="btn btn-secondary", wrapper_classes="", **attributes):
+    """script_button in templates; `content`, `label` and `name` as for disabled_action."""
+    if label:
+        content = format_html('{} <span class="action-label">{}</span>', content, label)
+        name = name or label
+    return script_button(content, name or content, classes, wrapper_classes, **attributes)
 
 
 @register.filter
@@ -68,6 +102,4 @@ def action(context, href, content, label="", name="", denied=None, allowed=True,
         attributes = {**attributes, "data_bs_toggle": "tooltip", "title": name}
         if not label:
             attributes.setdefault("aria_label", name)
-    return format_html('<a class="{}" href="{}"{}>{}</a>', classes, href, format_html_join(
-        "", " {}", ((format_html('{}="{}"', key.replace("_", "-"), value) if value is not True else key.replace("_", "-"),)
-                    for key, value in attributes.items() if value is not None and value is not False)), content)
+    return format_html('<a class="{}" href="{}"{}>{}</a>', classes, href, _attributes(attributes), content)

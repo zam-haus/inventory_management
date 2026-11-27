@@ -48,7 +48,9 @@ class ActiveManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
 
 
 class SoftDeleteModel(models.Model):
-    """Keep records on first deletion; a second deletion removes them permanently."""
+    """Records that are kept when deleted: soft_delete() marks them (hidden from `.active` and the pages, with their
+    history), hard_delete() removes them for good. Django's delete(), as the admin and querysets use it, does the one
+    and then the other: the first time soft, the second for good. Code that means one of them says which."""
     is_deleted = models.BooleanField(_("deleted"), default=False, db_index=True)
     objects = models.Manager.from_queryset(SoftDeleteQuerySet)()
     active = ActiveManager()
@@ -59,18 +61,39 @@ class SoftDeleteModel(models.Model):
     def validate_deletion(self, *, hard=False, soft_ids=(), hard_ids=()):
         """Override to protect relations; selected IDs aid admin confirmation."""
 
-    def delete(self, using=None, keep_parents=False):
+    def _locked(self, using):
+        """The stored record, locked until the transaction ends."""
         if self.pk is None:
             raise ValueError("Cannot delete an object without a primary key.")
+        return type(self).objects.using(using).select_for_update().get(pk=self.pk)
+
+    def soft_delete(self, using=None):
+        """Marks it deleted; one that is already stays as it is. Returns (count, details) like delete()."""
         using = using or router.db_for_write(type(self), instance=self)
         with transaction.atomic(using=using):
-            current = type(self).objects.using(using).select_for_update().get(pk=self.pk)
-            current.validate_deletion(hard=current.is_deleted)
+            current = self._locked(using)
             if current.is_deleted:
-                result = super(SoftDeleteModel, current).delete(using=using, keep_parents=keep_parents)
-                self.pk = current.pk
-                return result
+                self.is_deleted = True
+                return 0, {}
+            current.validate_deletion(hard=False)
             type(self).objects.using(using).filter(pk=self.pk).update(is_deleted=True)
             self.is_deleted = True
             soft_deleted.send(sender=type(self), instance=self, using=using)
             return 1, {self._meta.label: 1}
+
+    def hard_delete(self, using=None, keep_parents=False):
+        """Removes it from the database, whether it was marked deleted before or not."""
+        using = using or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=using):
+            current = self._locked(using)
+            current.validate_deletion(hard=True)
+            result = super(SoftDeleteModel, current).delete(using=using, keep_parents=keep_parents)
+            self.pk = current.pk
+            return result
+
+    def delete(self, using=None, keep_parents=False):
+        using = using or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=using):
+            if self._locked(using).is_deleted:
+                return self.hard_delete(using=using, keep_parents=keep_parents)
+            return self.soft_delete(using=using)

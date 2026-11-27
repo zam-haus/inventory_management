@@ -580,13 +580,13 @@ class PlanAlignView(PermissionRequiredMixin, View):
             try:
                 if action == "crop":
                     if "control_points" in request.POST:  # changed since placing (dragged), but not placed again
-                        plan.control_points = json.loads(request.POST["control_points"] or "[]")
+                        plan.control_points = plans.read_control_points(request.POST["control_points"])
                         plan.affine = request.POST.get("affine") == "1"
                     plan.crop = crop_polygon(json.loads(request.POST.get("crop") or "null"))
                     plans.save(plan, rendered=True)
                     message = _("Plan cropped; its placement stays.") if plan.is_placed else _("Plan cropped.")
                 elif action == "place":
-                    plan.control_points = json.loads(request.POST.get("control_points") or "[]")
+                    plan.control_points = plans.read_control_points(request.POST.get("control_points"))
                     plan.affine = request.POST.get("affine") == "1"
                     plans.save(plan, rendered=False)
                     message = _("Plan placed; largest deviation %(residual).2f m.") % {

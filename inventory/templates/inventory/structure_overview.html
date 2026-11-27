@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n static locations icons slots %}
+{% load i18n actions static locations icons slots %}
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
@@ -16,7 +16,7 @@
         <div class="location-heading structure-title-row">
             <h1>{% trans "Levels and axes" %}</h1>
             <div class="location-actions structure-print">
-                <span class="disabled-action" tabindex="0" data-bs-toggle="tooltip" title="{% trans 'This needs JavaScript.' %}"><button type="button" class="btn btn-info" data-print-page disabled>{% icon "printer" %} <span class="action-label">{% trans "Print" %}</span></button></span>
+                {% icon "printer" as print_icon %}{% script_action print_icon label=_("Print") classes="btn btn-info" data_print_page=True %}
             </div>
         </div>
         <p class="location-muted mb-0">{% trans "Levels run across, axes down: what stands in one axis lies roughly above each other. Codes describe the place only; purpose and responsibility are details of the location." %}</p>

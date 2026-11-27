@@ -14,6 +14,13 @@
 // page-specific title, hint, added, duplicate and error texts; `{code}` in them
 // is replaced by the scanned value. Shared texts come from data-label-*
 // attributes of this script's tag. Cameras with a light get a flashlight button.
+//
+// scanButtons(selector, {formats, keepOpen, onScan}): the scan buttons of one kind on the page (script_button in
+// templatetags/actions.py, e.g. widgets.LabelCodeInput), with their texts as data-title, -hint, -added and
+// -duplicate. One scanner serves them all; onScan(button, value, format) gets what it read for the button pressed
+// and answers as onDetect. It closes after the first code, unless keepOpen (a list to fill).
+// addScannedLine(field, code, line): adds `line` (default: the code) to a list field below what was typed, unless
+// the code is in it already; returns whether it was added, as onDetect does.
 (() => {
     const config = document.currentScript.dataset;
     const SCAN_INTERVAL = 120;
@@ -114,8 +121,10 @@
         insecure: config.labelInsecure, unavailable: config.labelUnavailable,
     };
 
+    let dialogs = 0;
     window.createBarcodeScanner = ({formats, labels: pageLabels, onDetect}) => {
         const labels = {...sharedLabels, ...pageLabels};
+        const titleId = `barcode-scanner-title-${++dialogs}`;  // the navbar's scanner is on the page as well
         let dialog = null;
         let parts = null;
         let stream = null;
@@ -126,10 +135,10 @@
         function build() {
             dialog = document.createElement('dialog');
             dialog.className = 'barcode-scanner';
-            dialog.setAttribute('aria-labelledby', 'barcode-scanner-title');
+            dialog.setAttribute('aria-labelledby', titleId);
             dialog.innerHTML = `
                 <div class="barcode-scanner-header">
-                    <h2 class="fs-5 m-0" id="barcode-scanner-title"></h2>
+                    <h2 class="fs-5 m-0" id="${titleId}"></h2>
                     <button type="button" class="btn-close" data-scanner-close></button>
                 </div>
                 <div class="barcode-scanner-view"><video muted playsinline></video><span class="barcode-scanner-frame" aria-hidden="true"></span><button type="button" class="barcode-scanner-torch" aria-pressed="false" hidden></button></div>
@@ -145,7 +154,7 @@
             parts.torch.setAttribute('aria-label', labels.torch);
             parts.torch.title = labels.torch;
             parts.torch.addEventListener('click', toggleTorch);
-            dialog.querySelector('#barcode-scanner-title').textContent = labels.title;
+            dialog.querySelector(`#${titleId}`).textContent = labels.title;
             dialog.querySelector('[data-scanner-close]').setAttribute('aria-label', labels.close);
             dialog.querySelector('[data-scanner-done]').textContent = labels.done;
             dialog.querySelectorAll('[data-scanner-close], [data-scanner-done]').forEach(button => button.addEventListener('click', close));
@@ -348,5 +357,32 @@
         }
         button.addEventListener('click', () => scanner.open());
         window.inventoryActions.enable(button);
+    };
+
+    window.scanButtons = (selector, {formats, keepOpen = false, onScan}) => {
+        const buttons = document.querySelectorAll(selector);
+        if (!buttons.length) return;
+        const texts = buttons[0].dataset;
+        let target = null;
+        const scanner = window.createBarcodeScanner({
+            formats,
+            labels: {title: texts.title, hint: texts.hint, added: texts.added, duplicate: texts.duplicate},
+            onDetect: (value, format) => {
+                if (!keepOpen) scanner.close();
+                return target ? onScan(target, value, format) : false;
+            },
+        });
+        buttons.forEach(button => {
+            button.addEventListener('click', () => { target = button; });  // before setupScanButton's opening
+            window.setupScanButton(button, scanner);
+        });
+    };
+
+    window.addScannedLine = (field, code, line = code) => {
+        if (field.value.split(/[\s;]+/).includes(code)) return false;
+        const typed = field.value.replace(/\s+$/, '');
+        field.value = `${typed ? `${typed}\n` : ''}${line}\n`;
+        field.scrollTop = field.scrollHeight;
+        return true;
     };
 })();

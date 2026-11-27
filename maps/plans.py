@@ -1,4 +1,6 @@
 """Preparing floor plans: the web image from the source (render.py) and the placement from the control points."""
+import json
+import math
 from pathlib import PurePosixPath
 
 from django.contrib.gis.geos import Point
@@ -20,11 +22,13 @@ class PlanError(ValueError):
     pass
 
 
-def render_image(plan):
+def render_image(plan, written=None):
     """Renders the web image from the source, page, resolution and crop. The control points stay where they are on
     the page (they are converted to pixels of the new image), also for a new source file (e.g. a revised drawing:
     placement and crop carry over to the same places on its page); only another page of the same file is another
-    drawing and starts without them. An SVG cannot be cropped here: a new SVG source drops the crop."""
+    drawing and starts without them. An SVG cannot be cropped here: a new SVG source drops the crop. The files it
+    stores are added to `written` as (storage, name)."""
+    written = [] if written is None else written
     try:
         plan.crop = render.crop_polygon(plan.crop)
     except render.RenderError as error:
@@ -32,6 +36,7 @@ def render_image(plan):
     stored = FloorPlan.objects.filter(pk=plan.pk).values("source", "page", "crop").first() if plan.pk else None
     if not plan.source._committed:  # a new upload: stored first, so that reading it does not use it up
         plan.source.save(plan.source.name, plan.source.file, save=False)
+        written.append((plan.source.storage, plan.source.name))
         if plan.is_svg:
             plan.crop = None
     plan.source.open("rb")
@@ -46,14 +51,17 @@ def render_image(plan):
     old = [plan.image.name] + [tile["name"] for tile in plan.tiles or []] if plan.image else []
     if isinstance(image, ContentFile):  # an SVG: shown as it is
         plan.image.save(image.name, image, save=False)
+        written.append((plan.image.storage, plan.image.name))
         plan.tiles = []
     else:
         # A small image, and the plan itself in tiles in the same folder (a new one for each rendering).
         plan.image.save("plan.webp", render.preview(image), save=False)
+        written.append((plan.image.storage, plan.image.name))
         folder = PurePosixPath(plan.image.name).parent
         plan.tiles = []
         for x, y, content in render.tiles(image):
             name = default_storage.save(str(folder / content.name), content)
+            written.append((default_storage, name))
             plan.tiles.append({"name": name, "x": x, "y": y, "w": min(render.TILE_SIDE + render.TILE_OVERLAP, width - x),
                                "h": min(render.TILE_SIDE + render.TILE_OVERLAP, height - y)})
     width, height = round(width), round(height)
@@ -100,6 +108,24 @@ def moved_points(points, old_size, old_crop, new_size, new_crop):
     return result
 
 
+def read_control_points(text):
+    """The control points the plan page sent (JSON: [{"pixel": [x, y], "lonlat": [lon, lat], …}, …]), checked, or
+    PlanError."""
+    try:
+        checked, points = [], json.loads(text or "[]")
+        if not isinstance(points, list):
+            raise TypeError(points)
+        for point in points:
+            pixel, lonlat = [float(v) for v in point["pixel"]], [float(v) for v in point["lonlat"]]
+            if len(pixel) != 2 or len(lonlat) != 2 or not all(map(math.isfinite, pixel + lonlat)) \
+                    or not (-180 <= lonlat[0] <= 180 and -90 <= lonlat[1] <= 90):
+                raise ValueError(point)
+            checked.append({**point, "pixel": pixel, "lonlat": lonlat})
+    except (KeyError, IndexError, TypeError, ValueError) as error:
+        raise PlanError(_("The control points cannot be read.")) from error
+    return checked
+
+
 def control_points(plan):
     """[((x, y), Point), …] of the plan's stored control points."""
     try:
@@ -126,9 +152,16 @@ def place(plan):
 
 @transaction.atomic
 def save(plan, *, rendered=True):
-    """Saves the plan with a fresh image (if `rendered`) and its placement."""
-    if rendered or not plan.image:
-        render_image(plan)
-    place(plan)
-    plan.save()
+    """Saves the plan with a fresh image (if `rendered`) and its placement. If that fails, the files stored for it
+    are removed again (the plan stays as it was)."""
+    written = []
+    try:
+        if rendered or not plan.image:
+            render_image(plan, written)
+        place(plan)
+        plan.save()
+    except BaseException:
+        for storage, name in written:
+            storage.delete(name)
+        raise
     return plan

@@ -145,8 +145,7 @@ class DesignLayout(Layout):
 
     def supports(self, printer, medium):
         """While active, for its labels (fits), and if its QR codes are big enough on the printer."""
-        return (printer.language in self.languages and self.template.is_active and fits(self.template, medium)
-                and drawable(self.template, medium))
+        return self.template.is_active and fits(self.template, medium) and drawable(self.template, medium)
 
     def subject_data(self, subject, preview, user):
         """(variables, snapshot, code in the QR code)."""
@@ -177,7 +176,7 @@ class DesignLayout(Layout):
 
 
 def template_layouts(subject_type, printer, medium):
-    if medium is None or medium.pk is None or printer.language not in DesignLayout.languages:
+    if medium is None or medium.pk is None:
         return []
     return [DesignLayout(template) for template in candidates(subject_type).order_by("name")
             if fits(template, medium) and drawable(template, medium)]

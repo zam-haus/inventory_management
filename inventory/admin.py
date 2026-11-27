@@ -478,6 +478,8 @@ class LocationNumberRangeFormSet(forms.BaseInlineFormSet):
         kept = [form for form in self.forms
                 if form.cleaned_data and not form.cleaned_data.get("DELETE") and form.cleaned_data.get("type")]
         own = [form.instance.pk for form in self.forms if form.instance.pk]
+        # Checked and saved while no reservation takes numbers of these types (the admin saves in a transaction).
+        models.LocationNumberRange.lock(*(form.cleaned_data["type"] for form in kept))
         for i, form in enumerate(kept):
             first, last, kind = form.cleaned_data["first"], form.cleaned_data["last"], form.cleaned_data["type"]
             error = models.LocationNumberRange.overlap_error(first, last, kind, self.instance, exclude=own)

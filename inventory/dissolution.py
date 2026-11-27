@@ -218,7 +218,7 @@ class DissolutionPlan:
             for pk in pending_deletes[:]:
                 location = Location.active.get(pk=pk)
                 if not location.children.filter(is_deleted=False).exists() and not location.itemlocation_set.exists():
-                    location.delete()
+                    location.soft_delete()
                     pending_deletes.remove(pk)
                     progress = True
             for pk, destination in pending_moves[:]:
@@ -239,4 +239,4 @@ class DissolutionPlan:
         root = Location.active.get(pk=self.root.pk)
         if root.children.filter(is_deleted=False).exists() or root.itemlocation_set.exists():
             raise ValidationError(_("The location is not empty and cannot be deleted."))
-        root.delete()
+        root.soft_delete()

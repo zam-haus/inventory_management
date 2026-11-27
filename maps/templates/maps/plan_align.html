@@ -3,9 +3,7 @@
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'maps/vendor/leaflet/leaflet.css' %}">
-    <link rel="stylesheet" href="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.css' %}">
-    <link rel="stylesheet" href="{% static 'maps/maps.css' %}">
+    {% map_styles geoman=True %}
 {% endblock %}
 
 {% block title %}{% blocktrans with plan=plan %}Place “{{ plan }}”{% endblocktrans %}{% endblock %}
@@ -148,9 +146,5 @@
 
 {% block bootstrap5_extra_script %}
     {{ block.super }}
-    <script src="{% static 'maps/vendor/leaflet/leaflet.js' %}"></script>
-    <script src="{% static 'maps/vendor/leaflet-geoman/leaflet-geoman.min.js' %}"></script>
-    <script src="{% static 'maps/plan_overlay.js' %}"></script>
-    <script src="{% static 'maps/map.js' %}"></script>
-    <script src="{% static 'maps/map_align.js' %}"></script>
+    {% map_scripts "align" geoman=True %}
 {% endblock %}

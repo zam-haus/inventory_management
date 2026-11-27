@@ -6,7 +6,7 @@ from django.utils.translation import gettext, gettext_lazy as _
 from PIL import ImageDraw
 
 from .. import render
-from . import Layout, Rendered, register
+from . import Layout, Rendered
 
 # On tape the test label is this long, whatever the names: tape is not to be wasted on tests.
 TAPE_LENGTH_MM = 30
@@ -14,7 +14,6 @@ TAPE_LENGTH_MM = 30
 FINE = 50
 
 
-@register
 class TestLabel(Layout):
     key = "test"
     name = _("Test label")
@@ -34,7 +33,6 @@ class TestLabel(Layout):
         return Rendered(image=image, snapshot={"printer": printer.name, "medium": medium.name})
 
 
-@register
 class CalibrationLabel(Layout):
     """Rulers in print head dots along the whole print area, with a frame along its edges: y down the left edge,
     lines numbered by row, shows how many rows a printer cuts off at the top or bottom (Brother: the medium's

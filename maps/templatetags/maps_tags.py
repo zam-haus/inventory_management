@@ -1,7 +1,10 @@
+import json
+
 from django import template
 from django.conf import settings
+from django.templatetags.static import static
 from django.urls import reverse
-from django.utils.html import json_script
+from django.utils.html import format_html_join, json_script
 from django.utils.translation import gettext as _
 
 from inventory.change_log import stamp
@@ -14,6 +17,48 @@ from ..models import BackgroundLayer, FloorPlan, LocationShape, AssetPosition
 from ..positions import last_set
 
 register = template.Library()
+
+# The map's tools (map_scripts), each with what it needs before it.
+TOOLS = {
+    "measure": ["maps/map_measure.js"],
+    "mark": ["maps/map_mark.js"],
+    "edit": ["maps/map_shape_edit.js", "maps/map_edit.js"],
+    "place": ["maps/map_shape_edit.js", "maps/map_place.js"],
+    "align": ["maps/map_align.js"],
+}
+
+
+def map_files(tools="", geoman=False):
+    """(stylesheets, scripts) of a map with these tools, in the order they must load: Leaflet, Geoman (for drawing
+    areas; before the map is made, so that it gets its editing tools), the floor plans, the map, then the tools."""
+    css = ["maps/vendor/leaflet/leaflet.css", *(["maps/vendor/leaflet-geoman/leaflet-geoman.css"] if geoman else []),
+           "maps/maps.css"]
+    js = ["maps/vendor/leaflet/leaflet.js", *(["maps/vendor/leaflet-geoman/leaflet-geoman.min.js"] if geoman else []),
+          "maps/plan_overlay.js", "maps/map.js"]
+    for tool in tools.split():
+        js += [name for name in TOOLS[tool] if name not in js]
+    return css, js
+
+
+@register.simple_tag
+def map_styles(geoman=False):
+    """The stylesheets of a map (map_files)."""
+    css, _js = map_files("", geoman)
+    return format_html_join("\n", '<link rel="stylesheet" href="{}">', ((static(name),) for name in css))
+
+
+@register.simple_tag
+def map_scripts(tools="", geoman=False):
+    """The scripts of a map with `tools` (TOOLS, separated by spaces, e.g. "measure mark edit"), in order."""
+    _css, js = map_files(tools, geoman)
+    return format_html_join("\n", '<script src="{}"></script>', ((static(name),) for name in js))
+
+
+@register.simple_tag
+def map_mini_files():
+    """What the small map of the location window loads once it is shown (map_mini.js), as JSON: a map without tools."""
+    css, js = map_files()
+    return json.dumps([static(name) for name in css + js])
 
 
 @register.filter
@@ -41,15 +86,40 @@ def map_config():
 
 
 class _Index:
-    """What is on the map, loaded once per request: the location tree and the locations with a position."""
+    """What is on the map, loaded once per request and only as far as asked: where locations are in the tree, and
+    which locations and assets have a position (remembered; a list's rows ask for theirs at once, map_preload)."""
 
     def __init__(self):
         self.tree = Tree()
-        self.shaped = set(LocationShape.objects.filter(geometry__isnull=False).values_list("location_id", flat=True))
-        self.items = set(AssetPosition.objects.filter(geometry__isnull=False)
-                         .values_list("asset_id", flat=True))
-        self.plan_levels = set(FloorPlan.objects.filter(active=True, corners__isnull=False)
-                               .values_list("level", flat=True))
+        self._shaped = {}  # location pk: whether it has a position
+        self._positioned = {}  # asset pk: likewise
+        self.places = {}  # (model, pk): map_place's answer
+
+    @staticmethod
+    def _ask(known, model, field, pks):
+        missing = [pk for pk in dict.fromkeys(pks) if pk is not None and pk not in known]
+        for start in range(0, len(missing), Tree.CHUNK):
+            chunk = missing[start:start + Tree.CHUNK]
+            found = set(model.objects.filter(**{f"{field}__in": chunk, "geometry__isnull": False})
+                        .values_list(field, flat=True))
+            known.update((pk, pk in found) for pk in chunk)
+
+    def load(self, location_pks=(), asset_pks=()):
+        """Finds out at once which of these locations (and those above them) and assets have a position."""
+        self.tree.load(location_pks)
+        self._ask(self._shaped, LocationShape, "location_id",
+                  [node for pk in location_pks for node in self.tree.chain(pk)])
+        self._ask(self._positioned, AssetPosition, "asset_id", asset_pks)
+
+    def shaped(self, pk):
+        """Whether the location has a position of its own."""
+        self._ask(self._shaped, LocationShape, "location_id", [pk])
+        return self._shaped[pk]
+
+    def positioned(self, pk):
+        """Whether the asset has a position of its own."""
+        self._ask(self._positioned, AssetPosition, "asset_id", [pk])
+        return self._positioned[pk]
 
     def located(self, pk):
         """Whether the location or one above it has a position."""
@@ -57,12 +127,15 @@ class _Index:
 
     def shown_by(self, pk):
         """The location shown for it on the map: itself, else the nearest one above it with a position."""
-        return next((node for node in self.tree.chain(pk) if node in self.shaped), None)
+        chain = list(self.tree.chain(pk))
+        self._ask(self._shaped, LocationShape, "location_id", chain)
+        return next((node for node in chain if self._shaped[node]), None)
 
     def level_numbers(self):
-        numbers = set(self.plan_levels)
-        self.tree.load(LocationShape.objects.filter(geometry__isnull=False).values("location_id"))
-        for pk in self.shaped:
+        numbers = set(FloorPlan.objects.filter(active=True, corners__isnull=False).values_list("level", flat=True))
+        shaped = LocationShape.objects.filter(geometry__isnull=False).values("location_id")
+        self.tree.load(shaped)
+        for pk in shaped.values_list("location_id", flat=True):
             number = self.tree.level_number(pk)
             if number is not None:
                 numbers.add(number)
@@ -96,7 +169,7 @@ def _focus(index, obj):
         shown = index.shown_by(obj.pk)
         return found(shown, f"loc:{shown}", shown) if shown else None
     if isinstance(obj, Asset):
-        if obj.pk in index.items:
+        if index.positioned(obj.pk):
             return found(obj.location_id, f"item:{obj.pk}", None)
         shown = index.shown_by(obj.location_id) if obj.location_id else None
         return found(shown, f"loc:{shown}", shown) if shown else None
@@ -132,7 +205,7 @@ def map_preload(context, entries):
             entry.map_slides = []
         return ""
     index = _index(context)
-    index.tree.load(pks)
+    index.load(pks, [entry.obj.pk for entry in entries if isinstance(entry.obj, Asset)])
     _slides(index, entries, context["request"].user)
     # Before map.js reads them (map_mini.js loads it once a row's map is shown); once per page.
     if any(entry.map_slides for entry in entries) and not getattr(index, "config_shown", False):
@@ -199,18 +272,24 @@ def map_place(context, obj):
     """What the position in the grey box of a location or asset offers (place_inline.html): shown when there
     is something to show or the user may place it; the map when it or the place it is in has a position (has_own: its
     own); editing for whoever may place it, else disabled with the reason (not for guests); another level for whoever
-    may also move it (move_url)."""
-    user = context["request"].user
+    may also move it (move_url). Worked out once per request (a location page asks in three places)."""
     index = _index(context)
+    key = (type(obj), obj.pk)
+    if key not in index.places:
+        index.places[key] = _place(context, index, context["request"].user, obj)
+    return index.places[key]
+
+
+def _place(context, index, user, obj):
     if isinstance(obj, Asset):
         denied = permissions.item_position_denied(user, obj)
         placeable = True
-        has_own = obj.pk in index.items
+        has_own = index.positioned(obj.pk)
         move_url = "" if asset_move_denied(user, obj) else reverse("move_asset", args=[obj.pk])
     else:
         denied = permissions.shape_denied(user, obj)
         placeable = permissions.placeable(obj)
-        has_own = obj.pk in index.shaped
+        has_own = index.shaped(obj.pk)
         move_url = "" if location_move_denied(user, obj) else reverse("location_move", args=[obj.pk])
     focus = _focus(index, obj)
     focus_url = map_focus_url(context, obj)

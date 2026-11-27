@@ -7,6 +7,7 @@ parent: that is restructuring, and their areas stay where the building is.
 """
 import math
 
+from django.contrib import messages
 from django.contrib.gis.geos import GEOSException, GEOSGeometry
 from django.db import transaction
 from django.db.models import Q
@@ -14,7 +15,7 @@ from django.utils import formats
 from django.utils.translation import gettext as _
 
 from inventory import change_log
-from inventory.actor import current_actor
+from inventory.actor import current_actor, current_request
 from inventory.models import ChangeLog
 
 from . import geo, permissions
@@ -288,36 +289,38 @@ def placement_allowed(denied, obj):
     return user is not None and denied(user, obj) is None
 
 
+def _not_placed(error):
+    """Moved all the same, but without the place the dialog's map gave: the page says why."""
+    request = current_request()
+    if request is not None:
+        messages.warning(request, _("Moved, but not placed on the map: %(reason)s") % {"reason": error},
+                         fail_silently=True)
+
+
 def location_moved(sender, instance, old_parent, context, **kwargs):
     entry = instance.__dict__.pop("_change_log_entry", None)
     try:
         placement = placement_from(context)
-    except PlacementError:
-        placement = None
-    if placement is not None and instance.type.category != "space" and placement_allowed(
-            permissions.shape_denied, instance):
-        try:
+        if placement is not None and instance.type.category != "space" and placement_allowed(
+                permissions.shape_denied, instance):
             set_location_shape(instance, placement["kind"], placement["geometry"], placement["rotation"],
                                size=placement["size"], entry=entry)
             return
-        except PlacementError:
-            pass  # moved all the same; the position is cleared like without one
+    except PlacementError as error:
+        _not_placed(error)  # its position is cleared as without one
     clear_moved(instance, entry=entry)
 
 
 def asset_moved(sender, instance, old_parent, context, **kwargs):
     try:
         placement = placement_from(context)
-    except PlacementError:
-        placement = None
-    if placement is not None and instance.location_id is not None and placement_allowed(
-            permissions.item_position_denied, instance):
-        try:
+        if placement is not None and instance.location_id is not None and placement_allowed(
+                permissions.item_position_denied, instance):
             set_item_position(instance, placement["kind"], placement["geometry"], placement["rotation"],
                               size=placement["size"])
             return
-        except PlacementError:
-            pass  # moved all the same; the position is cleared like without one
+    except PlacementError as error:
+        _not_placed(error)  # its position is cleared as without one
     if item_shape(instance) is not None:
         set_item_position(instance, None, None)
 

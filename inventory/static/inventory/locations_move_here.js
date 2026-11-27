@@ -1,19 +1,11 @@
+// Moving locations here (locations_move_here.html, location_move_modals.html): the scan button adds each location
+// label read to the list of codes, one per line.
 (() => {
-    const button = document.querySelector('[data-scan-locations]');
     const field = document.getElementById('id_identifiers');
-    if (!button || !field || !window.createBarcodeScanner) return;
-    const data = button.dataset;
-    const scanner = window.createBarcodeScanner({
+    if (!field || !window.scanButtons) return;
+    window.scanButtons('[data-scan-locations]', {
         formats: ['qr_code'],
-        labels: {title: data.title, hint: data.hint, added: data.added, duplicate: data.duplicate},
-        onDetect: value => {
-            if (field.value.split(/[\s;]+/).includes(value)) return false;
-            // One scanned label per line, after whatever was typed already.
-            const typed = field.value.replace(/\s+$/, '');
-            field.value = `${typed ? `${typed}\n` : ''}${value}\n`;
-            field.scrollTop = field.scrollHeight;
-            return true;
-        },
+        keepOpen: true,
+        onScan: (button, value) => window.addScannedLine(field, value),
     });
-    window.setupScanButton(button, scanner);
 })();

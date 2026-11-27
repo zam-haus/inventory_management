@@ -9,6 +9,7 @@ from django.utils.translation import gettext
 
 from . import location_display
 from .icons import icon
+from .templatetags.actions import script_button
 
 
 class AutocompleteSelect(autocomplete.ModelSelect2):
@@ -54,15 +55,35 @@ class LabelCodeInput(TextInput):
         if (attrs or {}).get("disabled") or self.attrs.get("disabled"):
             return html
         label = gettext("Scan label")
-        return format_html(
-            '<div class="input-group label-scan-group">{}'
-            '<span class="disabled-action" tabindex="0" data-bs-toggle="tooltip" title="{}" aria-label="{}">'
-            '<button type="button" class="btn btn-secondary scan-field-button" data-label-scan disabled aria-label="{}"'
-            ' data-title="{}" data-hint="{}" data-added="{}" data-duplicate="{}">{}</button></span></div>',
-            html, gettext("This needs JavaScript."), label, label, label,
-            gettext("Hold the QR code of the label in front of the camera."),
-            gettext("Scanned: {code}"), gettext("Already scanned: {code}"), icon("qr-code-scan"),
-        )
+        return format_html('<div class="input-group label-scan-group">{}{}</div>', html, script_button(
+            icon("qr-code-scan"), label, "btn btn-secondary scan-field-button", data_label_scan=True, data_title=label,
+            data_hint=gettext("Hold the QR code of the label in front of the camera."),
+            data_added=gettext("Scanned: {code}"), data_duplicate=gettext("Already scanned: {code}")))
+
+
+class BarcodeListInput(Textarea):
+    """
+    An item's barcodes, one per line: a scan button beside it (item_barcode_scanner.js) adds each EAN code read
+    with its type. Without a camera the button stays disabled and says why; disabled fields get no button.
+    """
+
+    class Media:
+        js = ["inventory/item_barcode_scanner.js"]
+
+    def __init__(self, attrs=None):
+        super().__init__({"rows": 2, **(attrs or {})})
+
+    def render(self, name, value, attrs=None, renderer=None):
+        html = super().render(name, value, attrs, renderer)
+        if (attrs or {}).get("disabled") or self.attrs.get("disabled"):
+            return html
+        title = gettext("Scan EAN barcodes")
+        return format_html('<div class="input-group barcode-scan-group">{}{}</div>', html, script_button(
+            format_html('{} {}', icon("upc-scan"), gettext("Scan barcode")), gettext("Scan barcode"),
+            data_barcode_scan=True, data_title=title,
+            data_hint=gettext("Hold the EAN barcode of the product in front of the camera. Every scanned code is "
+                              "added to the barcode field."),
+            data_added=gettext("Added: {code}"), data_duplicate=gettext("Already in the list: {code}")))
 
 
 class LocationSelect(AutocompleteSelect):
@@ -98,16 +119,13 @@ class LocationSelect(AutocompleteSelect):
             return html
         label = gettext("Scan location label")
         return format_html(
-            '<div class="input-group location-scan-group">{}'
-            '<span class="disabled-action" tabindex="0" data-bs-toggle="tooltip" title="{}" aria-label="{}">'
-            '<button type="button" class="btn btn-secondary location-field-scan" data-location-scan disabled aria-label="{}"'
-            ' data-lookup-url="{}" data-title="{}" data-hint="{}" data-added="{}" data-duplicate="{}" data-found="{}">{}</button>'
-            '</span></div><div class="form-text" role="status" data-location-scan-status></div>',
-            html, gettext("This needs JavaScript."), label, label, reverse("location_lookup"), label,
-            gettext("Hold the QR code of a location label in front of the camera."),
-            gettext("Scanned: {code}"), gettext("Already scanned: {code}"), gettext("Selected: {location}"),
-            icon("qr-code-scan"),
-        )
+            '<div class="input-group location-scan-group">{}{}</div>'
+            '<div class="form-text" role="status" data-location-scan-status></div>', html, script_button(
+                icon("qr-code-scan"), label, "btn btn-secondary location-field-scan", data_location_scan=True,
+                data_lookup_url=reverse("location_lookup"), data_title=label,
+                data_hint=gettext("Hold the QR code of a location label in front of the camera."),
+                data_added=gettext("Scanned: {code}"), data_duplicate=gettext("Already scanned: {code}"),
+                data_found=gettext("Selected: {location}")))
 
 
 class CategorySelect(Select):

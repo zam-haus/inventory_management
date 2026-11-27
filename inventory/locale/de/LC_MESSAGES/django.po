@@ -6346,3 +6346,11 @@ msgstr "Erfasst. Nächstes Etikett aufkleben und scannen."
 #: inventory/templates/inventory/asset_detail.html
 msgid "Scan the next label"
 msgstr "Nächstes Etikett scannen"
+
+#: inventory/widgets.py
+msgid "Added: {code}"
+msgstr "Hinzugefügt: {code}"
+
+#: inventory/widgets.py
+msgid "Already in the list: {code}"
+msgstr "Schon in der Liste: {code}"

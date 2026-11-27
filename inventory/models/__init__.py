@@ -10,7 +10,7 @@ from .location import (
 )
 from .stock import (
     FEW, MANY, ItemLocation,
-    amount_kind, amount_without_zeros, format_amount, stock_change,
+    AmountKind, amount_kind, amount_without_zeros, format_amount, stock_change,
 )
 from .asset import Asset, get_asset_upload_path
 from .label_id import LabelId, LabelIdAccess, LabelIdImmutable
@@ -23,7 +23,7 @@ __all__ = [
     "BarcodeType", "Category", "Document", "Item", "ItemBarcode", "ItemFile", "ItemImage", "MeasurementUnit",
     "UsageLevel", "USAGE_LEVEL_DESCRIPTIONS", "USAGE_LEVEL_ICONS", "get_document_upload_path", "get_item_upload_path",
     "LabelTemplateRule", "Location", "LocationAxis", "LocationFormerCode", "LocationLabelTemplate", "LocationNumberRange", "LocationType", "get_location_overview_upload_path",
-    "FEW", "MANY", "ItemLocation", "amount_kind", "amount_without_zeros", "format_amount", "stock_change",
+    "FEW", "MANY", "AmountKind", "ItemLocation", "amount_kind", "amount_without_zeros", "format_amount", "stock_change",
     "Asset", "get_asset_upload_path",
     "LabelId", "LabelIdAccess", "LabelIdImmutable",
     "ChangeLog",

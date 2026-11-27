@@ -246,7 +246,8 @@ class LevelTests(MediaMixin, AssetFixture, TestCase):
         self.assertNotIn("asset", self.client.get(reverse("update_item", args=[self.item.pk])).context["inlines"][1].forms[0].fields)
 
     def test_asset_page_shows_its_own_first_and_marks_general(self):
-        ItemImage.objects.create(item=self.extinguisher, image=png("red"), description="Type photo")
+        ItemImage.objects.create(item=self.extinguisher, image=png("red"), description="Type photo",
+                                 ocr_text="FIRE 6 kg")
         self.client.logout()
         content = self.client.get(self.asset.get_absolute_url()).content.decode()
         self.assertLess(content.index("Dent"), content.index("Type photo"))
@@ -254,6 +255,10 @@ class LevelTests(MediaMixin, AssetFixture, TestCase):
         self.assertInHTML(f'<li><a href="{self.manual.get_absolute_url()}">Manual</a> <span class="asset-general">general</span></li>', content)
         item_page = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
         self.assertIn("Type photo", item_page)
+        # Both pages show photos alike (photos_panel.html), with the text recognized on them.
+        for page in (content, item_page):
+            self.assertIn("<pre>FIRE 6 kg</pre>", page)
+            self.assertIn('<section class="item-panel" aria-labelledby="photos-heading">', page)
         # Its photos are the asset's: only in its row (results/entries.html), not among the item's.
         rows = item_page.index("data-result-list")
         self.assertNotIn("Dent", item_page[:rows])
@@ -468,7 +473,10 @@ class QuickActionTests(MediaMixin, AssetFixture, TestCase):
         from ..forms import MoveAssetForm, ItemLocationForm
         html = str(MoveAssetForm(instance=self.asset)["location"])
         self.assertIn('class="input-group location-scan-group"', html)
-        self.assertIn(f'data-location-scan disabled aria-label="Scan location label" data-lookup-url="{reverse("location_lookup")}"', html)
+        self.assertIn(f'disabled aria-hidden="true" aria-label="Scan location label" data-location-scan '
+                      f'data-lookup-url="{reverse("location_lookup")}"', html)
+        # The wrapper stands for it until the script enables it: named, and why it is disabled.
+        self.assertIn('role="button" aria-disabled="true" aria-label="Scan location label" aria-describedby=', html)
         self.assertIn("inventory/location_scan.js", str(MoveAssetForm().media))
         # A fixed location (adding stock at a given location) cannot be changed, so no button.
         fixed = ItemLocationForm(initial={"location": self.location.pk})

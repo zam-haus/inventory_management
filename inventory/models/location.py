@@ -16,6 +16,8 @@ from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy as _, pgettext
 
+from label_printing.models import Quality
+
 from ..actor import acting_as
 from ..signals import send_moved
 from ..soft_delete import ActiveManager, SoftDeleteModel
@@ -353,10 +355,8 @@ class LocationLabelTemplate(models.Model):
     subject_type = models.CharField(_("labels for"), max_length=16, choices=SubjectType.choices,
                                     default=SubjectType.LOCATION)
     description = models.TextField(_("label description"))
-    # The same choices as label_printing.models.Quality
     quality = models.CharField(
-        _("print quality"), max_length=16, default="standard",
-        choices=[("draft", _("draft (fast)")), ("standard", _("standard")), ("high", _("high quality (slower)"))],
+        _("print quality"), max_length=16, default=Quality.STANDARD, choices=Quality.choices,
         help_text=_("Its labels are printed in this quality. Brother: draft printing, or twice the resolution along "
                     "the tape; Zebra: print speed."))
     is_active = models.BooleanField(_("active"), default=True,
@@ -532,6 +532,15 @@ class LocationNumberRange(models.Model):
     MAX_RESERVATION = 200
 
     @classmethod
+    def lock(cls, *kinds):
+        """Ranges of these location types are checked and changed by one request at a time, until the transaction
+        ends: two reservations at once would otherwise both find the same numbers free. Within transaction.atomic."""
+        pks = sorted({kind.pk for kind in kinds if kind is not None and kind.pk})
+        if pks:  # in the order of their keys, so that two requests locking several types cannot wait for each other
+            locked = LocationType.objects.select_for_update().filter(pk__in=pks).order_by("pk")
+            list(locked.values_list("pk", flat=True))
+
+    @classmethod
     def unavailable(cls, kind, first, last):
         """Numbers between first and last that a range of `kind` covers or a code of `kind` uses."""
         covered = set()
@@ -545,6 +554,7 @@ class LocationNumberRange(models.Model):
         """Reserve `count` consecutive numbers for `kind` where it is created at `location`: right behind the range
         that applies there if those numbers are free, else as a new range (LocationNumberRange.suggest) at the
         location of that range, or at `location` itself while none applies. Returns the range."""
+        cls.lock(kind)
         source = location.number_range_source(kind)
         target = source or location
         if source is not None:

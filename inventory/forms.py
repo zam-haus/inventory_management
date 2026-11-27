@@ -23,11 +23,11 @@ from .keyboard_layouts import layout_corrections
 from .codes import scan_prefixes
 from .permissions import dissolution_step_denied
 from .models import (
-    USAGE_LEVEL_DESCRIPTIONS, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,
+    USAGE_LEVEL_DESCRIPTIONS, AmountKind, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,
     Asset, UsageLevel, LabelId, LogbookEntry, LogbookFile,
 )
-from .widgets import (NEW_ITEM_PREFIX, AutocompleteSelect, CategorySelect, ItemOrNewSelect, LabelCodeInput,
-                      IntervalInput, LocationSelect, MarkdownEditor, MultipleFileInput)
+from .widgets import (NEW_ITEM_PREFIX, AutocompleteSelect, BarcodeListInput, CategorySelect, ItemOrNewSelect,
+                      LabelCodeInput, IntervalInput, LocationSelect, MarkdownEditor, MultipleFileInput)
 from .label_ids import core as label_id_core, naming as label_id_naming, parsing as label_id_parsing
 from .label_ids.lookup import annotate_label_code
 
@@ -259,7 +259,7 @@ class BaseItemForm(ModelForm):
     barcode_data = CharField(
         label=_("Barcodes"),
         help_text=_("One barcode per line, optionally followed by its type, e.g. “4006381333931 EAN13”."),
-        widget=Textarea(attrs={"rows": 2}),
+        widget=BarcodeListInput(),
         required=False,
     )
 
@@ -391,7 +391,7 @@ class BulkItemForm(BaseItemForm):
                     bootstrap.AppendedText("sale_price", '€'),
                     css_class="col"),
                 css_class="row"),
-            bootstrap.FieldWithButtons("barcode_data"),
+            "barcode_data",
             self.procurement_layout(),
         ]
 
@@ -414,7 +414,7 @@ class SerializedItemForm(BaseItemForm):
             "name",
             "description",
             "usage_level",
-            bootstrap.FieldWithButtons("barcode_data"),
+            "barcode_data",
             self.procurement_layout(),
         ]
 
@@ -468,7 +468,7 @@ class NewItemForm(BaseItemForm):
                 layout.Div(bootstrap.AppendedText("sale_price", "€"), css_class="col"),
                 css_class="row", data_for_kind="bulk"),
             layout.Div("usage_level", data_for_kind="serialized"),
-            bootstrap.FieldWithButtons("barcode_data"),
+            "barcode_data",
             self.procurement_layout(),
         ]
 
@@ -1062,7 +1062,7 @@ class StockChangeForm(Form):
         amount = cleaned.get("amount")
         complete = bool(cleaned.get("complete")) and direction == ChangeLog.Direction.DECREASE
         cleaned["estimated"] = False
-        if direction == ChangeLog.Direction.DECREASE and kind == "precise":
+        if direction == ChangeLog.Direction.DECREASE and kind == AmountKind.PRECISE:
             if complete:
                 # "Everything" is unambiguous, even if the stock changed meanwhile.
                 amount = stock
@@ -1081,7 +1081,7 @@ class StockChangeForm(Form):
                 self.add_error("amount", _("Enter the amount."))
             elif amount is not None and amount <= 0:
                 self.add_error("amount", _("Enter an amount greater than zero."))
-            cleaned["estimated"] = bool(complete and kind == "estimate" and amount == abs(stock))
+            cleaned["estimated"] = bool(complete and kind == AmountKind.ESTIMATE and amount == abs(stock))
         cleaned["amount"], cleaned["complete"] = amount, complete
         return cleaned
 

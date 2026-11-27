@@ -26,12 +26,15 @@
 
     const fields = form.querySelector('[data-numbering-fields]');
     const button = form.querySelector('[data-numbering-submit-button]');
-    const load = window.ZamRequests.partLoader();
+    // Until the fields of the type chosen last have come, the form is not sent.
+    const load = window.ZamRequests.partLoader({busy: busy => {
+        if (busy) fields.setAttribute('aria-busy', 'true');
+        else fields.removeAttribute('aria-busy');
+        button.disabled = busy;
+    }});
     async function choose(type) {
         const url = new URL(form.dataset.fieldsUrl, window.location.href);
         url.searchParams.set('type', type);
-        fields.setAttribute('aria-busy', 'true');
-        button.disabled = true;
         try {
             const part = document.createElement('div');
             part.innerHTML = await load(`${url}&partial=1`);
@@ -42,9 +45,6 @@
             update();
         } catch (failure) {
             if (!window.ZamRequests.cancelled(failure)) window.location.assign(url);  // the page for that type, as without JavaScript
-        } finally {
-            fields.removeAttribute('aria-busy');
-            button.disabled = false;
         }
     }
 

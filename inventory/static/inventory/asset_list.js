@@ -7,22 +7,22 @@
     const error = document.querySelector('[data-asset-error]');
     if (!form || !results) return;
     form.querySelector('[data-asset-filter-submit]').hidden = true;
-    const load = window.ZamRequests.partLoader();
+    const load = window.ZamRequests.partLoader({busy: busy => {
+        if (busy) results.setAttribute('aria-busy', 'true');
+        else results.removeAttribute('aria-busy');
+    }});
 
     async function update() {
         const params = new URLSearchParams(new FormData(form));
         for (const [key, value] of [...params]) if (!value) params.delete(key);
         history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}`);
         params.set('partial', '1');
-        results.setAttribute('aria-busy', 'true');
         try {
             results.innerHTML = await load(`${location.pathname}?${params}`);
             window.inventoryResults?.watch(results);  // the next rows load while scrolling (results.js)
             error.hidden = true;
         } catch (failure) {
             if (!window.ZamRequests.cancelled(failure)) error.hidden = false;
-        } finally {
-            results.removeAttribute('aria-busy');
         }
     }
 

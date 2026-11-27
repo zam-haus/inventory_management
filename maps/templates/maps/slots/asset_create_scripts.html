@@ -1,9 +1,4 @@
 {% load static maps_tags %}{% if not request.user|new_item_position_denied %}{% map_config %}{# Leaflet and the map scripts for marking where a new asset is (asset_create.html). #}
-<link rel="stylesheet" href="{% static 'maps/vendor/leaflet/leaflet.css' %}">
-<link rel="stylesheet" href="{% static 'maps/maps.css' %}">
-<script src="{% static 'maps/vendor/leaflet/leaflet.js' %}"></script>
-<script src="{% static 'maps/plan_overlay.js' %}"></script>
-<script src="{% static 'maps/map.js' %}"></script>
-<script src="{% static 'maps/map_shape_edit.js' %}"></script>
-<script src="{% static 'maps/map_place.js' %}"></script>
+{% map_styles %}
+{% map_scripts "place" %}
 {% endif %}

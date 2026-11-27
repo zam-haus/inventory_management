@@ -41,26 +41,14 @@
         }
     }
 
-    function init() {
-        const buttons = document.querySelectorAll('[data-location-scan]');
-        if (!buttons.length || !window.createBarcodeScanner) return;
-        const labels = buttons[0].dataset;
-        let target = null;
-        // One scanner for all fields; it fills the field whose button opened it.
-        const scanner = window.createBarcodeScanner({
-            formats: ['qr_code'],
-            labels: {title: labels.title, hint: labels.hint, added: labels.added, duplicate: labels.duplicate},
-            onDetect: value => {
-                scanner.close();
-                if (target) choose(target, value);
-                return true;
-            },
-        });
-        buttons.forEach(button => {
-            button.addEventListener('click', () => { target = button; });
-            window.setupScanButton(button, scanner);
-        });
-    }
+    // One scanner for all fields; it fills the field whose button opened it.
+    const init = () => window.scanButtons?.('[data-location-scan]', {
+        formats: ['qr_code'],
+        onScan: (button, value) => {
+            choose(button, value);
+            return true;
+        },
+    });
 
     // The form media may come before the scanner scripts at the end of the page.
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

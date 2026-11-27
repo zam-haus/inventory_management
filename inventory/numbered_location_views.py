@@ -169,6 +169,13 @@ class NumberedLocationCreateView(PermissionRequiredMixin, FormView):
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "parent": self.parent, "kind": self.kind}
 
+    def post(self, request, *args, **kwargs):
+        # The form finds which numbers are free and form_valid takes them, both while no other request reserves
+        # numbers of this type: else two could take the same ones (LocationNumberRange.lock).
+        with transaction.atomic():
+            LocationNumberRange.lock(self.kind)
+            return super().post(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         source = self.parent.number_range_source(self.kind)
         ranges = ", ".join(str(r) for r in source.number_ranges.filter(type=self.kind)) if source else ""

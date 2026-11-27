@@ -66,8 +66,8 @@ class HomePageTests(TestCase):
             with self.subTest(url=url):
                 content = self.client.get(url, headers={"host": "inv.zam.haus"}).content.decode()
                 navbar = content[content.index("<nav"):content.index("</nav>")]
-                self.assertIn('class="btn btn-sm btn-secondary navbar-scan" data-scan-link disabled', navbar)
-                self.assertIn("data-scan-link disabled\n        aria-label=", navbar)
+                self.assertIn('<button class="btn btn-sm btn-secondary navbar-scan" type="button" disabled aria-hidden="true" '
+                              'aria-label="QR-Code oder Barcode scannen" data-scan-link', navbar)
                 self.assertIn("</svg></button>", navbar)  # icon only
                 self.assertEqual(content.count("inventory/barcode_scanner.js"), 1)
                 self.assertEqual(content.count("inventory/link_scanner.js"), 1)

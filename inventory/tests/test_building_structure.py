@@ -1,6 +1,10 @@
 
+import threading
+from unittest import skipUnless
+
 from django.contrib.auth.models import Group
-from django.test import TestCase, override_settings
+from django.db import connection, transaction
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 
 from accounts.models import Team
 from ..models import Location, LocationAxis, LocationType
@@ -418,3 +422,57 @@ class NumberRangeTests(TestCase):
         from django.urls import reverse
         self.client.force_login(get_user_model().objects.create_user(username="guest"))
         self.assertEqual(self.client.get(reverse("numbered_location_create", args=[self.stage.pk])).status_code, 403)
+
+
+@skipUnless(connection.vendor == "postgresql", "SQLite runs one write transaction at a time anyway")
+class NumberRangeRaceTests(TransactionTestCase):
+    """Two reservations at once: the second waits until the first is saved, then finds its numbers taken
+    (LocationNumberRange.lock)."""
+
+    def test_a_reservation_waits_for_one_going_on(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+        from django.urls import reverse
+        from ..models import LocationNumberRange
+        room = LocationType.objects.create(name="Raum", unique=True, structure="room")
+        shelf = LocationType.objects.create(
+            name="Regal", auto_name_prefix="Regal", auto_short_name_prefix="R", unique=True, area_numbering=True,
+            auto_short_name_padding_length=3, auto_sequence="0123456789", category="storage_unit")
+        first = Location.objects.create(type=room, name="Lager", short_name="LAG1")
+        second = Location.objects.create(type=room, name="Keller", short_name="KEL1")
+        member = get_user_model().objects.create_user(username="member")
+        member.user_permissions.add(Permission.objects.get(codename="add_location"))
+        holding, release, responses = threading.Event(), threading.Event(), []
+
+        def reserve_elsewhere():
+            try:
+                with transaction.atomic():
+                    LocationNumberRange.lock(shelf)
+                    holding.set()
+                    release.wait(5)
+                    LocationNumberRange.objects.create(location=first, type=shelf, first=500, last=503)
+            finally:
+                connection.close()
+
+        def post():
+            try:
+                client = Client()
+                client.force_login(member)
+                responses.append(client.post(reverse("numbered_location_create", args=[second.pk]), {
+                    "type": shelf.pk, "mode": "wish", "wish": 500, "count": 4, "reserve_only": "on"}))
+            finally:
+                connection.close()
+
+        other = threading.Thread(target=reserve_elsewhere)
+        other.start()
+        self.assertTrue(holding.wait(5))
+        request = threading.Thread(target=post)
+        request.start()
+        request.join(0.5)
+        self.assertTrue(request.is_alive(), "the reservation did not wait for the one going on")
+        release.set()
+        other.join(5)
+        request.join(5)
+        self.assertContains(responses[0], "500", status_code=200)  # used or reserved meanwhile
+        self.assertEqual(list(LocationNumberRange.objects.values_list("location__short_name", "first", "last")),
+                         [("LAG1", 500, 503)])
