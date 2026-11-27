@@ -4,7 +4,7 @@ secret, but enumerating them should be unattractive. Hits are never limited.
 """
 from django.conf import settings
 from django.core.cache import cache
-from ipware import get_client_ip
+from imzam.client_ip import client_ip
 
 
 def _limit():
@@ -16,8 +16,7 @@ def _window():
 
 
 def _key(request):
-    address, _routable = get_client_ip(request)
-    return f"label_id:miss:{address or 'unknown'}"
+    return f"label_id:miss:{client_ip(request) or 'unknown'}"
 
 
 def blocked(request):

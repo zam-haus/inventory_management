@@ -8,6 +8,7 @@ from django.db import OperationalError
 from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.test import TestCase as DjangoTestCase
 
+from .client_ip import client_ip
 from .settings import parse_bool
 from .local_network import LocalNetworkMiddleware
 
@@ -30,6 +31,51 @@ class EnvironmentBooleanTests(TestCase):
                     parse_bool(value)
 
 
+@override_settings(TRUSTED_PROXIES=["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12"])
+class ClientAddressTests(SimpleTestCase):
+    """Behind HAProxy (10.x) and nginx (172.x): the client is the first address from the right that is not a
+    trusted proxy's; what the client wrote into X-Forwarded-For itself is never believed."""
+
+    def address(self, forwarded=None, remote="172.18.0.5"):
+        headers = {"HTTP_X_FORWARDED_FOR": forwarded} if forwarded is not None else {}
+        return client_ip(RequestFactory().get("/", REMOTE_ADDR=remote, **headers))
+
+    def test_the_address_the_trusted_proxy_appended(self):
+        self.assertEqual(self.address("203.0.113.7, 10.0.0.2"), "203.0.113.7")
+
+    def test_what_the_client_sent_itself_is_ignored(self):
+        self.assertEqual(self.address("192.0.2.1, 203.0.113.7, 10.0.0.2"), "203.0.113.7")
+        self.assertEqual(self.address("192.0.2.1,198.51.100.9 , 203.0.113.7,10.0.0.2"), "203.0.113.7")
+
+    def test_without_proxies(self):
+        self.assertEqual(self.address(remote="203.0.113.7"), "203.0.113.7")
+        self.assertEqual(self.address("192.0.2.1", remote="203.0.113.7"), "203.0.113.7")  # no proxy appended that
+
+    def test_only_trusted_addresses(self):
+        self.assertEqual(self.address(remote="127.0.0.1"), "127.0.0.1")  # development
+        self.assertEqual(self.address("10.0.0.9, 10.0.0.2"), "10.0.0.9")
+
+    def test_garbage_in_the_chain(self):
+        self.assertIsNone(self.address("203.0.113.7, unknown, 10.0.0.2"))
+        self.assertEqual(self.address("garbage, 203.0.113.7, 10.0.0.2"), "203.0.113.7")  # left of the client
+
+    def test_ipv6(self):
+        self.assertEqual(self.address("2001:db8::7, 10.0.0.2"), "2001:db8::7")
+
+    @override_settings(LOCAL_NETWORK_SOURCES=["192.0.2.1"])
+    def test_a_forged_header_does_not_make_a_local_member(self):
+        middleware = LocalNetworkMiddleware(lambda request: HttpResponse())
+        request = RequestFactory().get("/", REMOTE_ADDR="172.18.0.5",
+                                       HTTP_X_FORWARDED_FOR="192.0.2.1, 203.0.113.7, 10.0.0.2")
+        request.user, request.session = AnonymousUser(), {}
+        middleware(request)
+        self.assertFalse(request.from_local_network)
+        request = RequestFactory().get("/", REMOTE_ADDR="172.18.0.5", HTTP_X_FORWARDED_FOR="192.0.2.1, 10.0.0.2")
+        request.user, request.session = AnonymousUser(), {}
+        middleware(request)
+        self.assertTrue(request.from_local_network)
+
+
 @override_settings(LOCAL_NETWORK_SOURCES=["das.zam.haus"], LOCAL_NETWORK_DNS_CACHE_SECONDS=60)
 class LocalNetworkDNSTests(SimpleTestCase):
     def setUp(self):
@@ -39,7 +85,7 @@ class LocalNetworkDNSTests(SimpleTestCase):
         request = RequestFactory().get("/")
         request.user = AnonymousUser()
         request.session = {}
-        with patch("imzam.local_network.get_client_ip", return_value=(address, False)):
+        with patch("imzam.local_network.client_ip", return_value=address):
             self.assertEqual(self.middleware(request).status_code, 200)
         return request.session.get("is_local_visit", False)
 

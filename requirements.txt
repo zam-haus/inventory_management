@@ -10,7 +10,6 @@ psycopg2>=2.9.11
 whitenoise
 gunicorn
 mozilla-django-oidc
-django-ipware
 tqdm
 pytesseract
 opencv-python-headless>=4.10

@@ -100,7 +100,11 @@ reserved group, and SSO updates never remove it. The indicator next to the user 
 session state.
 
 Local detection matches the client IP against all DNS A records of `das.zam.haus`
-by default. Configure `LOCAL_NETWORK_SOURCES` as a list in local settings, for example:
+by default. The client IP is the first address in `X-Forwarded-For` from the right that is not one of the trusted
+proxies (`TRUSTED_PROXIES`, default: loopback and private networks, i.e. nginx and HAProxy in front of it;
+`imzam/client_ip.py`), so what a client writes into the header itself is never believed. A proxy with a public
+address has to be added to `TRUSTED_PROXIES`, else every request seems to come from it. The same address is used
+for the rate limits of problem reports and unknown label IDs and for the print agents' addresses. Configure `LOCAL_NETWORK_SOURCES` as a list in local settings, for example:
 
 ```python
 LOCAL_NETWORK_SOURCES = ["das.zam.haus", "another.example.org", "192.0.2.5", "198.51.100.0/24", "2001:db8::/32"]

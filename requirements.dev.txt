@@ -9,7 +9,6 @@ Pillow
 whitenoise
 gunicorn
 mozilla-django-oidc
-django-ipware
 tqdm
 pytesseract
 opencv-python-headless>=4.10

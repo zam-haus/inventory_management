@@ -29,7 +29,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from ipware import get_client_ip
+from imzam.client_ip import client_ip
 
 from . import drivers, render, services
 from .devices.run import DONE, FAILED, SENT, Result
@@ -150,7 +150,7 @@ def poll(request, agent, data):
     agent.last_seen = timezone.now()
     agent.version = str(data.get("version", ""))[:32]
     agent.hostname = str(data.get("hostname", agent.hostname))[:255]
-    agent.address = get_client_ip(request)[0]
+    agent.address = client_ip(request)
     agent.save(update_fields=["last_seen", "version", "hostname", "address"])
     reports = data.get("printers") or {}
     if isinstance(reports, dict):

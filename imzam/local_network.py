@@ -4,7 +4,7 @@ import socket
 from time import monotonic
 
 from django.conf import settings
-from ipware import get_client_ip
+from .client_ip import client_ip
 
 from accounts.groups import remember_local_membership
 
@@ -44,9 +44,8 @@ class LocalNetworkMiddleware:
         return self._networks
 
     def address_is_local(self, request):
-        current_addr, _ = get_client_ip(request)
         try:
-            address = ipaddress.ip_address(current_addr)
+            address = ipaddress.ip_address(client_ip(request) or "")
         except ValueError:
             return False
         return any(address in network for network in self.get_networks())

@@ -21,7 +21,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import Truncator, get_valid_filename
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views import View
-from ipware import get_client_ip
+from imzam.client_ip import client_ip
 
 logger = logging.getLogger(__name__)
 
@@ -82,8 +82,7 @@ class ProblemReportForm(forms.Form):
 def _limit_key(request):
     if request.user.is_authenticated:
         return f"problem_report:user:{request.user.pk}"
-    address, _routable = get_client_ip(request)
-    return f"problem_report:address:{address or 'unknown'}"
+    return f"problem_report:address:{client_ip(request) or 'unknown'}"
 
 
 def _limited(request):

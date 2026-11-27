@@ -20,7 +20,7 @@ class LocalMembershipTests(TestCase):
         request = RequestFactory().get("/")
         request.user = user if user is not None else self.user
         request.session = session if session is not None else {}
-        with patch("imzam.local_network.get_client_ip", return_value=(address, False)):
+        with patch("imzam.local_network.client_ip", return_value=address):
             self.middleware(request)
         return request
 
@@ -151,7 +151,7 @@ class LocalNetworkNamingTests(TestCase):
         user = get_user_model().objects.create_user(username="ada")
         request = RequestFactory().get("/")
         request.user, request.session = user, {}
-        with patch("imzam.local_network.get_client_ip", return_value=("192.0.2.7", False)):
+        with patch("imzam.local_network.client_ip", return_value="192.0.2.7"):
             LocalNetworkMiddleware(lambda request: HttpResponse())(request)
         self.assertTrue(user.groups.filter(name="Werkstatt-lokal").exists())
         self.assertTrue(user.is_local_member)
@@ -162,7 +162,7 @@ class LocalNetworkNamingTests(TestCase):
         user = get_user_model().objects.create_user(username="ada")
         request = RequestFactory().get("/")
         request.user, request.session = user, {"is_zam_local": True}
-        with patch("imzam.local_network.get_client_ip", return_value=("198.51.100.1", False)):
+        with patch("imzam.local_network.client_ip", return_value="198.51.100.1"):
             LocalNetworkMiddleware(lambda request: HttpResponse())(request)
         self.assertTrue(user.is_local_member)
         self.assertEqual(request.session, {})

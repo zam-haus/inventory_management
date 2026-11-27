@@ -386,6 +386,14 @@ LOCAL_NETWORK_SOURCES = [
 ]
 LOCAL_NETWORK_DNS_CACHE_SECONDS = int(
     os.getenv("LOCAL_NETWORK_DNS_CACHE_SECONDS") or os.getenv("ZAM_LOCAL_DNS_CACHE_SECONDS") or "60")
+# Proxies in front of the app whose X-Forwarded-For entries are believed (imzam/client_ip.py): the client is the
+# first address from the right that is none of these. Default: loopback and private networks (nginx, and HAProxy in
+# front of it). A proxy with a public address must be added, else every request seems to come from it.
+TRUSTED_PROXIES = [
+    source.strip() for source in os.getenv(
+        "TRUSTED_PROXIES", "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7").split(",")
+    if source.strip()
+]
 # Shown next to members' names and in label ID accesses, e.g. "(ZAM)", "at ZAM".
 LOCAL_NETWORK_NAME = os.getenv("LOCAL_NETWORK_NAME", "ZAM")
 # The locally managed group of members (existing databases have "ZAM-local").
