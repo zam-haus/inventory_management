@@ -1,21 +1,14 @@
 """Turn whatever a person typed or a scanner read into a canonical label ID."""
 import re
-from urllib.parse import urlsplit
 
-from django.conf import settings
-
-from . import core
+from . import core, hosts
 
 
 def _url_prefix():
-    """Scanned labels contain a resolver URL (settings.LABEL_ID_BASE_URL); the inventory also serves it under /id/."""
-    resolvers = {*settings.LABEL_ID_RESOLVER_HOSTS, urlsplit(settings.LABEL_ID_BASE_URL).netloc,
-                 urlsplit(getattr(settings, "LABEL_ID_RESOLVER_URL", "")).netloc}
-    inventory_urls = (settings.LABEL_ID_INVENTORY_BASE, settings.DEFAULT_URL, *getattr(settings, "DOMAIN_ALIASES", ()))
-    inventories = {urlsplit(url).netloc for url in inventory_urls if url}
-    hosts = [f"{re.escape(host)}/" for host in sorted(resolvers) if host]
-    hosts += [f"{re.escape(host)}/id/" for host in sorted(inventories) if host]
-    return rf"^\s*(?:https?://)?(?:{'|'.join(hosts)})"
+    """Scanned labels contain a resolver URL (hosts.resolver_urls); the inventory also serves it under /id/."""
+    starts = [f"{re.escape(hosts.netloc(url))}/" for url in hosts.resolver_urls()]
+    starts += [f"{re.escape(hosts.netloc(url))}/id/" for url in hosts.inventory_urls()]
+    return rf"^\s*(?:https?://)?(?:{'|'.join(starts)})"
 
 
 def strip_url(raw: str) -> str:

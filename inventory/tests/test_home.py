@@ -5,7 +5,8 @@ from django.urls import reverse
 
 
 @override_settings(ALLOWED_HOSTS=["inv.zam.haus", "i.zam.haus", ".example.org"], DEFAULT_URL="https://inv.zam.haus", DOMAIN_ALIASES=[],
-                   LABEL_ID_RESOLVER_HOSTS=["i.zam.haus"], LABEL_ID_BASE_URL="https://i.zam.haus/", LABEL_ID_RESOLVER_URL="https://i.zam.haus/")
+                   LABEL_ID_RESOLVER_HOSTS=["i.zam.haus"], LABEL_ID_BASE_URL="https://i.zam.haus/", LABEL_ID_RESOLVER_URL="https://i.zam.haus/",
+                   LABEL_ID_INVENTORY_BASE=None)
 class HomePageTests(TestCase):
     def test_the_home_page_is_the_search(self):
         response = self.client.get(reverse("index"), headers={"host": "inv.zam.haus"})
@@ -24,7 +25,7 @@ class HomePageTests(TestCase):
         self.assertEqual(response.context["scan_hosts"], [".example.org", "i.zam.haus", "id.zam.haus", "inv.zam.haus", "inventory.zam.haus"])
 
     @override_settings(ALLOWED_HOSTS=[], DEBUG=True, LABEL_ID_RESOLVER_HOSTS=[], LABEL_ID_BASE_URL="http://localhost:8000/",
-                       LABEL_ID_RESOLVER_URL="http://localhost:8000/")
+                       LABEL_ID_RESOLVER_URL="http://localhost:8000/", DEFAULT_URL="http://localhost:8000")
     def test_scanner_always_accepts_the_current_host(self):
         response = self.client.get(reverse("index"), headers={"host": "localhost:8000"})
         self.assertEqual(response.context["scan_hosts"], ["localhost"])

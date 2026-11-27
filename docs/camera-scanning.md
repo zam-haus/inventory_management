@@ -5,7 +5,8 @@ screens; the home page (`/`, the [search](search.md)) also has one beside its se
 field. Scanning a label opens the link in its QR code, such as a location
 page or a label ID. Only links to hosts this site serves are opened, matched like
 Django's `ALLOWED_HOSTS` (plus the host the page was loaded from, the label ID hosts
-and earlier domains on old labels; `inventory/link_scanner.py`); other QR codes are
+and the inventory's addresses, also earlier domains on old labels, all from
+`inventory/label_ids/hosts.py`; `inventory/link_scanner.py`); other QR codes are
 shown as "not a link to this inventory". A product barcode (EAN-13, EAN-8) is searched
 for, which finds the items with that barcode. The scanner scripts are loaded on every
 page by `templates/base.html` (`link_scanner.js` for these buttons).

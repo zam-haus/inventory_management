@@ -75,7 +75,8 @@ codes that collide anyway (created around these checks).
   code), which go straight on to `/id/<code>?via=label_scan` on the inventory, so
   they are recorded without an extra hop. The inventory's own `/id/` URLs stay on the
   inventory: sending them to the resolver would record link clicks as scans. See
-  [Domains](../README.md#domains).
+  [Domains](../README.md#domains). Reading a scan (also garbled by a scanner's keyboard layout), the navbar's
+  scanner and the resolver's links take all these addresses from one place, `inventory/label_ids/hosts.py`.
 * **Invalid stored codes:** IDs that are no longer valid, e.g. created under an
   earlier alphabet, stay accessible in the admin. The list marks them "invalid" with a warning triangle
   and has a *validity* filter; their page explains why and shows no label or

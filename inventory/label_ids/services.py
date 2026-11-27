@@ -9,7 +9,8 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from .. import change_log
-from ..models import LabelId, Location, LocationFormerCode
+from ..models import LabelId
+from ..models.location import taken_location_codes
 from . import core, naming
 from .targets import CLAIMABLE_FIELDS
 
@@ -25,8 +26,7 @@ target_field_for = LabelId.target_field_for
 
 def is_location_code(code):
     """A code, current or former and in any case, of a location (deleted ones included)."""
-    return (Location.objects.filter(unique_identifier__iexact=code).exists()
-            or LocationFormerCode.objects.filter(code__iexact=code).exists())
+    return bool(taken_location_codes([code]))
 
 
 def generate_batch(count, batch="", user=None):

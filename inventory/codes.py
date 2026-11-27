@@ -24,7 +24,7 @@ from django.urls import Resolver404, resolve
 from django.utils.translation import gettext as _
 
 from .keyboard_layouts import layout_corrections
-from .label_ids import core as label_id_core, parsing as label_id_parsing
+from .label_ids import core as label_id_core, hosts as label_id_hosts, parsing as label_id_parsing
 from .label_ids.targets import RELATED_TARGETS
 from .models import LabelId, Location, LocationFormerCode
 
@@ -48,11 +48,10 @@ class Found:
 
 
 def scan_prefixes():
-    """Location labels start with the label host (LABEL_ID_BASE_URL, with the code), older ones with
-    DEFAULT_URL or an earlier domain (DOMAIN_ALIASES); each also in capitals, as label QR codes hold them
+    """How scanned label URLs start: with a resolver host (i.zam.haus, id.zam.haus) or the inventory's address,
+    also an earlier one on old labels (label_ids.hosts); each also in capitals, as label QR codes hold them
     (alphanumeric mode), so a capital URL garbled by a scanner's keyboard layout is recognized too."""
-    urls = (settings.LABEL_ID_BASE_URL, settings.DEFAULT_URL, *getattr(settings, "DOMAIN_ALIASES", ()))
-    prefixes = [url.rstrip("/") + "/" for url in urls]
+    prefixes = [url + "/" for url in (*label_id_hosts.resolver_urls(), *label_id_hosts.inventory_urls())]
     return list(dict.fromkeys([*prefixes, *(prefix.upper() for prefix in prefixes)]))
 
 

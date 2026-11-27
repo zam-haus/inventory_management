@@ -10,7 +10,6 @@ first (location labels hold HTTPS://I.ZAM.HAUS/<code>).
 from contextlib import contextmanager
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import get_urlconf, reverse, set_urlconf
@@ -19,7 +18,7 @@ from django.views.decorators.http import require_safe
 from .. import codes
 from ..codes import locations_by_code
 from ..models import LabelId, LabelIdAccess
-from . import access, core, parsing, throttle
+from . import access, core, hosts, parsing, throttle
 
 
 @contextmanager
@@ -33,8 +32,7 @@ def root_urlconf():
         set_urlconf(previous)
 
 
-def inventory_base():
-    return (getattr(settings, "LABEL_ID_INVENTORY_BASE", None) or settings.DEFAULT_URL).rstrip("/")
+inventory_base = hosts.inventory_base
 
 
 def inventory_url(request, build):

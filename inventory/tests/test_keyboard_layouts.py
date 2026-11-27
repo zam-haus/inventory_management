@@ -113,6 +113,16 @@ class ScannedLayoutMismatchTests(TestCase):
         self.assertEqual(resolve_location_reference(old_label), box)
         self.assertEqual(resolve_location_reference(retype(old_label, "us", "de")), box)
 
+    @override_settings(LABEL_ID_BASE_URL="https://i.zam.haus/", LABEL_ID_RESOLVER_HOSTS=["i.zam.haus", "id.zam.haus"])
+    def test_every_label_host_is_known_garbled_too(self):
+        """The hosts reading a scan knows (label_ids.hosts) are those correcting it: id.zam.haus as i.zam.haus."""
+        box = self.boxes[0]
+        for host in ("I.ZAM.HAUS", "ID.ZAM.HAUS"):
+            with self.subTest(host=host):
+                label = f"HTTPS://{host}/{box.unique_identifier}"
+                self.assertEqual(resolve_location_reference(label), box)
+                self.assertEqual(resolve_location_reference(retype(label, "us", "de")), box)
+
     def test_move_here_accepts_scans_from_mismatched_layouts(self):
         self.client.force_login(self.user)
         lines = [
