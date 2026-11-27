@@ -6,6 +6,7 @@ is rendered when a printer takes it, for that printer and the labels in it; one 
 labels, label IDs, reprints) is rendered when submitted and waits for that printer only.
 """
 import uuid
+from functools import partial
 from datetime import timedelta
 
 from django.conf import settings
@@ -69,6 +70,38 @@ def render(layout, subjects, medium, preview=False, user=None, quality=Quality.S
     return rendered
 
 
+def new_job(*, user=None, wait=None, copies=1, quality=None, request_id=None, **fields):
+    """A waiting job: the one way one comes into being. Its user only if logged in; it waits `wait` seconds
+    (PRINT_JOB_MAX_AGE); copies and quality are checked; a request_id seen before returns that job (also one created
+    at the same moment). Then offered to the network printers."""
+    if not 1 <= copies <= settings.PRINT_MAX_COPIES:
+        raise PrintError(_("Print between 1 and %(max)d copies.") % {"max": settings.PRINT_MAX_COPIES})
+    if quality and quality not in Quality.values:
+        raise PrintError(_("Unknown print quality."))
+    try:
+        with transaction.atomic():
+            job = PrintJob.objects.create(
+                user=user if user is not None and user.is_authenticated else None, status=PrintJob.Status.WAITING,
+                expires_at=timezone.now() + timedelta(seconds=wait or settings.PRINT_JOB_MAX_AGE), copies=copies,
+                request_id=request_id, **({"quality": quality} if quality else {}), **fields)
+    except IntegrityError:
+        if request_id:  # the same request, submitted twice at once
+            return PrintJob.objects.get(request_id=request_id)
+        raise
+    offer_soon()
+    return job
+
+
+def subject_label(subjects):
+    """How a job names what it is for: the first subject, and how many more."""
+    return (str(subjects[0]) + (f" (+{len(subjects) - 1})" if len(subjects) > 1 else ""))[:255]
+
+
+def subject_pk(subjects):
+    """The first subject's number (label IDs are known by their code, label_code, not a number)."""
+    return pk if isinstance(pk := getattr(subjects[0], "pk", None), int) else None
+
+
 def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, user=None, request_id=None,
            quality=None, batch=None):
     """Labels for `subjects` (all of `subject_type`) on this printer and medium: rendered now, waiting for the
@@ -82,7 +115,7 @@ def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, use
         raise PrintError(reason)
     if code := printer.unavailable_code():
         raise PrintError(messages.describe(code))
-    if not 1 <= copies <= settings.PRINT_MAX_COPIES:
+    if not 1 <= copies <= settings.PRINT_MAX_COPIES:  # before rendering (again in new_job)
         raise PrintError(_("Print between 1 and %(max)d copies.") % {"max": settings.PRINT_MAX_COPIES})
     if not subjects:
         raise PrintError(_("Nothing to print."))
@@ -99,26 +132,11 @@ def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, use
     rendered = render(layout, subjects, medium, user=user if user is not None and user.is_authenticated else None,
                       quality=quality)
     payload, pages = build_payload(printer, medium, rendered, copies, quality)
-    label = str(subjects[0]) + (f" (+{len(subjects) - 1})" if len(subjects) > 1 else "")
-    try:
-        with transaction.atomic():
-            job = PrintJob.objects.create(
-                user=user if user is not None and user.is_authenticated else None, status=PrintJob.Status.WAITING,
-                expires_at=timezone.now() + timedelta(seconds=settings.PRINT_JOB_MAX_AGE),
-                printer=printer, medium=medium.stock, layout_key=layout_key, subject_type=subject_type,
-                # Label IDs are known by their code (label_code), not a number.
-                subject_id=pk if isinstance(pk := getattr(subjects[0], "pk", None), int) else None,
-                subject_label=label[:255],
-                label_code=rendered[0].label_code, snapshot=[label.snapshot for label in rendered],
-                copies=copies, pages=pages, quality=quality, payload=payload, request_id=request_id, batch=batch,
-            )
-    except IntegrityError:
-        if request_id:  # the same request, submitted twice at once
-            return PrintJob.objects.get(request_id=request_id)
-        raise
-    if printer.transport == Printer.Transport.NETWORK:
-        offer_soon()
-    return job
+    return new_job(user=user, copies=copies, quality=quality, request_id=request_id, printer=printer,
+                   medium=medium.stock, layout_key=layout_key, subject_type=subject_type,
+                   subject_id=subject_pk(subjects), subject_label=subject_label(subjects),
+                   label_code=rendered[0].label_code, snapshot=[label.snapshot for label in rendered], pages=pages,
+                   payload=payload, batch=batch)
 
 
 def offer_soon():
@@ -166,7 +184,9 @@ def take(printer, by, agent=None, found=None):
     and returned, rendered for this printer (processing); None if none fits. A job for another printer is left
     out; one rendered for its printer when submitted is taken while the printer can print on its labels (its test
     and calibration labels: while it is available at all); one of the print dialog when the printer has the
-    labels of its outcome loaded and can print (outcomes.Target). found: outcomes worked out in this request."""
+    labels of its outcome loaded and can print (outcomes.Target). found: outcomes worked out in this request.
+    A job is claimed before it is rendered: rendering may create a label ID for its subject, which a job another
+    printer took meanwhile must not do as well."""
     from . import outcomes
 
     waiting = list(PrintJob.objects.filter(status=PrintJob.Status.WAITING)
@@ -181,24 +201,32 @@ def take(printer, by, agent=None, found=None):
             if (printer.unavailable_code() or printer.ribbon_problem() if medium is None or job.layout_key in OWN_LABELS
                     else outcomes.unavailable(printer, medium)[0]):
                 continue
-            changes = {}
+            rendering = None
         elif job.layout_key in OWN_LABELS:  # on the labels in the printer now, whatever they are
             medium = default_medium(printer)
             if medium is None or printer.unavailable_code() or printer.ribbon_problem():
                 continue
-            changes = own_label_for(job, printer, medium)
+            rendering = partial(own_label_for, job, printer, medium)
         else:
             outcome = outcomes.waited_for(found.get(job.subject_type, {}), job, printer)
             target = outcome and next((target for target in outcome.targets
                                        if target.printer.pk == printer.pk and not target.reason), None)
             if target is None:
                 continue
-            changes = rendered_for(job, outcome, target)
+            rendering = partial(rendered_for, job, outcome, target)
+        if not still_waiting(job).update(status=PrintJob.Status.PROCESSING, claimed_by=by, claimed_at=timezone.now(),
+                                         agent=agent):
+            continue  # another printer took it meanwhile
+        if rendering is not None:
+            try:
+                changes = rendering()
+            except PrintError as error:
+                changes = None
+                end(still_processing(job), PrintJob.Status.FAILED, "not_rendered", detail={"error": str(error)})
             if changes is None:
                 continue  # failed: not to be printed
-        now = timezone.now()
-        if still_waiting(job).update(status=PrintJob.Status.PROCESSING, claimed_by=by, claimed_at=now, agent=agent, **changes):
-            return PrintJob.objects.select_related("printer", "medium").get(pk=job.pk)
+            still_processing(job).update(**changes)
+        return PrintJob.objects.select_related("printer", "medium").get(pk=job.pk)
     return None
 
 
@@ -213,28 +241,35 @@ def own_label_for(job, printer, medium):
 
 
 def rendered_for(job, outcome, target):
-    """The fields of a job of the print dialog rendered for the target (printer and labels); None if it cannot be
-    rendered (the job failed: its subject is gone, or the label does not come out)."""
+    """The fields of a job of the print dialog (claimed already) rendered for the target (printer and labels); None
+    if it cannot be rendered (the job failed: its subject is gone, or the label does not come out)."""
     try:
         subjects = subjects_of_refs(job.request.get("subjects", []))
     except (LookupError, ObjectDoesNotExist):
-        end(still_waiting(job), PrintJob.Status.FAILED, "subject_gone")
+        end(still_processing(job), PrintJob.Status.FAILED, "subject_gone")
         return None
     quality = print_quality(outcome.layout, target.printer, job.quality)
     try:
         rendered = render(outcome.layout, subjects, target.medium, user=job.user, quality=quality)
         payload, pages = build_payload(target.printer, target.medium, rendered, job.copies, quality)
     except PrintError as error:
-        end(still_waiting(job), PrintJob.Status.FAILED, "not_rendered", detail={"error": str(error)})
+        end(still_processing(job), PrintJob.Status.FAILED, "not_rendered", detail={"error": str(error)})
         return None
     return {"printer": target.printer, "medium": target.medium.stock, "layout_key": outcome.layout.key,
             "payload": payload, "pages": pages, "quality": quality, "label_code": rendered[0].label_code,
             "snapshot": [label.snapshot for label in rendered]}
 
 
+def reportable(job):
+    """The job, if a result may still be recorded for it: while it is being printed, or after its lease ran out
+    without a result (the print agent was offline, or could not report it in time): what really happened wins."""
+    return PrintJob.objects.filter(pk=job.pk).filter(
+        Q(status=PrintJob.Status.PROCESSING) | Q(status=PrintJob.Status.FAILED, code="lease_expired"))
+
+
 def finish(job, result):
     """Record the result of a job that was being printed; returns the job, reloaded."""
-    finished = end(still_processing(job), RESULT_STATUS[result.status], result.code, detail=result.detail or {},
+    finished = end(reportable(job), RESULT_STATUS[result.status], result.code, detail=result.detail or {},
                    printer_status=result.printer_status)
     job.printer.remember_status(result.printer_status)
     job.refresh_from_db()
@@ -343,13 +378,10 @@ def again(job):
             subjects_of_refs(job.request["subjects"])
         except (LookupError, ObjectDoesNotExist):
             raise PrintError(_("Nothing of job %(job)s can be printed again.") % {"job": job.pk}) from None
-        new = PrintJob.objects.create(
-            printer=job.printer, layout_key=job.layout_key, subject_type=job.subject_type, subject_id=job.subject_id,
-            subject_label=job.subject_label, copies=job.copies, pages=job.pages, quality=job.quality,
-            status=PrintJob.Status.WAITING, outcome=job.outcome, request={"subjects": job.request["subjects"]},
-            expires_at=timezone.now() + timedelta(seconds=settings.PRINT_WAIT_MAX))
-        offer_soon()
-        return new
+        return new_job(wait=settings.PRINT_WAIT_MAX, copies=job.copies, quality=job.quality, printer=job.printer,
+                       layout_key=job.layout_key, subject_type=job.subject_type, subject_id=job.subject_id,
+                       subject_label=job.subject_label, pages=job.pages, outcome=job.outcome,
+                       request={"subjects": job.request["subjects"]})
     raise PrintError(_("Nothing of job %(job)s can be printed again.") % {"job": job.pk})
 
 
@@ -481,29 +513,15 @@ def submit_outcome(outcome, *, subject_type, subjects, copies=1, user=None, requ
 
 
 def queue_waiting(outcome, *, subject_type, subjects, copies, user, request_id, quality, batch=None, printer=None):
-    if not 1 <= copies <= settings.PRINT_MAX_COPIES:
-        raise PrintError(_("Print between 1 and %(max)d copies.") % {"max": settings.PRINT_MAX_COPIES})
     if quality and quality not in Quality.values:
         raise PrintError(_("Unknown print quality."))
-    label = str(subjects[0]) + (f" (+{len(subjects) - 1})" if len(subjects) > 1 else "")
-    user = user if user is not None and user.is_authenticated else None
-    try:
-        job = PrintJob.objects.create(
-            user=user, printer=printer, layout_key=outcome.layout.key, subject_type=subject_type,
-            subject_id=pk if isinstance(pk := getattr(subjects[0], "pk", None), int) else None,
-            subject_label=label[:255], copies=copies, pages=len(subjects) * copies,
-            quality=quality or outcome.layout.quality or (outcome.targets[0].medium.quality if outcome.targets
-                                                          else Quality.STANDARD),
-            status=PrintJob.Status.WAITING,
-            outcome=outcome.key, request={"subjects": subject_refs(subjects)}, request_id=request_id, batch=batch,
-            expires_at=timezone.now() + timedelta(seconds=settings.PRINT_WAIT_MAX),
-        )
-    except IntegrityError:
-        if request_id:
-            return PrintJob.objects.get(request_id=request_id)
-        raise
-    offer_soon()
-    return job
+    quality = quality or outcome.layout.quality or (outcome.targets[0].medium.quality if outcome.targets
+                                                    else Quality.STANDARD)
+    return new_job(user=user, wait=settings.PRINT_WAIT_MAX, copies=copies, quality=quality, request_id=request_id,
+                   printer=printer, layout_key=outcome.layout.key, subject_type=subject_type,
+                   subject_id=subject_pk(subjects), subject_label=subject_label(subjects),
+                   pages=len(subjects) * copies, outcome=outcome.key, request={"subjects": subject_refs(subjects)},
+                   batch=batch)
 
 
 def waiting_outcomes(kinds, found=None):
@@ -545,13 +563,8 @@ def print_own_label(printer, layout_key, user=None):
         raise PrintError(no_material_text())
     if problem := printer.ribbon_problem():
         raise PrintError(problem)
-    job = PrintJob.objects.create(
-        user=user if user is not None and user.is_authenticated else None, printer=printer,
-        status=PrintJob.Status.WAITING, layout_key=layout_key, subject_type="printer", subject_id=printer.pk,
-        subject_label=str(printer)[:255], expires_at=timezone.now() + timedelta(seconds=settings.PRINT_JOB_MAX_AGE))
-    if printer.transport == Printer.Transport.NETWORK:
-        offer_soon()
-    return job
+    return new_job(user=user, printer=printer, layout_key=layout_key, subject_type="printer",
+                   subject_id=printer.pk, subject_label=subject_label([printer]))
 
 
 def job_medium(job):

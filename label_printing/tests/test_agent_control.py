@@ -144,6 +144,29 @@ class PollTests(InventoryData, TestCase):
         job.refresh_from_db()
         self.assertEqual(job.command, "abort")
 
+    def test_a_result_after_the_lease_ran_out_still_counts(self):
+        """The agent was offline, or could not report in time: what really happened wins."""
+        job = self.queue(self.zebra, self.labels)
+        self.poll()
+        PrintJob.objects.filter(pk=job.pk).update(claimed_at=timezone.now() - timedelta(hours=1))
+        services.expire_stale()
+        job.refresh_from_db()
+        self.assertEqual((job.status, job.code), ("failed", "lease_expired"))
+        self.assertEqual(self.post("print_agent_result", {"status": "done"}, pk=job.pk).status_code, 200)
+        job.refresh_from_db()
+        self.assertEqual((job.status, job.code), ("done", ""))
+        # Only once: then it is refused for good, as any other finished job.
+        self.assertEqual(self.post("print_agent_result", {"status": "failed"}, pk=job.pk).status_code, 409)
+
+    def test_jobs_are_not_left_claimed_by_a_poll_that_failed(self):
+        job = self.queue(self.zebra, self.labels)
+        with mock.patch("label_printing.agent_display.offered_jobs", side_effect=RuntimeError("broken")), \
+                self.assertRaises(RuntimeError):
+            self.poll()
+        job.refresh_from_db()
+        self.assertEqual(job.status, "waiting")
+        self.assertEqual([entry["id"] for entry in self.poll()["jobs"]], [job.pk])
+
     def test_jobs_not_printed_yet_are_aborted_at_once(self):
         job = self.queue(self.zebra, self.labels)
         self.client.force_login(get_user_model().objects.create_superuser("admin"))
@@ -268,6 +291,10 @@ class PollTests(InventoryData, TestCase):
         queued = PrintJob.objects.get(pk=self.post("print_agent_reprint", {}, pk=expired.pk).json()["job"])
         self.assertEqual((queued.outcome, queued.printer, queued.copies, queued.status, queued.request),
                          (expired.outcome, None, 2, "waiting", expired.request))
+        # Checked as every new job (services.new_job): no more copies than allowed now.
+        with override_settings(PRINT_MAX_COPIES=1):
+            refused = self.post("print_agent_reprint", {}, pk=expired.pk)
+        self.assertEqual((refused.status_code, refused.json()["error"]), (400, "Print between 1 and 1 copies."))
 
     def test_offsets_set_on_the_display(self):
         self.assertEqual(self.post("print_agent_offsets", {"printer": self.zebra.uid, "offset_x": 4, "offset_y": -8})

@@ -205,6 +205,35 @@ class WaitingTests(InventoryData, TestCase):
         job.refresh_from_db()
         self.assertEqual((job.status, job.printer), ("processing", printer))
 
+    def test_a_job_another_printer_took_meanwhile_is_not_rendered(self):
+        """Rendering may create a label ID for the subject: only who claimed the job renders it."""
+        agent = PrintAgent.objects.create(name="pi", is_active=True, last_seen=timezone.now())
+        printer = Printer.objects.create(name="USB", slug="usb", uid="usb-1", language="zpl", dpi=203,
+                                         transport="agent", agent=agent)
+        printer.loaded_medium = labels(printer, name="60 × 30", width_mm=60, height_mm=30).stock
+        printer.save()
+        Printer.objects.filter(pk=self.zebra.pk).update(max_width_mm=57)  # the other Zebra does not take them
+        found = {outcome.key: outcome for outcome in outcomes.outcomes("location")}
+        job = services.submit_outcome(found[outcome_key("location", "60x30")], subject_type="location",
+                                      subjects=[self.part], user=self.user, wait=True)
+        waited_for = outcomes.waited_for
+
+        def taken_meanwhile(*args):
+            PrintJob.objects.filter(pk=job.pk).update(status=PrintJob.Status.PROCESSING, claimed_by="other")
+            return waited_for(*args)
+
+        with patch("label_printing.outcomes.waited_for", side_effect=taken_meanwhile), \
+                patch("label_printing.services.render", wraps=services.render) as render:
+            self.assertIsNone(services.take(printer, "pi", agent))
+        render.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.claimed_by, "other")
+        # Not taken meanwhile, the printer takes and renders it.
+        PrintJob.objects.filter(pk=job.pk).update(status=PrintJob.Status.WAITING, claimed_by="")
+        with patch("label_printing.services.render", wraps=services.render) as render:
+            self.assertEqual(services.take(printer, "pi", agent).pk, job.pk)
+        render.assert_called_once()
+
     def test_expires_unprinted(self):
         self.brother.remember_status(TAPE_24)
         found = {outcome.key: outcome for outcome in outcomes.outcomes("location")}

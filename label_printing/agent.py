@@ -444,6 +444,12 @@ class ServerError(Exception):
     """The server answered, but not as expected (e.g. 404 without label printing, 500)."""
 
 
+# A result the server answers so is not sent again: the job is no longer printing there (409), unknown (404), the
+# result malformed (400). Any other answer (e.g. 502 during a deploy) or none: sent again, for an hour at most.
+RESULT_REFUSED = (400, 404, 409)
+RESULT_RETRY_FOR = 3600
+
+
 class Refused(Exception):
     """The server does not let the agent in: unknown token (401) or the agent is deactivated (403)."""
 
@@ -469,6 +475,8 @@ class Link(threading.Thread):
         self.offered = []
         # The last finished jobs (asked for every RECENT_INTERVAL and after a job): [{"id", …, "finished"}]
         self.recent, self.recent_at, self.recent_due = [], None, True
+        # Results the server has not taken yet (report): [{"job", "outcome", "since"}], sent again with each poll
+        self.outbox, self.outbox_lock, self.sending = [], threading.Lock(), threading.Lock()
         self.stopped = threading.Event()  # another server was chosen (Connection.switch)
 
     def stop(self):
@@ -516,9 +524,14 @@ class Link(threading.Thread):
             return False
         now = time.monotonic()
         recent = self.recent_due or self.recent_at is None or now - self.recent_at >= RECENT_INTERVAL
+        self.send_results()
+        unreported = self.unreported()
+        waiting_for_result = {entry["printer"] for entry in unreported.values() if entry["printer"]}
+        busy = sorted(set(self.printers.busy()) | waiting_for_result)
         status, answer = self.request("poll", {"version": VERSION, "hostname": self.hostname,
-                                               "printers": self.printer_reports(), "busy": self.printers.busy(),
-                                               "held": self.printers.held(), "printing": self.printers.tasks_of(self),
+                                               "printers": self.printer_reports(), "busy": busy,
+                                               "held": self.printers.held(),
+                                               "printing": {**unreported, **self.printers.tasks_of(self)},
                                                **({"recent": True} if recent else {})})
         if status != 200 or answer is None:
             self.last_report = None  # send everything again next time
@@ -546,18 +559,51 @@ class Link(threading.Thread):
         self.mark("ok")
         return bool(jobs)
 
-    def report(self, job, outcome, attempts=3):
-        """Tell the server how a job went (from the printer's spooler); tried again a few times, as a lost result
-        would count a printed label as failed."""
+    def report(self, job, outcome):
+        """Tell the server how a job went (from the printer's spooler). A lost result would count a printed label
+        as failed, so it is kept until the server took it, or refused it for good (the job is no longer printing
+        there, unknown, or the result malformed): sent again with each poll, meanwhile its job reported as being
+        printed (so the server keeps it) and its printer as busy, for RESULT_RETRY_FOR at most."""
         log.info("%s: job %s %s %s", self.server, job["id"], outcome.status, outcome.code)
-        for attempt in range(attempts):
-            try:
-                self.request(f"jobs/{job['id']}/result", outcome.to_dict())
-                self.recent_due = True  # among the finished ones now
-                return
-            except (OSError, ValueError, Refused) as error:
-                log.warning("%s: result of job %s not reported: %s", self.server, job["id"], error)
-                time.sleep(5 * (attempt + 1))
+        with self.outbox_lock:
+            self.outbox.append({"job": job, "outcome": outcome, "since": time.monotonic()})
+        self.send_results()
+
+    def send_results(self):
+        """Send the results the server has not taken yet (one sender at a time; the next poll sends the rest)."""
+        if not self.sending.acquire(blocking=False):
+            return
+        try:
+            with self.outbox_lock:
+                pending = list(self.outbox)
+            for entry in pending:
+                job_id = entry["job"]["id"]
+                try:
+                    status, answer = self.request(f"jobs/{job_id}/result", entry["outcome"].to_dict())
+                except (OSError, ValueError, Refused) as error:
+                    status, answer = None, {"error": str(error)}
+                if status is not None and 200 <= status < 300:
+                    self.recent_due = True  # among the finished ones now
+                elif status in RESULT_REFUSED:
+                    why = (answer or {}).get("error", status)
+                    log.warning("%s: result of job %s refused: %s", self.server, job_id, why)
+                elif time.monotonic() - entry["since"] > RESULT_RETRY_FOR:
+                    why = (answer or {}).get("error", status)
+                    log.error("%s: result of job %s given up on: %s", self.server, job_id, why)
+                else:
+                    why = (answer or {}).get("error", status)
+                    log.warning("%s: result of job %s not reported yet: %s", self.server, job_id, why)
+                    continue
+                with self.outbox_lock:
+                    self.outbox.remove(entry)
+        finally:
+            self.sending.release()
+
+    def unreported(self):
+        """The jobs whose result the server has not taken yet, as in the poll's "printing"."""
+        with self.outbox_lock:
+            return {str(entry["job"]["id"]): {"printer": entry["job"].get("printer"), "paused": False}
+                    for entry in self.outbox}
 
     def set_loaded(self, uid, medium):
         """Set the labels loaded in a Zebra (confirmed on the display); True if the server took it."""

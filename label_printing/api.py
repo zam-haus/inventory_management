@@ -167,12 +167,16 @@ def poll(request, agent, data):
     held = [str(uid) for uid in data["held"]] if isinstance(data.get("held"), list) else None  # agents since 5.1
     printer_commands = services.held_printers(agent, held) if held is not None else {}
     found = {}  # the outcomes of waiting jobs, worked out once for both
-    jobs = services.jobs_for_agent(agent, busy, found)
-    return JsonResponse({"printers": agent_display.agent_printers(agent), "jobs": [job_data(job) for job in jobs],
-                         "commands": {str(pk): command for pk, command in commands.items()},
-                         "printer_commands": printer_commands, "waiting": agent_display.material_waits(agent, found),
-                         "offered": agent_display.offered_jobs(agent, found),
-                         **({"recent": agent_display.recent_jobs(agent)} if data.get("recent") is True else {})})
+    # The jobs claimed for the agent and the answer together: if working out the answer fails, they are not left
+    # claimed by an agent that never got them.
+    with transaction.atomic():
+        jobs = services.jobs_for_agent(agent, busy, found)
+        answer = {"printers": agent_display.agent_printers(agent), "jobs": [job_data(job) for job in jobs],
+                  "commands": {str(pk): command for pk, command in commands.items()},
+                  "printer_commands": printer_commands, "waiting": agent_display.material_waits(agent, found),
+                  "offered": agent_display.offered_jobs(agent, found),
+                  **({"recent": agent_display.recent_jobs(agent)} if data.get("recent") is True else {})}
+    return JsonResponse(answer)
 
 
 def job_data(job):
@@ -359,7 +363,7 @@ def agent_printer(agent, data):
 def result(request, agent, data, pk):
     """How a job went; only the agent that fetched it may tell."""
     job = get_object_or_404(PrintJob.objects.select_related("printer"), pk=pk, agent=agent)
-    if job.status != PrintJob.Status.PROCESSING:
+    if not services.reportable(job).exists():
         return JsonResponse({"error": f"job is {job.status}"}, status=409)
     outcome = Result.from_dict(data)
     if outcome.status not in (DONE, SENT, FAILED):

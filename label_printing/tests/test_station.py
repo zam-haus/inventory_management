@@ -157,6 +157,48 @@ class RecentJobsTests(SimpleTestCase):
         self.assertEqual(asked, [True, False, True, True])
 
 
+class ResultDeliveryTests(SimpleTestCase):
+    """A result the server did not take is kept and sent again; meanwhile its job counts as being printed there and
+    its printer as busy, so the server neither fails the job nor gives the printer another."""
+
+    def setUp(self):
+        self.link = Link({"url": "http://192.0.2.10:8000", "token": "t"}, Printers([ZEBRA], find=lambda: []),
+                         {"report_interval": 60}, "pi")
+        self.answers, self.polls = [], []
+
+        def request(path, data):
+            if path == "poll":
+                self.polls.append(data)
+                return 200, {}
+            return self.answers.pop(0)
+        self.link.request = request
+
+    def test_sent_again_until_the_server_takes_it(self):
+        self.answers = [(502, None), (500, {"error": "boom"}), (200, {"ok": True})]
+        self.link.report({"id": 4, "printer": "zebra"}, Result("done"))
+        self.link.poll_once()  # sent again first: 500
+        self.assertEqual(self.polls[-1]["printing"], {"4": {"printer": "zebra", "paused": False}})
+        self.assertIn("zebra", self.polls[-1]["busy"])
+        self.link.poll_once()  # taken now
+        self.assertEqual((self.polls[-1]["printing"], self.polls[-1]["busy"]), ({}, []))
+        self.link.poll_once()
+        self.assertEqual(self.answers, [])
+
+    def test_a_refusal_for_good_ends_it(self):
+        self.answers = [(409, {"error": "job is done"})]
+        self.link.report({"id": 5, "printer": "zebra"}, Result("done"))
+        self.link.poll_once()
+        self.assertEqual(self.polls[-1]["printing"], {})
+
+    def test_given_up_after_an_hour(self):
+        self.answers = [(503, None), (503, None)]
+        with mock.patch("label_printing.agent.time.monotonic", return_value=100.0):
+            self.link.report({"id": 6, "printer": "zebra"}, Result("failed", "paper_out"))
+        with mock.patch("label_printing.agent.time.monotonic", return_value=100.0 + 3601):
+            self.link.poll_once()
+        self.assertEqual(self.polls[-1]["printing"], {})
+
+
 class AddressTests(SimpleTestCase):
     def test_addresses_from_ip(self):
         output = ("3: wlan0    inet 192.0.2.23/24 brd 192.0.2.255 scope global dynamic wlan0\\       valid_lft 1\n"
