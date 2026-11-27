@@ -129,14 +129,36 @@ class QueueTests(TestCase):
         self.assertEqual((job.status, job.claimed_by), ("processing", "worker"))
 
     def test_stale_jobs_expire_and_lost_ones_fail(self):
-        old = timezone.now() - timedelta(seconds=200)
+        """A network printer's job has its lease (180 s) plus as long as sending it may take (20 s + 5 s a page)."""
+        old = timezone.now() - timedelta(seconds=300)
         waiting, lost, fresh = self.job(expires_at=old), self.job(status="processing"), self.job()
-        PrintJob.objects.filter(pk=lost.pk).update(claimed_at=old)
+        long = self.job(status="processing", pages=40)  # 400 s
+        PrintJob.objects.filter(pk__in=[lost.pk, long.pk]).update(claimed_at=old)
         services.expire_stale()
         statuses = dict(PrintJob.objects.values_list("pk", "status"))
-        self.assertEqual((statuses[waiting.pk], statuses[lost.pk], statuses[fresh.pk]), ("expired", "failed", "waiting"))
+        self.assertEqual((statuses[waiting.pk], statuses[lost.pk], statuses[fresh.pk], statuses[long.pk]),
+                         ("expired", "failed", "waiting", "processing"))
+        services.expire_stale(now=timezone.now() + timedelta(seconds=101))
+        self.assertEqual(PrintJob.objects.get(pk=long.pk).status, "failed")
         self.assertEqual(PrintJob.objects.get(pk=lost.pk).message, "The print worker or agent did not report back.")
         self.assertIsNone(PrintJob.objects.get(pk=waiting.pk).payload)
+
+    def test_network_jobs_are_taken_one_at_a_time(self):
+        """The worker sends one job after the other: no job is taken while one is being sent, so none waits in its
+        queue while its lease runs."""
+        other = Printer.objects.create(name="Zebra 2", slug="zebra2", language="zpl", dpi=203, host="127.0.0.1",
+                                       loaded_medium=self.labels.stock)
+        first = self.job()
+        second = PrintJob.objects.create(printer=other, medium=self.labels.stock, layout_key="test",
+                                         subject_type="printer", payload=b"^XA^XZ")  # another printer, free
+        with patch("label_printing.services.ask_network_printers"), \
+                patch("label_printing.tasks.process_job.delay") as process:
+            self.assertEqual(services.offer_to_network_printers(refresh=False), 1)
+            self.assertEqual(services.offer_to_network_printers(refresh=False), 0)  # the first is being sent
+            PrintJob.objects.filter(status="processing").update(status="done")
+            self.assertEqual(services.offer_to_network_printers(refresh=False), 1)
+        self.assertEqual(set(PrintJob.objects.values_list("status", flat=True)), {"done", "processing"})
+        self.assertEqual({first.pk, second.pk}, set(PrintJob.objects.values_list("pk", flat=True)))
 
     def test_finish_records_the_result_and_the_printer_status(self):
         self.job()

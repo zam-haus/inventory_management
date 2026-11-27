@@ -429,8 +429,11 @@ back or gets other labels just takes what it can print.
   empty. No answer in time: *sent, not confirmed*.
 * **Statuses:** waiting for a printer → printing → printed / sent, not confirmed / failed / expired. A
   job no printer took in time expires (the person has moved on): one of the dialog after
-  `PRINT_WAIT_MAX` seconds, one for a given printer after `PRINT_JOB_MAX_AGE`; one without result after
-  `PRINT_JOB_LEASE` seconds fails. A printer that cannot be reached is
+  `PRINT_WAIT_MAX` seconds, one for a given printer after `PRINT_JOB_MAX_AGE`; one without result fails after
+  `PRINT_JOB_LEASE` seconds without a sign of life (a print agent's jobs: since its last report of them; a
+  network printer's job: plus as long as sending it may take, 20 s and 5 s a page). Network printers get one job
+  at a time, none while another is being sent: the worker sends them one after the other anyway, so no job waits
+  in its queue while its lease runs. A printer that cannot be reached is
   tried again a few times; anything else is never repeated, so nothing is printed twice. The
   dialog's request ID makes a repeated submission return the same job.
 * The printer's last status is kept and shown in the dialog; for a Brother, the label material with the

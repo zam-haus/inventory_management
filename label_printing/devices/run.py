@@ -112,6 +112,11 @@ def query_status(device, language):
     return Result(DONE, printer_status=status)
 
 
+def send_timeout(pages):
+    """Seconds a job of so many pages may take from sending to the printer's last notification."""
+    return 20 + 5 * pages
+
+
 def run_job(device, language, payload, *, expected_tape_mm=None, expected_length=None, pages=1, check_status=True,
             timeout=None, control=None):
     """Print `payload` (printer-ready bytes in `language`) on `device`.
@@ -121,7 +126,7 @@ def run_job(device, language, payload, *, expected_tape_mm=None, expected_length
     are printed. The data goes out label by label, so a `control` can pause or abort the job in between."""
     protocol = PROTOCOLS[language]
     control = control or Control()
-    timeout = timeout or 20 + 5 * pages
+    timeout = timeout or send_timeout(pages)
     try:
         device.open()
     except DeviceError as error:

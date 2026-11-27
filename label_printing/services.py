@@ -24,7 +24,7 @@ from inventory.label_ids import services as label_ids
 from inventory.models import Item, LabelId, Location, Asset
 from . import drivers, label_urls, messages, selection
 from .devices.io import TcpDevice
-from .devices.run import DONE, FAILED, SENT, Result, query_status, run_job
+from .devices.run import DONE, FAILED, SENT, Result, query_status, run_job, send_timeout
 from .layouts import Canvas, LabelTooSmall, NotRendered, get_layout, layouts_for
 from .models import LabelStock, Medium, PrintJob, Printer, Quality, Ribbon, ribbon_problem, suitable_ribbon
 from .render import squeeze
@@ -127,13 +127,21 @@ def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, use
 
 
 def expire_stale(now=None):
-    """Jobs no printer took in time are not printed any more; jobs without a result count as failed."""
+    """Jobs no printer took in time are not printed any more; jobs without a result count as failed: after
+    PRINT_JOB_LEASE seconds without a sign of life (an agent's jobs: since its last report of them), a network
+    printer's job after that plus as long as sending it may take (the worker reports back once the printer has
+    printed it)."""
     now = now or timezone.now()
     PrintJob.objects.filter(status=PrintJob.Status.WAITING, expires_at__lt=now).update(
         status=PrintJob.Status.EXPIRED, code="wait_expired", finished_at=now, payload=None)
-    PrintJob.objects.filter(
-        status=PrintJob.Status.PROCESSING, claimed_at__lt=now - timedelta(seconds=settings.PRINT_JOB_LEASE),
-    ).update(status=PrintJob.Status.FAILED, code="lease_expired", finished_at=now, payload=None)
+    lease = timedelta(seconds=settings.PRINT_JOB_LEASE)
+    overdue = [pk for pk, agent_id, claimed_at, pages in PrintJob.objects.filter(
+                   status=PrintJob.Status.PROCESSING, claimed_at__lt=now - lease,
+               ).values_list("pk", "agent_id", "claimed_at", "pages")
+               if agent_id is not None or claimed_at + lease + timedelta(seconds=send_timeout(pages)) < now]
+    if overdue:
+        PrintJob.objects.filter(pk__in=overdue, status=PrintJob.Status.PROCESSING).update(
+            status=PrintJob.Status.FAILED, code="lease_expired", finished_at=now, payload=None)
 
 
 def take(printer, by, agent=None, found=None):
@@ -844,12 +852,16 @@ def waiting_outcomes(kinds, found=None):
 
 
 def offer_to_network_printers(refresh=True, found=None):
-    """The network dispatcher: each free active network printer takes the oldest waiting job it can print now
-    (take), printed by the worker (tasks.process_job; without a broker at once). refresh: ask the printers for
-    their status first. Returns the number of jobs taken; looks again in a while as long as jobs wait (with a
-    broker)."""
+    """The network dispatcher: the first free active network printer that can print a waiting job now takes the
+    oldest it can (take), printed by the worker (tasks.process_job; without a broker at once). One job at a time,
+    and none while one is being sent: the worker sends them one after the other anyway (one process), so a job
+    never waits in its queue while its lease runs (expire_stale). refresh: ask the printers for their status first.
+    Returns the number of jobs taken; looks again in a while as long as jobs wait (with a broker)."""
     expire_stale()
     if not PrintJob.objects.filter(status=PrintJob.Status.WAITING).exists():
+        return 0
+    if PrintJob.objects.filter(status=PrintJob.Status.PROCESSING, agent__isnull=True).exists():
+        schedule_dispatch()  # process() offers the next one when done; this, if the worker is lost meanwhile
         return 0
     printers = list(Printer.objects.filter(is_active=True, transport=Printer.Transport.NETWORK)
                     .select_related("loaded_medium", "loaded_ribbon"))
@@ -860,7 +872,7 @@ def offer_to_network_printers(refresh=True, found=None):
         ask_network_printers([printer for printer in printers if printer.reports_status and (
             printer.last_status_at is None or printer.last_status_at < stale)])
     found = {} if found is None else found
-    taken = [job for printer in printers if (job := take(printer, "worker", found=found))]
+    taken = next(([job] for printer in printers if (job := take(printer, "worker", found=found))), [])
     if taken:
         from .tasks import process_job
 
