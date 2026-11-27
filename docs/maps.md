@@ -262,6 +262,10 @@ link of an earlier version pasted into the open page's address applies at once (
   (optional)" below the location (slot `asset_create.extra`, needs `inventory.change_asset` or editing maps) marks a
   point in the chosen location, sent along with the save: `Asset.save()` sends `signals.moved` on creation too (from
   no location). `place_context?new_asset=1&target=<location>&for_item=<item>` gives the map, the item its usual shape.
+- A place sent along with a move or a new asset is only set if the one who saves may place it, as the map's own
+  dialogs decide (`permissions.shape_denied`, `item_position_denied`, for the logged-in user, `inventory.actor`);
+  else it is left out (and the old position cleared, as without one). The move or the new asset is saved all the
+  same, also when the place cannot be read (sizes or a turn that are no finite numbers).
 - **Building parts** keep their areas when they get another parent; that is restructuring.
 - Every change is in the change log of the location or asset ("Position on the map: changed"), without
   coordinates, sizes or areas: they say nothing to people (`inventory.change_log.SUMMARY_FIELDS`).

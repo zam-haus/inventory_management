@@ -209,6 +209,40 @@ class PositionTests(Building, TestCase):
         self.client.force_login(helper)
         self.assertNotContains(self.client.get(reverse("label_id_claim", args=[lid.code])), "data-map-pick")
 
+    def test_a_point_sent_along_without_permission_to_place_is_not_placed(self):
+        """Who may create assets but not place them (no inventory.change_asset) gets no map, and a point sent along
+        anyway is left out, as the map's own view would refuse it; the asset is created all the same."""
+        from inventory.label_ids.testing import make_id
+        lid = make_id("K7R4X")
+        helper = get_user_model().objects.create_user(username="helper")
+        helper.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["add_asset", "claim_labelid"]))
+        self.client.force_login(helper)
+        self.client.post(reverse("label_id_claim", args=[lid.code]), {
+            "kind": "new_asset", "new_asset-item": self.saw.item.pk, "new_asset-location": self.store.pk,
+            "new_asset-electrical": "no", "map_geometry": local_point(21, 0).json})
+        self.assertTrue(Asset.objects.exclude(pk=self.saw.pk).exists())
+        self.assertFalse(AssetPosition.objects.exists())
+
+    def test_numbers_that_are_not_finite_are_no_error(self):
+        from inventory.label_ids.testing import make_id
+        lid = make_id("K7R4X")
+        self.member.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["add_asset", "claim_labelid"]))
+        self.client.force_login(self.member)
+        response = self.client.post(reverse("label_id_claim", args=[lid.code]), {
+            "kind": "new_asset", "new_asset-item": self.saw.item.pk, "new_asset-location": self.store.pk,
+            "new_asset-electrical": "no", "map_geometry": local_point(21, 0).json, "map_kind": "rectangle",
+            "map_width_cm": "inf", "map_depth_cm": "60", "map_rotation": "nan"})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Asset.objects.exclude(pk=self.saw.pk).exists())
+        for rotation in ("inf", "-inf", "nan"):
+            with self.subTest(rotation=rotation):
+                self.assertEqual(positions.placement_from({"map_geometry": CENTER.json, "map_rotation": rotation})[
+                    "rotation"], 0.0)
+        with self.assertRaises(positions.PlacementError):
+            positions.size_from({"map_width_cm": "1e400", "map_depth_cm": "60"})
+
     def test_the_context_of_an_asset_being_created(self):
         ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)
         url = reverse("maps:place_context")

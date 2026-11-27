@@ -5,6 +5,8 @@ another parent without a new position, its position and those of the things on o
 show the area of the new parent until someone places them. Building parts are left alone when they get another
 parent: that is restructuring, and their areas stay where the building is.
 """
+import math
+
 from django.contrib.gis.geos import GEOSException, GEOSGeometry
 from django.db import transaction
 from django.db.models import Q
@@ -12,6 +14,7 @@ from django.utils import formats
 from django.utils.translation import gettext as _
 
 from inventory import change_log
+from inventory.actor import current_actor
 from inventory.models import ChangeLog
 
 from . import geo, permissions
@@ -246,7 +249,7 @@ def size_from(context, prefix="map_"):
         return None
     try:
         width, depth = (round(float(value.replace(",", "."))) for value in values)
-    except ValueError as error:
+    except (ValueError, OverflowError) as error:  # not a number, NaN; infinite
         raise PlacementError(_("Width and depth are numbers of centimetres.")) from error
     if not (0 < width <= 100000 and 0 < depth <= 100000):
         raise PlacementError(_("Width and depth are numbers of centimetres."))
@@ -263,6 +266,8 @@ def placement_from(context, prefix="map_"):
         rotation = float(context.get(f"{prefix}rotation") or 0)
     except ValueError:
         rotation = 0.0
+    if not math.isfinite(rotation):
+        rotation = 0.0
     kind = context.get(f"{prefix}kind") or None
     if kind not in (None, *LocationShape.Kind.values):
         kind = None
@@ -275,13 +280,22 @@ def item_shape(asset):
         "asset__item__map_settings").first()
 
 
+def placement_allowed(denied, obj):
+    """Whether the one who moves or creates `obj` (inventory.actor) may also place it where the dialog's map says:
+    as the map's own views decide (`denied`: permissions.shape_denied, item_position_denied). Without anyone
+    logged in (a management command): no."""
+    user = current_actor()
+    return user is not None and denied(user, obj) is None
+
+
 def location_moved(sender, instance, old_parent, context, **kwargs):
     entry = instance.__dict__.pop("_change_log_entry", None)
     try:
         placement = placement_from(context)
     except PlacementError:
         placement = None
-    if placement is not None and instance.type.category != "space" and permissions.placeable(instance):
+    if placement is not None and instance.type.category != "space" and placement_allowed(
+            permissions.shape_denied, instance):
         try:
             set_location_shape(instance, placement["kind"], placement["geometry"], placement["rotation"],
                                size=placement["size"], entry=entry)
@@ -296,7 +310,8 @@ def asset_moved(sender, instance, old_parent, context, **kwargs):
         placement = placement_from(context)
     except PlacementError:
         placement = None
-    if placement is not None and instance.location_id is not None:
+    if placement is not None and instance.location_id is not None and placement_allowed(
+            permissions.item_position_denied, instance):
         try:
             set_item_position(instance, placement["kind"], placement["geometry"], placement["rotation"],
                               size=placement["size"])
