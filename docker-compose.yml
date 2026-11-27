@@ -78,6 +78,10 @@ services:
   worker:
     build: .
     command: celery -A imzam worker --queues label_printing,default --concurrency 1 --beat --schedule /tmp/celerybeat-schedule --loglevel INFO
+    # Labels are drawn here with their images (label_printing.LabelImage, e.g. the ZAM logo), and the removal of
+    # unused embedded images deletes their files: without it, labels would print without images and the files stay.
+    volumes:
+      - ./data/media:/code/data/media
     env_file:
       - ".env"
     environment:
