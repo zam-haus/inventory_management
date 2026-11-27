@@ -4,6 +4,7 @@ Imports never overwrite: a result is known by (device, key) once and for all; a 
 counted as known, or reported as differing, but changes nothing. What a result becomes is a logbook entry of its asset
 (inventory.LogbookEntry), which is append-only anyway."""
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -28,18 +29,22 @@ class TestDevice(models.Model):
     host = models.CharField(_("host"), max_length=200, blank=True)
     port = models.PositiveIntegerField(_("port"), default=22)
     username = models.CharField(_("user name"), max_length=100, blank=True)
-    secret_name = models.CharField(
-        _("password entry"), max_length=100, blank=True,
-        help_text=_("The name of its password in the setting TEST_EQUIPMENT_SECRETS (never kept in the database)."))
+    password = models.CharField(
+        _("password"), max_length=200, blank=True,
+        help_text=_("Kept as plain text: give the device a user of its own for the inventory, with a password used "
+                    "nowhere else."))
     host_key = models.TextField(
         _("host key"), blank=True,
         help_text=_("As “type base64”, e.g. from “manage.py test_equipment_fetch --show-host-key”, checked on the "
                     "device. Only this key is accepted."))
-    path = models.CharField(_("folder"), max_length=200, blank=True, help_text=_("Empty: the first folder it shows."))
+    file = models.CharField(
+        _("database file"), max_length=255, blank=True,
+        help_text=_("The file whose results are imported, as the device shows it (“manage.py test_equipment_fetch "
+                    "--list”), e.g. “ZAM Test.db”. Only this file is fetched, never a backup of it."))
     last_reached_at = models.DateTimeField(_("last reached"), null=True, blank=True, editable=False)
     last_fetch_at = models.DateTimeField(_("last tried"), null=True, blank=True, editable=False)
     last_fetch_error = models.TextField(_("last error"), blank=True, editable=False)
-    # {file name: fingerprint} of the files last fetched, so unchanged ones are not fetched again.
+    # {file: fingerprint} of the file last fetched, so an unchanged one is not imported again.
     fetched_files = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
@@ -50,6 +55,10 @@ class TestDevice(models.Model):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        if self.transport and not self.file.strip():
+            raise ValidationError({"file": _("Which file to fetch: the device's database, e.g. “ZAM Test.db”.")})
 
     def get_adapter(self):
         return adapters.get(self.adapter)

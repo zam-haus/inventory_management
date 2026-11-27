@@ -161,12 +161,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "secret_name",
+                    "password",
                     models.CharField(
                         blank=True,
-                        help_text="The name of its password in the setting TEST_EQUIPMENT_SECRETS (never kept in the database).",
-                        max_length=100,
-                        verbose_name="password entry",
+                        help_text="Kept as plain text: give the device a user of its own for the inventory, with a password used nowhere else.",
+                        max_length=200,
+                        verbose_name="password",
                     ),
                 ),
                 (
@@ -178,12 +178,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "path",
+                    "file",
                     models.CharField(
                         blank=True,
-                        help_text="Empty: the first folder it shows.",
-                        max_length=200,
-                        verbose_name="folder",
+                        help_text="The file whose results are imported, as the device shows it (“manage.py test_equipment_fetch --list”), e.g. “ZAM Test.db”. Only this file is fetched, never a backup of it.",
+                        max_length=255,
+                        verbose_name="database file",
                     ),
                 ),
                 (

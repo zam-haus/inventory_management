@@ -416,10 +416,6 @@ LOGBOOK_ELECTRICAL_TOPIC = os.getenv("LOGBOOK_ELECTRICAL_TOPIC", "DGUV V3")
 LOGBOOK_DIGEST_CRONTAB = os.getenv("LOGBOOK_DIGEST_CRONTAB", "0 7 * * 1")
 CELERY_BEAT_SCHEDULE["logbook-digest"] = {"task": "inventory.logbook.send_digest",
                                           "schedule": cron_schedule(LOGBOOK_DIGEST_CRONTAB)}
-# Test devices (docs/test-equipment.md): their passwords by the name a device names (TestDevice.secret_name), as
-# JSON, e.g. TEST_EQUIPMENT_SECRETS='{"benning": "…"}'; never kept in the database. Results are fetched only when
-# someone asks (Fetch now), like a file is uploaded.
-TEST_EQUIPMENT_SECRETS = json.loads(os.getenv("TEST_EQUIPMENT_SECRETS", "{}") or "{}")
 # Embedded images no Markdown text refers to any more (docs/markdown.md), at night.
 CELERY_BEAT_SCHEDULE["markdown-unused-images"] = {"task": "inventory.markdown.remove_unused_images",
                                                   "schedule": cron_schedule("30 3 * * *")}

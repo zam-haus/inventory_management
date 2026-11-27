@@ -88,12 +88,6 @@ class Adapter:
     """A file format of a kind of test device. Subclasses set the class attributes and implement detect and read."""
     slug = ""  # stored with the device (TestDevice.adapter)
     label = ""
-    # Which files of the device hold results (fnmatch patterns, case-insensitive), and which of them to leave out.
-    file_patterns = ()
-    exclude_patterns = ()
-    # Where the device keeps copies of a result file, to read when the file itself is locked (open on the device);
-    # "{stem}" is the file's name without its extension, e.g. "Backups/{stem}_Backup.*". The newest one is read.
-    copy_patterns = ()
     # How the device's files can get here besides an upload, by transport slug (transports/).
     transports = ()
 

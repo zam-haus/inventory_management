@@ -69,11 +69,6 @@ def _unit(display):
 class BenningST7xx(Adapter):
     slug = "benning_st7xx"
     label = "BENNING ST 755+ / ST 760+"
-    file_patterns = ("*.db",)
-    exclude_patterns = ("admin.db", "user.db", "*_Backup.*")
-    # While a database is open on the device, SFTP refuses it ("File is already exclusively open"); the device's
-    # backups of it are complete copies, written every few tests.
-    copy_patterns = ("Backups/{stem}_Backup.*",)
     transports = ("sftp",)
 
     @staticmethod

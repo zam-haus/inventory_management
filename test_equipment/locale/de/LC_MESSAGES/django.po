@@ -1,67 +1,65 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 11:35+0100\n"
+"POT-Creation-Date: 2026-11-27 17:31+0100\n"
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: adapters/benning_st7xx.py:97
+#: adapters/benning_st7xx.py:92
 msgid "This is not a database of a BENNING ST 755/760."
 msgstr "Das ist keine Datenbank eines BENNING ST 755/760."
 
-#: adapters/benning_st7xx.py:105
+#: adapters/benning_st7xx.py:100
 #, python-format
 msgid "The file cannot be read as a database: %(error)s"
 msgstr "Die Datei lässt sich nicht als Datenbank lesen: %(error)s"
 
-#: adapters/benning_st7xx.py:115
+#: adapters/benning_st7xx.py:110
 #, python-format
 msgid "result %(number)s"
 msgstr "Ergebnis %(number)s"
 
-#: adapters/benning_st7xx.py:118
+#: adapters/benning_st7xx.py:113
 msgid "It has no valid date."
 msgstr "Es hat kein gültiges Datum."
 
-#: adapters/benning_st7xx.py:160
+#: adapters/benning_st7xx.py:155
 #, python-format
 msgid "test type %(code)s"
 msgstr "Prüfungsart %(code)s"
 
-#: adapters/benning_st7xx.py:206
+#: adapters/benning_st7xx.py:201
 #, python-format
 msgid "question %(number)s"
 msgstr "Frage %(number)s"
 
-#: admin.py:16
+#: admin.py:18
 msgid "Kind of device"
 msgstr "Art des Geräts"
 
-#: admin.py:19
+#: admin.py:21
 msgid "Fetched by"
 msgstr "Abgerufen per"
 
-#: admin.py:19
+#: admin.py:21
 msgid "Only uploaded"
 msgstr "Nur Hochladen"
 
-#: admin.py:31
+#: admin.py:33
 msgid "Fetching"
 msgstr "Abruf"
 
-#: admin.py:32
+#: admin.py:34
 msgid ""
-"The password is never kept here: set it in TEST_EQUIPMENT_SECRETS under the "
-"name in “password entry”. The host key comes from “manage.py "
-"test_equipment_fetch --show-host-key”; compare it with the device before "
-"entering it."
+"The host key comes from “manage.py test_equipment_fetch --show-host-key”; "
+"compare it with the device before entering it. “--list” shows the files the "
+"device offers."
 msgstr ""
-"Das Passwort wird hier nie gespeichert: Trage es in TEST_EQUIPMENT_SECRETS "
-"unter dem Namen aus „Passwort-Eintrag“ ein. Den Host-Key liefert „manage.py "
-"test_equipment_fetch --show-host-key“; vergleiche ihn mit dem Gerät, bevor "
-"du ihn einträgst."
+"Der Host-Key kommt aus „manage.py test_equipment_fetch --show-host-key“; "
+"vergleiche ihn vor dem Eintragen mit dem Gerät. „--list“ zeigt die Dateien, "
+"die das Gerät anbietet."
 
 #: apps.py:15 templates/test_equipment/index.html:13
 msgid "Test devices"
@@ -125,76 +123,76 @@ msgstr ""
 msgid "Say why it is ignored."
 msgstr "Gib an, warum es ignoriert wird."
 
-#: models.py:17
+#: models.py:18
 msgid "name"
 msgstr "Name"
 
-#: models.py:18
+#: models.py:19
 msgid "kind of device"
 msgstr "Art des Geräts"
 
-#: models.py:19
+#: models.py:20
 msgid "Which file format its results are read in."
 msgstr "In welchem Dateiformat seine Ergebnisse gelesen werden."
 
-#: models.py:20
+#: models.py:21
 msgid "serial number"
 msgstr "Seriennummer"
 
-#: models.py:22 models.py:121
+#: models.py:23 models.py:130
 msgid "asset"
 msgstr "Einzelobjekt"
 
-#: models.py:23
+#: models.py:24
 msgid "The test device itself in the inventory, if it is there."
 msgstr "Das Prüfgerät selbst im Inventar, falls es dort ist."
 
-#: models.py:24
+#: models.py:25
 msgid "logbook topic"
 msgstr "Logbuch-Thema"
 
-#: models.py:25
+#: models.py:26
 msgid "The topic of the inspections its results become, e.g. “DGUV V3”."
 msgstr ""
 "Das Thema der Prüfungen, die aus seinen Ergebnissen werden, z. B. „DGUV V3“."
 
-#: models.py:26
+#: models.py:27
 msgid "fetched by"
 msgstr "abgerufen per"
 
-#: models.py:27
+#: models.py:28
 msgid "Empty: its files are only uploaded."
 msgstr "Leer: Seine Dateien werden nur hochgeladen."
 
-#: models.py:28
+#: models.py:29
 msgid "host"
 msgstr "Host"
 
-#: models.py:29
+#: models.py:30
 msgid "port"
 msgstr "Port"
 
-#: models.py:30
+#: models.py:31
 msgid "user name"
 msgstr "Benutzername"
 
-#: models.py:32
-msgid "password entry"
-msgstr "Passwort-Eintrag"
-
 #: models.py:33
-msgid ""
-"The name of its password in the setting TEST_EQUIPMENT_SECRETS (never kept "
-"in the database)."
-msgstr ""
-"Der Name seines Passworts in der Einstellung TEST_EQUIPMENT_SECRETS (nie in "
-"der Datenbank gespeichert)."
+msgid "password"
+msgstr "Passwort"
 
-#: models.py:35
+#: models.py:34
+msgid ""
+"Kept as plain text: give the device a user of its own for the inventory, "
+"with a password used nowhere else."
+msgstr ""
+"Wird als Klartext gespeichert: Gib dem Inventar einen eigenen Benutzer auf "
+"dem Gerät, mit einem Passwort, das nirgends sonst benutzt wird."
+
+#: models.py:37
 msgid "host key"
 msgstr "Host-Key"
 
-#: models.py:36
+#: models.py:38
 msgid ""
 "As “type base64”, e.g. from “manage.py test_equipment_fetch --show-host-"
 "key”, checked on the device. Only this key is accepted."
@@ -202,169 +200,180 @@ msgstr ""
 "Als „Typ base64“, z. B. aus „manage.py test_equipment_fetch --show-host-"
 "key“, am Gerät geprüft. Nur dieser Schlüssel wird akzeptiert."
 
-#: models.py:38
-msgid "folder"
-msgstr "Ordner"
+#: models.py:41
+msgid "database file"
+msgstr "Datenbankdatei"
 
-#: models.py:38
-msgid "Empty: the first folder it shows."
-msgstr "Leer: der erste Ordner, den es zeigt."
+#: models.py:42
+msgid ""
+"The file whose results are imported, as the device shows it (“manage.py "
+"test_equipment_fetch --list”), e.g. “ZAM Test.db”. Only this file is "
+"fetched, never a backup of it."
+msgstr ""
+"Die Datei, deren Ergebnisse importiert werden, so wie das Gerät sie zeigt "
+"(„manage.py test_equipment_fetch --list“), z. B. „ZAM Test.db“. Nur diese "
+"Datei wird abgerufen, nie ein Backup davon."
 
-#: models.py:39
+#: models.py:44
 msgid "last reached"
 msgstr "zuletzt erreicht"
 
-#: models.py:40
+#: models.py:45
 msgid "last tried"
 msgstr "zuletzt versucht"
 
-#: models.py:41
+#: models.py:46
 msgid "last error"
 msgstr "letzter Fehler"
 
-#: models.py:46 models.py:68 models.py:107
+#: models.py:51 models.py:77 models.py:116
 msgid "test device"
 msgstr "Prüfgerät"
 
-#: models.py:47
+#: models.py:52
 msgid "test devices"
 msgstr "Prüfgeräte"
 
-#: models.py:49
+#: models.py:54
 msgid "Can import and settle the results of test devices"
 msgstr "Kann Ergebnisse von Prüfgeräten importieren und klären"
 
-#: models.py:65
+#: models.py:61
+msgid "Which file to fetch: the device's database, e.g. “ZAM Test.db”."
+msgstr ""
+"Welche Datei abgerufen wird: die Datenbank des Geräts, z. B. „ZAM Test.db“."
+
+#: models.py:74
 msgid "Upload"
 msgstr "Hochladen"
 
-#: models.py:66
+#: models.py:75
 msgid "Fetched from the device"
 msgstr "Vom Gerät abgerufen"
 
-#: models.py:69
+#: models.py:78
 msgid "source"
 msgstr "Quelle"
 
-#: models.py:70
+#: models.py:79
 msgid "file"
 msgstr "Datei"
 
-#: models.py:72
+#: models.py:81
 msgid "started"
 msgstr "begonnen"
 
-#: models.py:73
+#: models.py:82
 msgid "finished"
 msgstr "beendet"
 
-#: models.py:75
+#: models.py:84
 msgid "started by"
 msgstr "gestartet von"
 
-#: models.py:80
+#: models.py:89
 msgid "error"
 msgstr "Fehler"
 
-#: models.py:83 models.py:145
+#: models.py:92 models.py:154
 msgid "import"
 msgstr "Import"
 
-#: models.py:84
+#: models.py:93
 msgid "imports"
 msgstr "Importe"
 
-#: models.py:99 templates/test_equipment/runs.html:6
+#: models.py:108 templates/test_equipment/runs.html:6
 msgid "In the logbook"
 msgstr "Im Logbuch"
 
-#: models.py:100 templates/test_equipment/run.html:20
+#: models.py:109 templates/test_equipment/run.html:20
 msgid "No asset found"
 msgstr "Kein Einzelobjekt gefunden"
 
-#: models.py:101 templates/test_equipment/run.html:21
+#: models.py:110 templates/test_equipment/run.html:21
 msgid "To be checked"
 msgstr "Zu prüfen"
 
-#: models.py:102 templates/test_equipment/run.html:54
+#: models.py:111 templates/test_equipment/run.html:54
 msgid "Ignored"
 msgstr "Ignoriert"
 
-#: models.py:110
+#: models.py:119
 msgid "first read in"
 msgstr "zuerst gelesen in"
 
-#: models.py:111
+#: models.py:120
 msgid "identification"
 msgstr "Ident-Nr."
 
-#: models.py:112
+#: models.py:121
 msgid "name on the test device"
 msgstr "Name auf dem Prüfgerät"
 
-#: models.py:113
+#: models.py:122
 msgid "tested"
 msgstr "geprüft"
 
-#: models.py:114 report.py:39 templates/test_equipment/run.html:37
+#: models.py:123 report.py:39 templates/test_equipment/run.html:37
 msgid "passed"
 msgstr "bestanden"
 
-#: models.py:115
+#: models.py:124
 msgid "data"
 msgstr "Daten"
 
-#: models.py:116
+#: models.py:125
 msgid "tester"
 msgstr "Prüfer:in"
 
-#: models.py:117
+#: models.py:126
 msgid "Kept only while the result is open; then in its logbook entry."
 msgstr ""
 "Nur gespeichert, solange das Ergebnis offen ist; danach in seinem "
 "Logbucheintrag."
 
-#: models.py:118
+#: models.py:127
 msgid "state"
 msgstr "Stand"
 
-#: models.py:119
+#: models.py:128
 msgid "problem"
 msgstr "Problem"
 
-#: models.py:123
+#: models.py:132
 msgid "logbook entry"
 msgstr "Logbucheintrag"
 
-#: models.py:125
+#: models.py:134
 msgid "settled by"
 msgstr "geklärt von"
 
-#: models.py:126
+#: models.py:135
 msgid "note"
 msgstr "Notiz"
 
-#: models.py:129
+#: models.py:138
 msgid "imported result"
 msgstr "importiertes Ergebnis"
 
-#: models.py:130
+#: models.py:139
 msgid "imported results"
 msgstr "importierte Ergebnisse"
 
-#: models.py:146
+#: models.py:155
 msgid "where"
 msgstr "wo"
 
-#: models.py:147
+#: models.py:156
 msgid "reason"
 msgstr "Grund"
 
-#: models.py:150
+#: models.py:159
 msgid "unreadable part"
 msgstr "unlesbarer Teil"
 
-#: models.py:151
+#: models.py:160
 msgid "unreadable parts"
 msgstr "unlesbare Teile"
 
@@ -677,13 +686,7 @@ msgid_plural "%(count)s open"
 msgstr[0] "%(count)s offen"
 msgstr[1] "%(count)s offen"
 
-#: transports/sftp.py:24
-#, python-format
-msgid "No password for %(device)s: set TEST_EQUIPMENT_SECRETS[“%(name)s”]."
-msgstr ""
-"Kein Passwort für %(device)s: Setze TEST_EQUIPMENT_SECRETS[„%(name)s“]."
-
-#: transports/sftp.py:69
+#: transports/sftp.py:37
 #, python-format
 msgid ""
 "The host key of %(device)s is not known yet: show it with “manage.py "
@@ -693,17 +696,22 @@ msgstr ""
 "test_equipment_fetch --show-host-key“ an, prüfe ihn und trage ihn im Admin "
 "ein."
 
-#: transports/sftp.py:74
+#: transports/sftp.py:41
+#, python-format
+msgid "The password of %(device)s is not set: enter it in the admin."
+msgstr "Das Passwort von %(device)s fehlt: Trage es im Admin ein."
+
+#: transports/sftp.py:46
 #, python-format
 msgid "The host key of %(device)s cannot be read."
 msgstr "Der Host-Key von %(device)s lässt sich nicht lesen."
 
-#: transports/sftp.py:84
+#: transports/sftp.py:56
 #, python-format
 msgid "%(device)s refused the user name or password."
 msgstr "%(device)s hat Benutzername oder Passwort abgelehnt."
 
-#: transports/sftp.py:87
+#: transports/sftp.py:59
 #, python-format
 msgid ""
 "%(device)s has another host key than the one entered: if it was replaced, "
@@ -712,16 +720,39 @@ msgstr ""
 "%(device)s hat einen anderen Host-Key als den eingetragenen: Falls es "
 "ersetzt wurde, prüfe den neuen und trage ihn ein."
 
-#: transports/sftp.py:123
+#: transports/sftp.py:72
 #, python-format
 msgid ""
-"%(file)s is open on %(device)s, which keeps no copy of it: close the "
-"database on the device."
+"Which file of %(device)s to fetch is not set: enter its database file in the "
+"admin."
 msgstr ""
-"%(file)s ist auf %(device)s geöffnet, und das Gerät hat keine Kopie davon: "
-"Schließe die Datenbank auf dem Gerät."
+"Welche Datei von %(device)s abgerufen wird, ist nicht eingestellt: Trage "
+"seine Datenbankdatei im Admin ein."
 
-#: transports/sftp.py:138
+#: transports/sftp.py:81
+#, python-format
+msgid ""
+"%(device)s has no file “%(file)s”: check the database file in the admin "
+"(“manage.py test_equipment_fetch --list” shows what it offers)."
+msgstr ""
+"%(device)s hat keine Datei „%(file)s“: Prüfe die Datenbankdatei im Admin "
+"(„manage.py test_equipment_fetch --list“ zeigt, was es anbietet)."
+
+#: transports/sftp.py:85
+#, python-format
+msgid "“%(file)s” on %(device)s is a folder, not a database file."
+msgstr "„%(file)s“ auf %(device)s ist ein Ordner, keine Datenbankdatei."
+
+#: transports/sftp.py:95
+#, python-format
+msgid ""
+"“%(file)s” is open on %(device)s: close the database on the device, then "
+"fetch again."
+msgstr ""
+"„%(file)s“ ist auf %(device)s geöffnet: Schließe die Datenbank auf dem Gerät "
+"und rufe dann noch einmal ab."
+
+#: transports/sftp.py:104
 #, python-format
 msgid "Fetching from %(device)s failed: %(error)s"
 msgstr "Abruf von %(device)s fehlgeschlagen: %(error)s"

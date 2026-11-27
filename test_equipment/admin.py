@@ -10,6 +10,8 @@ class TestDeviceForm(forms.ModelForm):
     class Meta:
         model = TestDevice
         fields = "__all__"
+        # Plain text in the database (docs/test-equipment.md), but not on the screen.
+        widgets = {"password": forms.PasswordInput(render_value=True)}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -29,10 +31,9 @@ class TestDeviceAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {"fields": ("name", "adapter", "serial", "asset", "topic")}),
         (_("Fetching"), {
-            "description": _("The password is never kept here: set it in TEST_EQUIPMENT_SECRETS under the name in "
-                             "“password entry”. The host key comes from “manage.py test_equipment_fetch "
-                             "--show-host-key”; compare it with the device before entering it."),
-            "fields": ("transport", "host", "port", "username", "secret_name", "host_key", "path",
+            "description": _("The host key comes from “manage.py test_equipment_fetch --show-host-key”; compare it "
+                             "with the device before entering it. “--list” shows the files the device offers."),
+            "fields": ("transport", "host", "port", "username", "password", "host_key", "file",
                        "last_reached_at", "last_fetch_at", "last_fetch_error")}),
     )
 

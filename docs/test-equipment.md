@@ -48,9 +48,9 @@ one active account has (`services.ACCOUNT_IDENTIFIERS`).
 
 ## BENNING ST 755+ / ST 760+
 
-The device keeps everything in an SQLite database on its SD card or USB stick: `<name>.db`, and copies in
-`Backups/<name>_Backup.NNN`. The adapter (`adapters/benning_st7xx.py`) reads it read only and was calibrated with a
-real database (DB version 18, firmware 1.19, GUI 1.11):
+The device keeps everything in an SQLite database on its SD card or USB stick: `<name>.db` (and copies in
+`Backups/<name>_Backup.NNN`, which are never fetched). The adapter (`adapters/benning_st7xx.py`) reads it read only
+and was calibrated with a real database (DB version 18, firmware 1.19, GUI 1.11):
 
 - One test is one row of `Sequences`; `success` says whether it passed, `viewTestOk` whether the visual inspection
   did. `Ergebnisse_Pruefablauf_Ok` does not (it was 0 for a passed test).
@@ -67,25 +67,25 @@ of the ST 760+ like any other.
 
 ### Fetching over SFTP
 
-The ST 760+ is an SFTP server and offers exactly what is on its SD card. The inventory fetches the changed `*.db` files
-of its first folder (not `admin.db`/`user.db`), only reading. **While a database is open on the device, SFTP refuses
-it** ("File is already exclusively open"; tried on the real device): then the newest of its backups
-(`Backups/<name>_Backup.NNN`, complete copies the device writes every few tests) is read instead, and the import's
-file name says so (`ZAM Test.db (Backups/ZAM Test_Backup.004)`). Tests after the newest backup come with the next
-backup, or once the database is closed on the device (*Datenbank schließen*) or the device is switched off with it
-closed; reading the same tests again does no harm. A file caught half written is fetched again next time. A device that cannot be reached (switched off) is normal and only noted (*last
-reached*); other errors (password, host key, folder) are shown on the page and in the admin.
+The ST 760+ is an SFTP server and offers exactly what is on its SD card. The inventory fetches **only the database
+file set with the device** (*database file*, e.g. `ZAM Test.db`; `--list` shows what the device offers), only reading,
+and only when it changed. Backups (`Backups/<name>_Backup.NNN`) and other databases are never fetched. **While the
+database is open on the device, SFTP refuses it** ("File is already exclusively open"; tried on the real device): the
+fetch then stops with that error, to be fixed by closing the database on the device (*Datenbank schließen*) and
+fetching again. A file caught half written is fetched again next time. A device that cannot be reached (switched off)
+is normal and only noted (*last reached*); other errors (password, host key, missing file) are shown on the page and
+in the admin.
 
 Setting it up:
 
-1. On the device: a user of its own for the inventory, with network access and an SFTP password; change the
-   password of *Admin* (the factory one is public in the device's update package).
-2. Admin → *Test devices* → add: kind *BENNING ST 755+ / ST 760+*, fetched by *SFTP*, host, port 22, the user, a
-   *password entry* name (e.g. `benning`), and the logbook topic (*DGUV V3*).
-3. The password goes into the environment, never into the database: `TEST_EQUIPMENT_SECRETS='{"benning": "…"}'`.
-4. `manage.py test_equipment_fetch --device "ST 760+" --show-host-key`; compare the key with the device and enter it
-   in the admin (only that key is accepted afterwards). `--list` shows what the device offers.
-5. The server must reach the device's address; *Fetch now* on the page (or `manage.py test_equipment_fetch`) fetches
+1. On the device: a user of its own for the inventory, with network access and an SFTP password used nowhere else;
+   change the password of *Admin* (the factory one is public in the device's update package).
+2. Admin → *Test devices* → add: kind *BENNING ST 755+ / ST 760+*, fetched by *SFTP*, host, port 22, the user and
+   its password, the database file, and the logbook topic (*DGUV V3*). The password is kept in the database as plain
+   text (the device needs it as it is), so it is that user's alone; the admin shows it as dots.
+3. `manage.py test_equipment_fetch --device "ST 760+" --show-host-key`; compare the key with the device and enter it
+   in the admin (only that key is accepted afterwards). `--list` shows what the device offers, to choose the file.
+4. The server must reach the device's address; *Fetch now* on the page (or `manage.py test_equipment_fetch`) fetches
    what is new.
 
 Without SFTP, upload the `.db` file from the SD card or USB stick on the page (a backup does no harm).
@@ -116,5 +116,4 @@ Nothing of the app is in the [public data export](data-export.md).
 
 | Setting | Default | |
 |---|---|---|
-| `TEST_EQUIPMENT_SECRETS` | `{}` | passwords by the name a device's *password entry* gives, as JSON |
 | `LOGBOOK_ELECTRICAL_TOPIC` | `DGUV V3` | the topic of the duty the question *Electrical device with a mains plug?* starts |

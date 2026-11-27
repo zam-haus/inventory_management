@@ -12,6 +12,7 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -35,7 +36,6 @@ class CsvAdapter(Adapter):
     """A made-up device that writes `key;ident;date;passed;tester` lines: the import does not depend on BENNING."""
     slug = "test_csv"
     label = "CSV test device"
-    file_patterns = ("*.csv",)
 
     def detect(self, path):
         return str(path).endswith(".csv")
@@ -329,81 +329,82 @@ def attributes(name, size, mtime, directory=False):
 
 
 class FakeSFTP:
-    """The device's files: {name: (size, mtime, is_dir)} in its first folder, `backups` in Backups/; `locked` names
-    files it refuses as open, as the BENNING does."""
+    """The device's files: {path: (size, mtime, is_dir)}; `locked` names files it refuses as open, as the BENNING
+    does."""
 
-    def __init__(self, files, backups=None, locked=()):
-        self.files, self.backups, self.locked, self.got = files, backups or {}, locked, []
+    def __init__(self, files, locked=()):
+        self.files, self.locked, self.got = files, locked, []
 
     def get_channel(self):
         return SimpleNamespace(settimeout=lambda seconds: None)
 
-    def listdir_attr(self, folder):
-        files = self.backups if folder.rstrip("/").endswith("Backups") else self.files
-        return [attributes(name, size, mtime, directory) for name, (size, mtime, directory) in files.items()]
+    def stat(self, path):
+        if path not in self.files:
+            raise FileNotFoundError(2, "No such file")
+        return attributes(path, *self.files[path])
 
     def get(self, remote, local):
         open(local, "wb").close()  # as paramiko does before asking for the file
-        if remote.split("/")[-1] in self.locked:
+        if remote in self.locked:
             raise OSError("File is already exclusively open.")
         self.got.append(remote)
         shutil.copyfile(FIXTURE, local)
 
 
-@override_settings(**SETTINGS, TEST_EQUIPMENT_SECRETS={"benning": "secret"})
+@override_settings(**SETTINGS)
 class FetchTests(InventoryFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.create_inventory()
         cls.device = TestDevice.objects.create(name="ST 760+", adapter="benning_st7xx", transport="sftp",
-                                               host="10.0.0.2", username="inventar", secret_name="benning",
-                                               host_key="ssh-rsa AAAA")
+                                               host="10.0.0.2", username="inventar", password="secret",
+                                               host_key="ssh-rsa AAAA", file="ZAM Test.db")
 
     def fake(self, files, **kwargs):
         self.sftp = FakeSFTP(files, **kwargs)
         client = SimpleNamespace(open_sftp=lambda: self.sftp, close=lambda: None)
         return mock.patch.object(SFTP, "connect", return_value=client)
 
-    def test_an_open_database_is_read_from_its_newest_backup(self):
-        files = {"ZAM Test.db": (92160, 5, False), "Backups": (0, 1, True)}
-        backups = {"ZAM Test_Backup.001": (92160, 1, False), "ZAM Test_Backup.004": (92160, 4, False),
-                   "Other_Backup.009": (92160, 9, False)}
-        with self.fake(files, backups=backups, locked=("ZAM Test.db",)):
-            run, = services.fetch(self.device)
-        self.assertEqual(self.sftp.got, ["./Backups/ZAM Test_Backup.004"])
-        self.assertEqual(run.file_name, "ZAM Test.db (Backups/ZAM Test_Backup.004)")
-        self.assertEqual(run.counts["new"], 1)
-        with self.fake(files, backups=backups, locked=("ZAM Test.db",)):
-            self.assertEqual(services.fetch(self.device), [])  # the same backup: nothing to fetch
-        # Closed on the device: the database itself is read (its results are known already).
-        with self.fake(files, backups=backups):
-            run, = services.fetch(self.device)
-        self.assertEqual((self.sftp.got, run.counts["known"]), (["./ZAM Test.db"], 1))
-        self.device.refresh_from_db()
-        self.assertEqual(self.device.fetched_files, {"ZAM Test.db": "92160:5"})
-
-    def test_open_without_a_backup_is_an_error_to_fix(self):
-        with self.fake({"ZAM Test.db": (92160, 5, False)}, locked=("ZAM Test.db",)):
-            with self.assertRaises(TransportError):
-                services.fetch(self.device)
-        self.device.refresh_from_db()
-        self.assertIn("close the database", self.device.last_fetch_error)
-
-    def test_fetches_changed_result_files_only(self):
-        files = {"ZAM Test.db": (80896, 1, False), "admin.db": (1, 1, False), "Backups": (0, 1, True),
-                 "notes.txt": (1, 1, False)}
+    def test_only_the_chosen_file_and_only_when_it_changed(self):
+        files = {"ZAM Test.db": (80896, 1, False), "Other.db": (1, 1, False), "Backups": (0, 1, True),
+                 "Backups/ZAM Test_Backup.004": (80896, 4, False)}
         with self.fake(files):
             runs = services.fetch(self.device)
-        self.assertEqual([run.file_name for run in runs], ["ZAM Test.db"])
+        self.assertEqual(([run.file_name for run in runs], self.sftp.got), (["ZAM Test.db"], ["ZAM Test.db"]))
         self.device.refresh_from_db()
         self.assertEqual(self.device.fetched_files, {"ZAM Test.db": "80896:1"})
         self.assertIsNotNone(self.device.last_reached_at)
         self.assertEqual(len(mail.outbox), 0)  # fetched when asked: the page shows what waits, no mail
         with self.fake(files):
             self.assertEqual(services.fetch(self.device), [])  # unchanged: not fetched again
+        self.assertEqual(self.sftp.got, [])
         with self.fake({**files, "ZAM Test.db": (80896, 2, False)}):
             run, = services.fetch(self.device)
         self.assertEqual(run.counts["known"], 1)
+
+    def test_an_open_database_is_an_error_to_fix_never_read_from_a_backup(self):
+        files = {"ZAM Test.db": (92160, 5, False), "Backups/ZAM Test_Backup.004": (92160, 4, False)}
+        with self.fake(files, locked=("ZAM Test.db",)):
+            with self.assertRaises(TransportError):
+                services.fetch(self.device)
+        self.assertEqual(self.sftp.got, [])
+        self.device.refresh_from_db()
+        self.assertIn("close the database", self.device.last_fetch_error)
+        self.assertEqual((self.device.fetched_files, ImportRun.objects.count()), ({}, 0))
+
+    def test_a_file_the_device_does_not_have_is_an_error_to_fix(self):
+        with self.fake({"Other.db": (1, 1, False)}):
+            with self.assertRaises(TransportError):
+                services.fetch(self.device)
+        self.device.refresh_from_db()
+        self.assertIn("ZAM Test.db", self.device.last_fetch_error)
+
+    def test_a_fetched_device_needs_its_file(self):
+        self.device.file = ""
+        with self.assertRaises(ValidationError) as caught:
+            self.device.full_clean()
+        self.assertIn("file", caught.exception.message_dict)
+        TestDevice(name="Uploaded", adapter="benning_st7xx").full_clean()  # only uploaded: no file
 
     def test_a_switched_off_device_is_normal(self):
         with mock.patch.object(SFTP, "connect", side_effect=Unreachable("timed out")):
@@ -427,7 +428,6 @@ class FetchTests(InventoryFixture, TestCase):
         self.assertEqual(self.device.last_fetch_error, "refused the password")
 
     def test_no_password_no_connection(self):
-        with override_settings(TEST_EQUIPMENT_SECRETS={}):
-            with self.assertRaises(TransportError):
-                SFTP().connect(self.device) if False else __import__(
-                    "test_equipment.transports.sftp", fromlist=["secret"]).secret(self.device)
+        self.device.password = ""
+        with self.assertRaises(TransportError):
+            SFTP().connect(self.device)

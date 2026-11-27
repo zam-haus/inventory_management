@@ -278,8 +278,8 @@ def ignore(result, user, note):
 
 
 def fetch(device):
-    """Fetches the device's changed result files (its transport) and imports them, when someone asks (Fetch now, the
-    management command). Returns the runs, or None if the device cannot be reached now (normal: only noted); other
+    """Fetches the device's result file (TestDevice.file, by its transport) and imports it if it changed, when someone
+    asks (Fetch now, the management command). Returns the runs, or None if the device cannot be reached now (normal: only noted); other
     errors are kept with the device (last_fetch_error) and raised as TransportError."""
     from .transports.base import TransportError, Unreachable
     import tempfile
@@ -310,8 +310,7 @@ def fetch(device):
         known = dict(device.fetched_files or {})
         for fetched in files:
             try:
-                name = f"{fetched.name} ({fetched.copy})" if fetched.copy else fetched.name
-                runs.append(import_file(device, fetched.path, source=ImportRun.Source.FETCH, file_name=name))
+                runs.append(import_file(device, fetched.path, source=ImportRun.Source.FETCH, file_name=fetched.name))
             except DeviceBusy:
                 logger.info("%s: %s was being written, trying again next time", device, fetched.name)
                 continue  # not remembered: fetched again next time
