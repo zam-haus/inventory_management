@@ -201,24 +201,39 @@ def with_alternatives(printer, others):
 
 
 RECENT_JOBS = 25
-def concerns(agent, job, printers=None, taking=None):
+def layouts():
+    """get_layout for one answer: each layout (a label template's costs a query) looked up once; None if unknown."""
+    found = {}
+
+    def layout_of(key):
+        if key not in found:
+            try:
+                found[key] = get_layout(key)
+            except ValueError:
+                found[key] = None
+        return found[key]
+    return layout_of
+
+
+def concerns(agent, job, printers=None, taking=None, layout_of=None):
     """Whether a job is one for the agent's display: for one of its printers, or, without a printer, for labels
     one of its active printers takes (on hand or not)."""
     if job.printer_id:
         return job.printer.agent_id == agent.pk
-    try:
-        layout = get_layout(job.layout_key)
-    except ValueError:
+    layout = (layout_of or layouts())(job.layout_key)
+    if layout is None:
         return False
     printers = active_printers_of(agent) if printers is None else printers
     return bool(printers_taking(layout, printers, {} if taking is None else taking))
 
 
-def job_entry(job, now=None):
+def job_entry(job, now=None, layout_of=None):
     """A job for the agent's display: {"id", "subject", "label", "printer", "material", "status", "message", "copies",
     "age" (seconds since it finished, or None)}."""
     now = now or timezone.now()
-    return {"id": job.pk, "subject": job.subject_label, "label": str(layout_name(job)),
+    layout = layout_of(job.layout_key) if layout_of else None
+    name = layout.name if layout is not None else layout_name(job)
+    return {"id": job.pk, "subject": job.subject_label, "label": str(name),
             "printer": (job.printer.uid or job.printer.slug) if job.printer_id else "",
             "material": short_name(job.medium) if job.medium_id else "", "status": job.status,
             "message": str(job.message), "copies": job.copies,
@@ -228,10 +243,10 @@ def job_entry(job, now=None):
 def recent_jobs(agent, limit=RECENT_JOBS):
     """The agent's last finished jobs (printed, failed, expired), the newest first (job_entry each): those of its
     printers, and those without a printer for labels one of them takes."""
-    printers, taking, now = active_printers_of(agent), {}, timezone.now()
+    printers, taking, now, layout_of = active_printers_of(agent), {}, timezone.now(), layouts()
     jobs = (PrintJob.objects.filter(status__in=PrintJob.FINISHED).filter(Q(printer__agent=agent) | Q(printer__isnull=True))
             .select_related("printer", "medium").order_by("-finished_at", "-pk")[:4 * limit])
-    return [job_entry(job, now) for job in jobs if concerns(agent, job, printers, taking)][:limit]
+    return [job_entry(job, now, layout_of) for job in jobs if concerns(agent, job, printers, taking, layout_of)][:limit]
 
 
 def preview_target(agent, job):

@@ -30,7 +30,11 @@ class Result:
 
     @classmethod
     def from_dict(cls, data):
-        return cls(**{name: data[name] for name in cls.__dataclass_fields__ if name in data})
+        """A result as the agent sent it (JSON), each field of its type or left out."""
+        data = data if isinstance(data, dict) else {}
+        kinds = {"status": str, "code": str, "detail": dict, "printer_status": dict, "retryable": bool}
+        fields = {name: data[name] for name, kind in kinds.items() if isinstance(data.get(name), kind)}
+        return cls(**{"status": "", **fields})  # without a status: refused (api.result)
 
 
 class Aborted(Exception):

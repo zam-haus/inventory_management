@@ -158,6 +158,16 @@ class PollTests(InventoryData, TestCase):
         # Only once: then it is refused for good, as any other finished job.
         self.assertEqual(self.post("print_agent_result", {"status": "failed"}, pk=job.pk).status_code, 409)
 
+    def test_a_malformed_result_is_taken_as_far_as_it_goes(self):
+        job = self.queue(self.zebra, self.labels)
+        self.poll()
+        response = self.post("print_agent_result", {"status": "done", "printer_status": "broken", "detail": [1],
+                                                    "code": 5}, pk=job.pk)
+        self.assertEqual(response.status_code, 200)
+        job.refresh_from_db()
+        self.assertEqual((job.status, job.code, job.detail), ("done", "", {}))
+        self.assertEqual(self.post("print_agent_result", ["done"], pk=job.pk).status_code, 400)  # no object
+
     def test_jobs_are_not_left_claimed_by_a_poll_that_failed(self):
         job = self.queue(self.zebra, self.labels)
         with mock.patch("label_printing.agent_display.offered_jobs", side_effect=RuntimeError("broken")), \

@@ -102,11 +102,6 @@ def zpl_raster_label(image: Image.Image, copies=1, offset=(0, 0), darkness=None,
             f"^FO0,0{zpl_graphic(image)}^FS^PQ{copies}^XZ")
 
 
-def zpl_job(formats, copies=1) -> bytes:
-    """ZPL formats (each ^XA…^XZ) repeated `copies` times; raster labels carry ^PQ themselves."""
-    return "".join(zpl for zpl in formats for _ in range(copies)).encode("utf-8")
-
-
 # ---------------------------------------------------------------- Brother P-touch
 
 
@@ -148,7 +143,7 @@ def ptouch_printer(model, quality):
     * draft: the printer's draft mode (ESC i K bit 0), faster and lighter; only the PT-P900, P900W and P950NW
       have it (raster command references: "not used" elsewhere, the P910BT wants it 0), the others print standard,
     * high: high resolution (twice the dots along the tape). The label images are then already twice as
-      long in dots (ptouch_high_resolution_dpi), so every raster line is sent once, not doubled as ptouch
+      long in dots (the model's RESOLUTION_DPI_HIGH), so every raster line is sent once, not doubled as ptouch
       would do."""
     base = PTOUCH_MODELS[model]
     if quality == "draft" and model in PTOUCH_DRAFT_MODELS:
@@ -179,11 +174,6 @@ def ptouch_high_resolution(model):
     """Whether the model prints in high resolution (not the PT-P700 and PT-P910BT): else high quality prints as
     standard."""
     return PTOUCH_MODELS[model].RESOLUTION_DPI_HIGH > 0
-
-
-def ptouch_high_resolution_dpi(model):
-    """Dots per inch along the tape in high resolution (across it, the resolution stays the same)."""
-    return PTOUCH_MODELS[model].RESOLUTION_DPI_HIGH
 
 
 def cutting(base, cut, chain):

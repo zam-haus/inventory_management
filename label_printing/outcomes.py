@@ -75,10 +75,6 @@ def unavailable(printer, medium):
     return reason, "material" if reason else ""
 
 
-def material_name(medium):
-    return medium.name
-
-
 def labels_text(template):
     """The labels a template needs, in words: its label stock, else size, material and colours."""
     if template.label_stock_id:
@@ -135,7 +131,7 @@ class Outcome:
         if not self.targets:
             return "material", labels_text(self.layout.template)
         target = self.targets[0]
-        return target.missing, str(target.printer) if target.missing == "printer" else material_name(target.medium)
+        return target.missing, str(target.printer) if target.missing == "printer" else target.medium.name
 
     @property
     def status(self):

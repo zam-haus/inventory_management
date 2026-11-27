@@ -131,7 +131,7 @@ class RunJobTests(SimulatedPrinters, SimpleTestCase):
 
     def test_zebra_job_is_printed_and_confirmed(self):
         image = Image.new("1", (456, 256), 1)
-        payload = drivers.zpl_job([drivers.zpl_raster_label(image, copies=2)])
+        payload = drivers.zpl_raster_label(image, copies=2).encode()
         result = run_job(TcpDevice("127.0.0.1", self.zebra_server.port), "zpl", payload, pages=2, timeout=5)
         self.assertEqual((result.status, result.code), ("done", ""))
         self.assertEqual([name.rsplit(".", 1)[1] for name, _data in self.zebra_output.printed], ["zpl"])

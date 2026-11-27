@@ -449,7 +449,7 @@ def set_active(printer, active):
     except ValidationError as error:
         raise PrintError(" ".join(error.messages)) from None
     printer.is_active = True
-    printer.save()
+    printer.save(update_fields=["is_active"])  # nothing else of it: its print agent may report at the same moment
     if not printer.media():
         return no_material_text()
     if printer.language == Printer.Language.ZPL and not printer.loaded_medium_id:
