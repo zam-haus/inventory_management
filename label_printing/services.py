@@ -1,18 +1,14 @@
 """
 The print queue, an offering: every job waits for a printer (waiting → processing → done/sent/failed/expired)
 until a printer that is free and can print it takes it (take): a print agent for its printers with each poll
-(api.py), the network dispatcher for network printers (offer_to_network_printers; the Celery task
-label_printing.tasks.process_job prints, or the request at once without a broker). A job from the print dialog
+(api.py), the network dispatcher for network printers (dispatch.py). Every way a job ends goes through end(). A job from the print dialog
 is rendered when a printer takes it, for that printer and the labels in it; one for a given printer (test
 labels, label IDs, reprints) is rendered when submitted and waits for that printer only.
 """
-import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.cache import cache
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -23,10 +19,9 @@ from inventory import change_log
 from inventory.label_ids import services as label_ids
 from inventory.models import Item, LabelId, Location, Asset
 from . import drivers, label_urls, messages, selection
-from .devices.io import TcpDevice
-from .devices.run import DONE, FAILED, SENT, Result, query_status, run_job, send_timeout
+from .devices.run import DONE, FAILED, SENT, send_timeout
 from .layouts import Canvas, LabelTooSmall, NotRendered, get_layout, layouts_for
-from .models import LabelStock, Medium, PrintJob, Printer, Quality, Ribbon, ribbon_problem, suitable_ribbon
+from .models import Medium, PrintJob, Printer, Quality
 from .render import squeeze
 
 
@@ -124,6 +119,12 @@ def submit(*, printer, medium, layout_key, subject_type, subjects, copies=1, use
     if printer.transport == Printer.Transport.NETWORK:
         offer_soon()
     return job
+
+
+def offer_soon():
+    """Offer the waiting jobs to the network printers soon (dispatch.offer_soon), e.g. a new one."""
+    from . import dispatch  # it builds on this module
+    dispatch.offer_soon()
 
 
 def end(jobs, status, code, now=None, **fields):
@@ -252,29 +253,6 @@ def layout_name(job):
         return job.layout_key
 
 
-def process(job_id, attempts=3, wait=2.0):
-    """Print a job a network printer took (Celery task). A printer that was not reached is tried again a few
-    times, as nothing was sent; anything else is never repeated, so no label is printed twice. Then the printer
-    takes its next job."""
-    expire_stale()
-    job = PrintJob.objects.select_related("printer", "medium").filter(
-        pk=job_id, status=PrintJob.Status.PROCESSING, agent__isnull=True).first()
-    if job is None:
-        return None
-    printer = job.printer
-    deadline = job.claimed_at + timedelta(seconds=settings.PRINT_JOB_MAX_AGE)
-    for attempt in range(attempts):
-        result = run_job(TcpDevice(printer.host, printer.port), printer.language, bytes(job.payload),
-                         expected_tape_mm=expected_tape_mm(job),
-                         expected_length=expected_length(job), pages=job.pages, check_status=printer.reports_status)
-        if not result.retryable or attempt == attempts - 1 or timezone.now() + timedelta(seconds=wait) > deadline:
-            break
-        time.sleep(wait)
-    job = finish(job, result)
-    offer_soon()
-    return job
-
-
 def jobs_for_agent(agent, busy=(), found=None):
     """A job for each of the agent's active printers but the `busy` ones (by uid or short name), each the oldest
     it can print now (take), now claimed by the agent: each printer prints on its own."""
@@ -352,254 +330,6 @@ def control(job, command, by="admin"):
         "job": job.pk, "agent": job.agent, "command": PrintJob.Command(command).label}
 
 
-def material_waits(agent, found=None):
-    """Labels waiting for one of the agent's printers that is online, but has other labels loaded (or none left):
-    [{"printer": uid, "printers": uids, "medium": pk, "material", "reason", "jobs"}], one entry per printer and
-    labels, for its display; labels no printer has, loaded or on hand: for the first of them that takes such
-    labels (as offered_jobs). printers: that one and, for a Brother, the other Brothers that would do (it reports
-    its tape: put into any, they are printed). found: the outcomes jobs_for_agent worked out in the same request
-    (waiting_outcomes)."""
-    from . import outcomes
-
-    waiting = list(PrintJob.objects.filter(status=PrintJob.Status.WAITING, payload__isnull=True)
-                   .order_by("created_at")[:50])
-    if not waiting:
-        return []
-    found = waiting_outcomes({job.subject_type for job in waiting}, found)
-    entries, taking, printers = {}, {}, None
-    for job in waiting:
-        outcome = outcomes.waited_for(found[job.subject_type], job)
-        if outcome is None:
-            continue
-        targets = [target for target in outcome.targets if job.printer_id in (None, target.printer.pk)]
-        if any(not target.reason for target in targets):
-            continue  # a printer can print it now
-        here = [(target.printer, target.medium, short_name(target.medium.stock)) for target in targets
-                if target.printer.agent_id == agent.pk and target.missing == "material"]
-        if not here and not outcome.targets and not job.printer_id:  # labels no printer has
-            printers = active_printers_of(agent) if printers is None else printers
-            here = [(printer, medium, labels_to_put_in(outcome.layout, medium))
-                    for printer, medium in printers_taking(outcome.layout, printers, taking)
-                    if outcomes.unavailable(printer, medium)[1] == "material"]  # online, without these labels
-        if not here:
-            continue
-        printer, medium, material = here[0]
-        key = (printer.pk, material)
-        if key not in entries:
-            stock = medium.stock
-            loaded = loaded_stock(printer)
-            change = loaded is None or loaded.pk != stock.pk  # else only the ribbon
-            problem = ribbon_problem(stock, printer.loaded_ribbon)
-            ribbon = suitable_ribbon(stock, printer) if problem else None
-            brothers = [other for other, _medium, _material in here
-                        if printer.language == other.language == Printer.Language.PTOUCH]
-            entries[key] = {
-                "printer": printer.uid or printer.slug, "printers": with_alternatives(printer, brothers),
-                "medium": stock.pk if change else None,
-                "material": material if change else "",
-                "loaded": short_name(loaded) if change and loaded else "",
-                # these labels with the ribbon in the printer now: which to take out, which to put in
-                "ribbon_problem": str(problem), "ribbon_out": str(printer.loaded_ribbon) if problem else "",
-                "ribbon_in": str(ribbon) if ribbon else (stock.get_ribbon_display() if problem else ""),
-                "jobs": 0}
-        entries[key]["jobs"] += 1
-    return list(entries.values())
-
-
-def labels_to_put_in(layout, medium):
-    """What to put into the printer for a layout waiting for labels no printer has: the labels' article number or
-    name; a Brother, for a template that does not name its label stock: its labels in words ("18-mm-Band"), as
-    the tape it gets (of any colour the template allows) is reported by the printer."""
-    from . import outcomes
-
-    template = getattr(layout, "template", None)
-    if template is not None and not template.label_stock_id and medium.printer.language == Printer.Language.PTOUCH:
-        return outcomes.labels_text(template)
-    return short_name(medium.stock)
-
-
-def short_name(stock):
-    """Label material as people at a printer know it: its article number (TZe-231), else its name (57 × 32)."""
-    return stock.code or stock.name or str(stock)
-
-
-def loaded_stock(printer):
-    """The label material in a printer now (a Zebra's set as loaded, Brother: of the tape it reported), or None."""
-    ids = printer.loaded_stock_ids()
-    return LabelStock.objects.filter(pk=ids[0]).first() if ids else None  # the likeliest
-
-
-def agent_printers(agent):
-    """What the agent needs to know of its printers: name, whether active, how to check them; for a network printer
-    via the agent its host and port (Brother: model and resolution; a Zebra tells them itself); a Zebra's media and
-    ribbons and which are loaded (to set them on the agent's display), and whether the ribbon suits the labels."""
-    answer = {}
-    materials = list(LabelStock.Ribbon.values)  # wax, wax/resin, resin
-    ribbons = [{"id": ribbon.pk, "name": str(ribbon)} for ribbon in sorted(
-        Ribbon.objects.all(), key=lambda ribbon: (ribbon.color != "schwarz", ribbon.color, ribbon.width_mm,
-                                                  materials.index(ribbon.material)))]
-    for printer in agent.printers.select_related("loaded_medium", "loaded_ribbon"):
-        entry = {"name": printer.name, "active": printer.is_active, "language": printer.language,
-                 "check_status": printer.reports_status, "offset_x": printer.offset_x, "offset_y": printer.offset_y}
-        if printer.transport == Printer.Transport.AGENT_NETWORK:  # the agent prints on it over the network
-            entry["network"] = {"host": printer.host, "port": printer.port, "model": printer.model,
-                                **({"dpi": printer.dpi} if printer.language == Printer.Language.PTOUCH else {})}
-        elif printer.transport != Printer.Transport.AGENT:
-            continue  # a printer of the agent's once, now reached by the server
-        if printer.language == Printer.Language.PTOUCH:  # the tape it reported, by article number (TZe-231)
-            ids = printer.loaded_stock_ids()  # the likeliest first
-            stocks = sorted(LabelStock.objects.filter(pk__in=ids), key=lambda stock: ids.index(stock.pk))
-            entry["tapes"] = list(dict.fromkeys(stock.code or stock.name for stock in stocks))
-        if printer.language == Printer.Language.ZPL:
-            # each with whether the ribbon in it now would have to be changed for them
-            entry["media"] = [{"id": medium.pk, "name": medium.name,
-                               "ribbon_change": bool(ribbon_problem(medium.stock, printer.loaded_ribbon))}
-                              for medium in sorted(printer.media(), key=lambda medium: medium.name)]
-            entry["thermal_transfer"] = printer.thermal_transfer
-            entry["loaded"] = printer.loaded_medium_id
-            entry["ribbons"] = ribbons
-            entry["ribbon"] = printer.loaded_ribbon_id
-            entry["ribbon_problem"] = str(printer.ribbon_problem())
-        answer[printer.uid or printer.slug] = entry
-    return answer
-
-
-def offered_jobs(agent, found=None, limit=30):
-    """The waiting jobs one of the agent's printers could print, given the right labels (those for one of its
-    printers, and those of the print dialog whose labels one of them takes; labels no printer has, loaded or on
-    hand: the first of them that takes such labels at all), for its display to show, extend and cancel:
-    [{"id", "subject", "label", "printer", "printers", "material", "expires_in"}], the oldest first; printers:
-    all of the agent's printers that would do (the first is printer); material: what to put in for it ("" if
-    any will do)."""
-    from . import outcomes
-
-    printers = {printer.pk: printer for printer in active_printers_of(agent)}
-    if not printers:
-        return []
-    waiting = list(PrintJob.objects.filter(status=PrintJob.Status.WAITING).filter(
-        Q(printer__isnull=True) | Q(printer__in=list(printers))).order_by("ready_at", "pk")[:200])
-    found = waiting_outcomes({job.subject_type for job in waiting if not job.printer_id}, found)
-    now, entries, taking = timezone.now(), [], {}
-    for job in waiting:
-        if job.printer_id:
-            printer, label = printers[job.printer_id], layout_name(job)
-            material, others = (short_name(job.medium) if job.medium_id else ""), []
-        else:
-            outcome = outcomes.waited_for(found.get(job.subject_type, {}), job)
-            if outcome is None:
-                continue
-            here = [(target.printer, short_name(target.medium.stock)) for target in outcome.targets
-                    if target.printer.pk in printers]
-            if not outcome.targets:  # waits for labels no printer has
-                here = [(printer, labels_to_put_in(outcome.layout, medium))
-                        for printer, medium in printers_taking(outcome.layout, list(printers.values()), taking)]
-            if not here:
-                continue
-            (printer, material), others = here[0], [other for other, _material in here]
-            label = f"{outcome.name} ({outcome.size})"
-        entries.append({"id": job.pk, "subject": job.subject_label, "label": str(label),
-                        "printer": printer.uid or printer.slug, "printers": with_alternatives(printer, others),
-                        "material": str(material),
-                        "expires_in": max(0, int((job.expires_at - now).total_seconds())) if job.expires_at else None})
-        if len(entries) >= limit:
-            break
-    return entries
-
-
-def active_printers_of(agent):
-    """The agent's active printers, those that reported a status first (connected to it at some time)."""
-    return sorted(agent.printers.filter(is_active=True), key=lambda printer: (
-        not printer.last_status, not printer.is_default, printer.name, printer.pk))
-
-
-def printers_taking(layout, printers, taking):
-    """[(printer, labels)]: each of the printers that takes labels the layout prints on, on hand or not, with the
-    likeliest such labels (likely_media); taking: the answers so far, by layout key."""
-    if layout.key not in taking:
-        taking[layout.key] = [(printer, medium) for printer in printers for medium in [next(
-            (medium for medium in likely_media(printer) if layout.supports(printer, medium)), None)] if medium]
-    return taking[layout.key]
-
-
-def likely_media(printer):
-    """All labels the printer takes, the likeliest to be put in first: loaded, on hand, standard tape, white."""
-    loaded = printer.loaded_stock_ids()
-    return sorted(printer.media(in_stock=False), key=lambda medium: (
-        loaded.index(medium.pk) if medium.pk in loaded else len(loaded), not medium.stock.in_stock,
-        not medium.stock.description.startswith("Standard"), medium.stock.background_color not in ("", "weiß"),
-        medium.pk))
-
-
-def with_alternatives(printer, others):
-    """The uids of the printer and of the others that would do as well, each once; of those, only printers that
-    reported a status (connected to their agent at some time)."""
-    uids = [printer.uid or printer.slug]
-    for other in others:
-        uid = other.uid or other.slug
-        if uid not in uids and other.last_status:
-            uids.append(uid)
-    return uids
-
-
-RECENT_JOBS = 25
-def concerns(agent, job, printers=None, taking=None):
-    """Whether a job is one for the agent's display: for one of its printers, or, without a printer, for labels
-    one of its active printers takes (on hand or not)."""
-    if job.printer_id:
-        return job.printer.agent_id == agent.pk
-    try:
-        layout = get_layout(job.layout_key)
-    except ValueError:
-        return False
-    printers = active_printers_of(agent) if printers is None else printers
-    return bool(printers_taking(layout, printers, {} if taking is None else taking))
-
-
-def job_entry(job, now=None):
-    """A job for the agent's display: {"id", "subject", "label", "printer", "material", "status", "message", "copies",
-    "age" (seconds since it finished, or None)}."""
-    now = now or timezone.now()
-    return {"id": job.pk, "subject": job.subject_label, "label": str(layout_name(job)),
-            "printer": (job.printer.uid or job.printer.slug) if job.printer_id else "",
-            "material": short_name(job.medium) if job.medium_id else "", "status": job.status,
-            "message": str(job.message), "copies": job.copies,
-            "age": max(0, int((now - job.finished_at).total_seconds())) if job.finished_at else None}
-
-
-def recent_jobs(agent, limit=RECENT_JOBS):
-    """The agent's last finished jobs (printed, failed, expired), the newest first (job_entry each): those of its
-    printers, and those without a printer for labels one of them takes."""
-    printers, taking, now = active_printers_of(agent), {}, timezone.now()
-    jobs = (PrintJob.objects.filter(status__in=PrintJob.FINISHED).filter(Q(printer__agent=agent) | Q(printer__isnull=True))
-            .select_related("printer", "medium").order_by("-finished_at", "-pk")[:4 * limit])
-    return [job_entry(job, now) for job in jobs if concerns(agent, job, printers, taking)][:limit]
-
-
-def preview_target(agent, job):
-    """(layout, subjects, labels) to show a job's labels with, as they would print now: on its printer and
-    labels, else on labels one of the agent's printers takes; None if they cannot be shown (subjects gone)."""
-    try:
-        layout = get_layout(job.layout_key)
-    except ValueError:
-        return None
-    if job.layout_key in OWN_LABELS:
-        subjects = [job.printer] if job.printer_id else []
-    elif job.snapshot:
-        subjects = subjects_of(job)
-    else:
-        try:
-            subjects = subjects_of_refs(job.request.get("subjects", []))
-        except (LookupError, ObjectDoesNotExist):
-            subjects = []
-    medium = job_medium(job) or (default_medium(job.printer) if job.printer_id else None)
-    if medium is None:
-        taken = printers_taking(layout, active_printers_of(agent), {})
-        medium = taken[0][1] if taken else None
-    if not subjects or medium is None:
-        return None
-    return layout, subjects, medium
-
-
 def again(job):
     """A job's labels again, from the agent's display; the new job. A printed one on its printer and labels, as
     they are now (reprint); a test or calibration label as one; one that never got a printer (expired) back into
@@ -621,11 +351,6 @@ def again(job):
         offer_soon()
         return new
     raise PrintError(_("Nothing of job %(job)s can be printed again.") % {"job": job.pk})
-
-
-def offered_to(agent, job):
-    """Whether a waiting job is one the agent's display may extend or cancel (offered_jobs)."""
-    return job.status == PrintJob.Status.WAITING and any(entry["id"] == job.pk for entry in offered_jobs(agent, limit=200))
 
 
 def extend(job):
@@ -781,72 +506,6 @@ def queue_waiting(outcome, *, subject_type, subjects, copies, user, request_id, 
     return job
 
 
-def offer_soon():
-    """Offer the waiting jobs to the network printers once the transaction is done: at once without a broker
-    (the request prints), else by the worker (agents take theirs with their next poll)."""
-    if not Printer.objects.filter(is_active=True, transport=Printer.Transport.NETWORK).exists():
-        return
-    if with_broker():
-        schedule_dispatch(countdown=0)
-    else:
-        transaction.on_commit(lambda: offer_to_network_printers(refresh=False))
-
-
-def schedule_dispatch(countdown=None):
-    """With a broker, offer the waiting jobs to the network printers again in a few seconds
-    (tasks.dispatch_waiting_jobs); once at a time. countdown 0: at once (a new job, a printer done)."""
-    if not with_broker():
-        return  # no broker: the print dialog's requests do (job_status)
-    countdown = DISPATCH_EVERY if countdown is None else countdown
-    if countdown == 0 or cache.add("label_printing:dispatch_scheduled", True, timeout=DISPATCH_EVERY):
-        from .tasks import dispatch_waiting_jobs
-
-        transaction.on_commit(lambda: dispatch_waiting_jobs.apply_async(countdown=countdown))
-
-
-DISPATCH_EVERY = 10  # seconds between looks for printers for waiting jobs (with a broker)
-STATUS_FRESH = 20  # seconds a network printer's status counts as current for waiting jobs
-
-
-def with_broker():
-    """Whether a Celery worker does the network printers' work (jobs, status checks); without, requests do."""
-    return not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False)
-
-
-def printing_now(printers):
-    """The pks of these printers that have a job being printed: nothing else is sent to them meanwhile (a Brother
-    is reset before its status is read)."""
-    return set(PrintJob.objects.filter(status=PrintJob.Status.PROCESSING, printer__in=printers)
-               .values_list("printer_id", flat=True))
-
-
-def ask_network_printers(printers):
-    """Ask these network printers for their status, all at once, and keep it (an unanswered question as the
-    error): whether they are online and what is loaded. Printers printing now are left alone. Returns those asked."""
-    busy = printing_now(printers)
-    printers = [printer for printer in printers if printer.pk not in busy]
-    if not printers:
-        return []
-    with ThreadPoolExecutor(max_workers=len(printers)) as pool:
-        results = list(pool.map(lambda printer: query_status(TcpDevice(printer.host, printer.port), printer.language),
-                                printers))
-    for printer, result in zip(printers, results):
-        printer.remember_status(result.printer_status or {"ok": False, "errors": [result.code or "no_response"]})
-    return printers
-
-
-def check_network_printers(now=None):
-    """Ask the network printers due for it (tasks.check_network_printers, Celery beat): active ones that report
-    their status, whose last status (from a job, the dialog, the admin or the last check) is older than their
-    status_interval. Returns those asked."""
-    now = now or timezone.now()
-    due = [printer for printer in Printer.objects.filter(transport=Printer.Transport.NETWORK, is_active=True,
-                                                         reports_status=True, status_interval__gt=0)
-           if printer.last_status_at is None
-           or printer.last_status_at <= now - timedelta(seconds=printer.status_interval)]
-    return ask_network_printers(due)
-
-
 def waiting_outcomes(kinds, found=None):
     """{subject type: {outcome key: outcome}} for waiting jobs of these kinds, added to `found` (kept for the rest
     of a request: building the outcomes asks every printer what it takes)."""
@@ -856,52 +515,6 @@ def waiting_outcomes(kinds, found=None):
     for kind in set(kinds) - found.keys():
         found[kind] = {outcome.key: outcome for outcome in outcomes.outcomes(kind)}
     return found
-
-
-def offer_to_network_printers(refresh=True, found=None):
-    """The network dispatcher: the first free active network printer that can print a waiting job now takes the
-    oldest it can (take), printed by the worker (tasks.process_job; without a broker at once). One job at a time,
-    and none while one is being sent: the worker sends them one after the other anyway (one process), so a job
-    never waits in its queue while its lease runs (expire_stale). refresh: ask the printers for their status first.
-    Returns the number of jobs taken; looks again in a while as long as jobs wait (with a broker)."""
-    expire_stale()
-    if not PrintJob.objects.filter(status=PrintJob.Status.WAITING).exists():
-        return 0
-    if PrintJob.objects.filter(status=PrintJob.Status.PROCESSING, agent__isnull=True).exists():
-        schedule_dispatch()  # process() offers the next one when done; this, if the worker is lost meanwhile
-        return 0
-    printers = list(Printer.objects.filter(is_active=True, transport=Printer.Transport.NETWORK)
-                    .select_related("loaded_medium", "loaded_ribbon"))
-    busy = printing_now(printers)
-    printers = [printer for printer in printers if printer.pk not in busy]
-    if refresh:  # whether they are online and what is loaded, if not known of late
-        stale = timezone.now() - timedelta(seconds=STATUS_FRESH)
-        ask_network_printers([printer for printer in printers if printer.reports_status and (
-            printer.last_status_at is None or printer.last_status_at < stale)])
-    found = {} if found is None else found
-    taken = next(([job] for printer in printers if (job := take(printer, "worker", found=found))), [])
-    if taken:
-        from .tasks import process_job
-
-        for job in taken:
-            transaction.on_commit(lambda pk=job.pk: process_job.delay(pk))
-    if PrintJob.objects.filter(status=PrintJob.Status.WAITING).exists():
-        schedule_dispatch()
-    return len(taken)
-
-
-def check_status(printer):
-    """The printer's current status as a Result. Network printers are asked now, unless they are printing;
-    printers on an agent report it with the agent's requests, so their last status is returned."""
-    if printer.transport == Printer.Transport.NETWORK:
-        if printing_now([printer]):
-            return Result(FAILED, "printing")
-        result = query_status(TcpDevice(printer.host, printer.port), printer.language)
-        printer.remember_status(result.printer_status)
-        return result
-    if code := printer.unavailable_code():
-        return Result(FAILED, code)
-    return Result(DONE, printer_status=printer.last_status) if printer.last_status else Result(FAILED, "no_response")
 
 
 def default_medium(printer):

@@ -31,7 +31,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from imzam.client_ip import client_ip
 
-from . import drivers, render, services
+from . import agent_display, drivers, render, services
 from .devices import protocol
 from .devices.run import DONE, FAILED, SENT, Result
 from .models import LabelStock, PrintAgent, Printer, PrintJob, Ribbon
@@ -109,7 +109,7 @@ def discovered(agent, uid, report):
     again after being unplugged or the agent's restart, and moves along if it is now on another agent."""
     info = report.get("info") if isinstance(report.get("info"), dict) else {}
     # a network printer set up in the admin for the agent has no ID of its own: the agent reports it by its short
-    # name (as the server named it in the poll's answer, services.agent_printers)
+    # name (as the server named it in the poll's answer, agent_display.agent_printers)
     printer = Printer.objects.filter(uid=uid).first() or agent.printers.filter(
         uid__isnull=True, slug=uid, transport=Printer.Transport.AGENT_NETWORK).first()
     if printer is None:
@@ -168,11 +168,11 @@ def poll(request, agent, data):
     printer_commands = services.held_printers(agent, held) if held is not None else {}
     found = {}  # the outcomes of waiting jobs, worked out once for both
     jobs = services.jobs_for_agent(agent, busy, found)
-    return JsonResponse({"printers": services.agent_printers(agent), "jobs": [job_data(job) for job in jobs],
+    return JsonResponse({"printers": agent_display.agent_printers(agent), "jobs": [job_data(job) for job in jobs],
                          "commands": {str(pk): command for pk, command in commands.items()},
-                         "printer_commands": printer_commands, "waiting": services.material_waits(agent, found),
-                         "offered": services.offered_jobs(agent, found),
-                         **({"recent": services.recent_jobs(agent)} if data.get("recent") is True else {})})
+                         "printer_commands": printer_commands, "waiting": agent_display.material_waits(agent, found),
+                         "offered": agent_display.offered_jobs(agent, found),
+                         **({"recent": agent_display.recent_jobs(agent)} if data.get("recent") is True else {})})
 
 
 def job_data(job):
@@ -237,7 +237,7 @@ def own_label(request, agent, data):
 def cancel(request, agent, data, pk):
     """A waiting job one of the agent's printers could print, cancelled on its display."""
     job = PrintJob.objects.filter(pk=pk).first()
-    if job is None or not services.offered_to(agent, job):
+    if job is None or not agent_display.offered_to(agent, job):
         return JsonResponse({"error": "not a waiting job for this agent"}, status=404)
     services.control(job, PrintJob.Command.ABORT, by="display")
     return JsonResponse({"ok": True})
@@ -247,7 +247,7 @@ def cancel(request, agent, data, pk):
 def extend(request, agent, data, pk):
     """A waiting job one of the agent's printers could print waits longer (its display's countdown tapped)."""
     job = PrintJob.objects.filter(pk=pk).first()
-    if job is None or not services.offered_to(agent, job):
+    if job is None or not agent_display.offered_to(agent, job):
         return JsonResponse({"error": "not a waiting job for this agent"}, status=404)
     expires_at = services.extend(job)
     return JsonResponse({"ok": True, "expires_in": int((expires_at - timezone.now()).total_seconds())})
@@ -280,10 +280,10 @@ def detail(request, agent, data, pk):
     display: the job, previews of its labels as they would print now (each with how many: its copies), and
     whether it can be printed again."""
     job = PrintJob.objects.select_related("printer", "medium").filter(pk=pk).first()
-    if job is None or not services.concerns(agent, job):
+    if job is None or not agent_display.concerns(agent, job):
         return JsonResponse({"error": "not a job of this agent"}, status=404)
     labels, problem = [], ""
-    target = services.preview_target(agent, job)
+    target = agent_display.preview_target(agent, job)
     if target is None:
         problem = "Keine Vorschau: was gedruckt wurde, gibt es nicht mehr."
     else:
@@ -295,7 +295,7 @@ def detail(request, agent, data, pk):
         for subject, label in zip(subjects, rendered):
             labels.append({"subject": str(subject), "count": job.copies,
                            "image": base64.b64encode(preview_png(label.images, medium)).decode("ascii")})
-    return JsonResponse({"job": services.job_entry(job), "labels": labels, "problem": problem,
+    return JsonResponse({"job": agent_display.job_entry(job), "labels": labels, "problem": problem,
                          "more": max(0, len(target[1]) - PREVIEW_LABELS) if target else 0})
 
 
@@ -303,7 +303,7 @@ def detail(request, agent, data, pk):
 def reprint(request, agent, data, pk):
     """A job of the agent's printed again, asked for on its display (services.again): the new job's id."""
     job = PrintJob.objects.select_related("printer", "medium").filter(pk=pk).first()
-    if job is None or not services.concerns(agent, job):
+    if job is None or not agent_display.concerns(agent, job):
         return JsonResponse({"error": "not a job of this agent"}, status=404)
     try:
         new = services.again(job)

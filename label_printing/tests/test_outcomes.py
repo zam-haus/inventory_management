@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from inventory.models import LocationLabelTemplate
-from .. import dialog, outcomes, services
+from .. import dialog, dispatch, outcomes, services
 from ..devices.run import DONE, Result
 from ..models import PrintAgent, Printer, PrintJob
 from .helpers import SETTINGS, create_printers, create_user, generated, labels, outcome_key
@@ -152,7 +152,7 @@ class WaitingTests(InventoryData, TestCase):
         self.client.force_login(self.user)
         # Network printers are asked for their status while jobs wait; here they answer as set in self.status.
         self.status = TAPE_24
-        patcher = patch("label_printing.services.query_status", side_effect=lambda device, language: Result(
+        patcher = patch("label_printing.dispatch.query_status", side_effect=lambda device, language: Result(
             DONE, printer_status=self.status))
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -174,7 +174,7 @@ class WaitingTests(InventoryData, TestCase):
         self.assertEqual(self.client.get(url).json()["status"], "waiting")  # still 24 mm
         self.status = TAPE_12  # … and the tape is changed
         Printer.objects.filter(pk=self.brother.pk).update(last_status_at=timezone.now() - timedelta(minutes=1))
-        with patch("label_printing.services.process") as process, self.captureOnCommitCallbacks(execute=True):
+        with patch("label_printing.dispatch.process") as process, self.captureOnCommitCallbacks(execute=True):
             status = self.client.get(url).json()
         job.refresh_from_db()
         self.assertEqual((job.status, job.printer, job.medium, job.snapshot[0]["code"]),
@@ -223,7 +223,7 @@ class WaitingTests(InventoryData, TestCase):
         # The labels are put into the Zebra and set as loaded there
         large = labels(self.zebra, name="100 × 50 mm", width_mm=100, height_mm=50)
         Printer.objects.filter(pk=self.zebra.pk).update(loaded_medium=large.stock, last_status=None)
-        with patch("label_printing.services.process"), self.captureOnCommitCallbacks(execute=True):
+        with patch("label_printing.dispatch.process"), self.captureOnCommitCallbacks(execute=True):
             self.client.get(reverse("print_job_status", args=[job.pk]))
         job.refresh_from_db()
         self.assertEqual((job.status, job.printer, job.medium), ("processing", self.zebra, large.stock))
@@ -247,14 +247,14 @@ class WaitingTests(InventoryData, TestCase):
                     services.submit_outcome(outcome, subject_type="location", subjects=[self.part], wait=True)
             self.assertEqual(schedule.call_args_list, [call(countdown=0)] * 2)  # a new job: offered at once
             schedule.reset_mock()
-            with patch("label_printing.services.ask_network_printers"), self.captureOnCommitCallbacks(execute=True):
+            with patch("label_printing.dispatch.ask_network_printers"), self.captureOnCommitCallbacks(execute=True):
                 for _look in range(2):
-                    services.offer_to_network_printers()  # nobody has the 12 mm tape
-            schedule.assert_called_once_with(countdown=services.DISPATCH_EVERY)
+                    dispatch.offer_to_network_printers()  # nobody has the 12 mm tape
+            schedule.assert_called_once_with(countdown=dispatch.DISPATCH_EVERY)
 
     def test_templates_print_in_their_quality(self):
         template = LocationLabelTemplate.objects.create(name="Fein", quality="draft", description="label 57 x 32\ntext {{ location.unique_identifier }}")
-        with patch("label_printing.services.process"):
+        with patch("label_printing.dispatch.process"):
             data = self.post({"outcome": f"design:{template.pk}@57x32", "copies": 1}).json()
         self.assertEqual(PrintJob.objects.get(pk=data["job"]["id"]).quality, "draft")
         job = services.submit(printer=self.zebra, medium=self.labels, layout_key=f"design:{template.pk}",
@@ -293,7 +293,7 @@ class WaitingTests(InventoryData, TestCase):
         self.assertContains(page, "Any printer with these labels")
 
     def test_printable_labels_print_at_once(self):
-        with patch("label_printing.services.process"):
+        with patch("label_printing.dispatch.process"):
             data = self.post({"outcome": self.on_labels, "copies": 1}).json()
         job = PrintJob.objects.get(pk=data["job"]["id"])
         self.assertEqual((job.status, job.printer), ("processing", self.zebra))  # taken by the Zebra at once

@@ -408,10 +408,15 @@ test label, label IDs, reprint → services.submit(): rendered for the given pri
 a free printer takes the oldest waiting job it can print now (services.take): rendered for it (if not yet),
                  status processing
   agent printer   → with the print agent's poll, one job per free printer (POST /print/api/agent/poll)
-  network printer → the dispatcher (services.offer_to_network_printers: when a job comes, when one is done,
+  network printer → the dispatcher (dispatch.offer_to_network_printers: when a job comes, when one is done,
                     and every 10 s while jobs wait), printed by the Celery task label_printing.tasks.process_job
 both: devices.run.run_job(): status first, then the data, then wait for "printed"
+every end of a job (a result, expired, aborted, its subject gone) → services.end()
 ```
+
+The queue lives in `services.py`, the network printers in `dispatch.py`, what an agent's display shows besides
+its jobs in `agent_display.py`; the names server and agent share (job states, commands, printer error codes,
+versions) in `devices/protocol.py`.
 
 The queue is an offering: a job is not bound to a printer before one takes it. So a busy printer's long
 queue does not hold up labels another printer with the same labels could print, and a printer that comes

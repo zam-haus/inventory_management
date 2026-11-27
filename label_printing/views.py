@@ -24,7 +24,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_POST, require_safe
 
 from inventory.models import LocationLabelTemplate
-from . import dialog, drivers, editor, selection, services
+from . import dialog, dispatch, drivers, editor, selection, services
 from .design import variables as design_variables
 from .render import coloured, stack
 from .layouts import get_layout
@@ -56,8 +56,8 @@ def job_status(request, pk):
     job = get_object_or_404(PrintJob, pk=pk)
     if job.user_id != request.user.pk and not request.user.has_perm("label_printing.view_printjob"):
         raise Http404
-    if job.status == PrintJob.Status.WAITING and not services.with_broker():
-        services.offer_to_network_printers()
+    if job.status == PrintJob.Status.WAITING and not dispatch.with_broker():
+        dispatch.offer_to_network_printers()
         job.refresh_from_db()
     return JsonResponse(job_data(job))
 
@@ -87,8 +87,8 @@ def batch_status(request, batch):
         jobs = jobs.filter(user=request.user)
     if not jobs:
         raise Http404
-    if not services.with_broker() and any(job.status == PrintJob.Status.WAITING for job in jobs):
-        services.offer_to_network_printers()
+    if not dispatch.with_broker() and any(job.status == PrintJob.Status.WAITING for job in jobs):
+        dispatch.offer_to_network_printers()
     return JsonResponse(batch_data(batch, list(jobs.all())))
 
 

@@ -7,6 +7,7 @@ from django.urls import reverse
 from inventory.label_ids import services as label_ids
 from inventory.models import Item, LabelId, LabelTemplateRule, LocationLabelTemplate, LocationType, Asset
 from .. import dialog, outcomes, selection, services
+from ..devices.run import Result
 from ..design.texts import condition_error, holds
 from ..label_urls import ItemAt
 from ..models import LastLabel, PrintJob
@@ -54,7 +55,7 @@ class RuleTests(InventoryData, TestCase):
         selection.remember_label(self.box, self.plain)  # chosen again
         self.assertEqual(LastLabel.objects.get(subject_pk=str(self.box.pk)).layout_key, f"design:{self.plain.pk}")
         # The admin's printing takes it too
-        with patch("label_printing.services.process"), patch("label_printing.tasks.process_job.delay"):
+        with patch("label_printing.dispatch.process"), patch("label_printing.tasks.process_job.delay"):
             jobs, skipped = services.print_batch("location", [self.box])
         self.assertEqual(([job.layout_key for job in jobs], skipped), ([f"design:{self.plain.pk}"], []))
 
@@ -124,7 +125,7 @@ class SubjectsTests(InventoryData, TestCase):
         self.client.force_login(self.user)
         zamid = next(outcome for outcome in outcomes.outcomes("labelid")
                      if outcome.layout.template == generated("labelid", "tape12"))
-        with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
+        with self.captureOnCommitCallbacks(execute=True), patch("label_printing.dispatch.process"):
             response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": zamid.key, "copies": 1}, headers={"Accept": "application/json"})
         job = PrintJob.objects.get(pk=response.json()["job"]["id"])
@@ -133,7 +134,7 @@ class SubjectsTests(InventoryData, TestCase):
         # With the owner's template: the asset, with its owner
         owned = next(outcome for outcome in outcomes.outcomes("asset")
                      if outcome.layout.template == generated("asset", "tape12"))
-        with self.captureOnCommitCallbacks(execute=True), patch("label_printing.services.process"):
+        with self.captureOnCommitCallbacks(execute=True), patch("label_printing.dispatch.process"):
             response = self.client.post(reverse("print_labels", args=["asset", drill.pk]),
                                         {"outcome": owned.key, "copies": 1}, headers={"Accept": "application/json"})
         job = PrintJob.objects.get(pk=response.json()["job"]["id"])  # drawn when the printer took it
@@ -148,7 +149,7 @@ class SubjectsTests(InventoryData, TestCase):
         job = services.submit(printer=self.brother, medium=self.yellow, layout_key=owned.layout.key,
                               subject_type="asset", subjects=[drill])
         PrintJob.objects.filter(pk=job.pk).update(status=PrintJob.Status.PROCESSING)
-        services.finish(PrintJob.objects.get(pk=job.pk), services.Result("done", printer_status={"ok": True,
+        services.finish(PrintJob.objects.get(pk=job.pk), Result("done", printer_status={"ok": True,
                                                                                                   "errors": []}))
         lid.refresh_from_db()
         self.assertIsNotNone(lid.printed_at)

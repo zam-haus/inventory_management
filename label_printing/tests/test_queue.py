@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from accounts.groups import local_group_name
 from inventory.models import Location, LocationLabelTemplate, LocationType
-from .. import services
+from .. import dispatch, services
 from ..devices.run import Result
 from ..models import PrintAgent, Printer, PrintJob
 from .helpers import SETTINGS, SimulatedPrinters, create_printers, create_user, labels
@@ -151,12 +151,12 @@ class QueueTests(TestCase):
         first = self.job()
         second = PrintJob.objects.create(printer=other, medium=self.labels.stock, layout_key="test",
                                          subject_type="printer", payload=b"^XA^XZ")  # another printer, free
-        with patch("label_printing.services.ask_network_printers"), \
+        with patch("label_printing.dispatch.ask_network_printers"), \
                 patch("label_printing.tasks.process_job.delay") as process:
-            self.assertEqual(services.offer_to_network_printers(refresh=False), 1)
-            self.assertEqual(services.offer_to_network_printers(refresh=False), 0)  # the first is being sent
+            self.assertEqual(dispatch.offer_to_network_printers(refresh=False), 1)
+            self.assertEqual(dispatch.offer_to_network_printers(refresh=False), 0)  # the first is being sent
             PrintJob.objects.filter(status="processing").update(status="done")
-            self.assertEqual(services.offer_to_network_printers(refresh=False), 1)
+            self.assertEqual(dispatch.offer_to_network_printers(refresh=False), 1)
         self.assertEqual(set(PrintJob.objects.values_list("status", flat=True)), {"done", "processing"})
         self.assertEqual({first.pk, second.pk}, set(PrintJob.objects.values_list("pk", flat=True)))
 
@@ -228,7 +228,7 @@ class NetworkPrintingTests(SimulatedPrinters, TestCase):
         port = self.zebra_server.port
         Printer.objects.filter(pk=self.zebra.pk).update(port=1)
         self.zebra.refresh_from_db()
-        with patch("label_printing.services.time.sleep") as sleep:
+        with patch("label_printing.dispatch.time.sleep") as sleep:
             job = self.print_test_label(self.zebra, self.labels)
         self.assertEqual(sleep.call_count, 2)
         self.assertEqual((job.status, job.code), ("failed", "unreachable"))
@@ -236,7 +236,7 @@ class NetworkPrintingTests(SimulatedPrinters, TestCase):
 
     def test_check_status(self):
         self.zebra_state.errors = ["paused"]
-        result = services.check_status(self.zebra)
+        result = dispatch.check_status(self.zebra)
         self.assertEqual(result.printer_status["errors"], ["paused"])
         self.zebra.refresh_from_db()
         self.assertEqual(self.zebra.status_text, "The printer is paused; press its pause button.")
@@ -251,7 +251,7 @@ class StatusCheckTests(SimulatedPrinters, TestCase):
         cls.zebra, cls.labels, cls.brother, cls.tape = create_printers(cls.zebra_server.port, cls.brother_server.port)
 
     def checked(self, now=None):
-        return sorted(printer.slug for printer in services.check_network_printers(now))
+        return sorted(printer.slug for printer in dispatch.check_network_printers(now))
 
     def test_due_printers_are_asked(self):
         self.zebra_state.errors = ["paper_out"]
@@ -280,7 +280,7 @@ class StatusCheckTests(SimulatedPrinters, TestCase):
         PrintJob.objects.create(printer=self.brother, medium=self.tape.stock, layout_key="test", subject_type="printer",
                                 status=PrintJob.Status.PROCESSING, claimed_at=timezone.now())
         self.assertEqual(self.checked(), ["zebra"])
-        self.assertEqual(services.check_status(self.brother).code, "printing")  # the admin's action too
+        self.assertEqual(dispatch.check_status(self.brother).code, "printing")  # the admin's action too
         self.brother.refresh_from_db()
         self.assertIsNone(self.brother.last_status_at)
 
@@ -295,15 +295,15 @@ class StatusCheckTests(SimulatedPrinters, TestCase):
         self.assertEqual(Printer.objects.filter(last_status_at__isnull=False).count(), 2)
 
     def test_with_a_worker_requests_leave_the_printers_to_it(self):
-        with patch("label_printing.services.ask_network_printers") as ask:
+        with patch("label_printing.dispatch.ask_network_printers") as ask:
             with override_settings(CELERY_TASK_ALWAYS_EAGER=False):
-                self.assertTrue(services.with_broker())
+                self.assertTrue(dispatch.with_broker())
                 user = create_user("waiting")
                 job = PrintJob.objects.create(printer=None, layout_key="x", subject_type="printer", user=user,
                                               status=PrintJob.Status.WAITING,
                                               expires_at=timezone.now() + timedelta(minutes=5))
                 self.client.force_login(user)
-                with patch("label_printing.services.schedule_dispatch"):
+                with patch("label_printing.dispatch.schedule_dispatch"):
                     self.client.get(reverse("print_job_status", args=[job.pk]))
         ask.assert_not_called()
 

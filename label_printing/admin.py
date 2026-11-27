@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _, gettext, ngettext
 
 from inventory.models import LocationLabelTemplate
 
-from . import services
+from . import dispatch, services
 from .messages import describe
 from .image_import import import_images
 from .models import LabelImage, LabelStock, PrintAgent, Printer, PrintJob, Ribbon
@@ -273,7 +273,7 @@ class PrinterAdmin(admin.ModelAdmin):
     @admin.action(description=_("Check the printer status"))
     def check_status(self, request, queryset):
         for printer in queryset:
-            result = services.check_status(printer)
+            result = dispatch.check_status(printer)
             printer.refresh_from_db()
             if result.status == "failed":
                 self.message_user(request, f"{printer}: {describe(result.code, result.detail)}",
