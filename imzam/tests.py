@@ -1,3 +1,4 @@
+import os
 import socket
 from unittest import TestCase
 from unittest.mock import patch
@@ -167,3 +168,55 @@ class HealthCheckTests(DjangoTestCase):
 
     def test_other_paths_are_still_redirected(self):
         self.assertEqual(self.client.get("/", HTTP_HOST="unknown.example").status_code, 301)
+
+
+class EnvironmentTests(SimpleTestCase):
+    """Every setting reads the environment the same way (imzam/settings.py: env_bool, env_int, env_json, env_list)."""
+
+    def test_flags_numbers_and_lists(self):
+        from django.core.exceptions import ImproperlyConfigured
+        from . import settings as configured
+        with patch.dict(os.environ, {"FLAG": "false", "EMPTY": " ", "NUMBER": "12", "LIST": " a, ,b ",
+                                          "NONE": "", "OLD_NUMBER": "7"}, clear=False):
+            self.assertIs(configured.env_bool("FLAG", True), False)  # IGNORE_LOCAL_SETTINGS=false meant true before
+            self.assertIs(configured.env_bool("EMPTY", True), True)
+            self.assertIs(configured.env_bool("UNSET_FLAG", None), None)
+            self.assertEqual(configured.env_int("NUMBER", 1), 12)
+            self.assertEqual(configured.env_int("UNSET_NUMBER", 3, former=["OLD_NUMBER"]), 7)
+            self.assertEqual(configured.env_json("UNSET_JSON", [1]), [1])
+            self.assertEqual(configured.env_list("LIST", "x"), ["a", "b"])
+            self.assertEqual(configured.env_list("NONE", "x"), [])  # set but empty: none
+            self.assertEqual(configured.env_list("UNSET_LIST", "x,y"), ["x", "y"])
+            with self.assertRaisesMessage(ImproperlyConfigured, "FLAG='false' is not a whole number"):
+                configured.env_int("FLAG", 1)
+            with self.assertRaisesMessage(ImproperlyConfigured, "NUMBER='12' is not true or false"):
+                configured.env_bool("NUMBER", False)
+
+
+class SystemCheckTests(SimpleTestCase):
+    def ids(self, check):
+        return [message.id for message in check(None)]
+
+    @override_settings(DEBUG=False, SECRET_KEY="short")
+    def test_secret_key(self):
+        from .checks import secret_key
+        self.assertEqual(self.ids(secret_key), ["imzam.W002"])
+        with override_settings(SECRET_KEY="x" * 48):
+            self.assertEqual(self.ids(secret_key), [])
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=["inventar.zam.haus", ".example.org"],
+                       DEFAULT_URL="https://inventar.zam.haus", LABEL_ID_RESOLVER_URL="https://id.zam.haus/",
+                       LABEL_ID_RESOLVER_HOSTS=["i.zam.haus", "id.zam.haus", "i.localhost", "id.example.org"])
+    def test_hosts_that_are_served_must_be_allowed(self):
+        from .checks import hosts_served
+        messages = hosts_served(None)
+        self.assertEqual({message.id for message in messages}, {"imzam.W001"})
+        self.assertEqual(sorted(message.msg.split(" ")[0] for message in messages),
+                         ["i.zam.haus", "id.zam.haus", "id.zam.haus"])  # resolver URL and host; not *.localhost
+        with override_settings(ALLOWED_HOSTS=["*"]):
+            self.assertEqual(hosts_served(None), [])
+
+    @override_settings(TRUSTED_PROXIES=["10.0.0.0/8", "nginx"], MAPS_ENABLED=True, MAPS_START=[49.5, 11])
+    def test_addresses_read_on_every_request(self):
+        from .checks import addresses
+        self.assertEqual(self.ids(addresses), ["imzam.E002", "imzam.E003"])

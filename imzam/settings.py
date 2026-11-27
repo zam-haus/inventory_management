@@ -14,6 +14,46 @@ def parse_bool(value):
     raise ValueError(f"invalid truth value {value!r}")
 
 
+# Reading the environment, the same way for every setting: unset (or empty) means the default; a value that cannot be
+# read stops the start with the variable's name. `former`: earlier names of the variable, still read. Plain strings
+# are read with os.getenv (an empty value is kept: e.g. no password).
+def _env(name, former=()):
+    for key in (name, *former):
+        value = os.getenv(key)
+        if value is not None and value.strip():
+            return value.strip()
+    return None
+
+
+def _read(name, value, parse, what):
+    try:
+        return parse(value)
+    except (ValueError, TypeError) as error:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(f"{name}={value!r} is not {what} ({error})") from None
+
+
+def env_bool(name, default):
+    value = _env(name)
+    return default if value is None else _read(name, value, parse_bool, "true or false")
+
+
+def env_int(name, default, former=()):
+    value = _env(name, former)
+    return default if value is None else _read(name, value, int, "a whole number")
+
+
+def env_json(name, default):
+    value = _env(name)
+    return default if value is None else _read(name, value, json.loads, "JSON")
+
+
+def env_list(name, default, former=()):
+    """Comma-separated values, each stripped, empty ones left out; set but empty: none."""
+    value = next((os.getenv(key) for key in (name, *former) if os.getenv(key) is not None), None)
+    return [part.strip() for part in (default if value is None else value).split(",") if part.strip()]
+
+
 def cron_schedule(line):
     """A Celery beat schedule from a cron line: minute hour day-of-month month day-of-week."""
     from celery.schedules import crontab
@@ -62,25 +102,24 @@ STORAGES = {
 SECRET_KEY = os.getenv("SECRET_KEY", None)
 
 # For deployment, set to False in local_settings.py
-DEBUG = parse_bool(os.getenv("DEBUG", "false"))
-ADMINS = json.loads(os.getenv("ADMINS", "[]"))
+DEBUG = env_bool("DEBUG", False)
+ADMINS = env_json("ADMINS", [])
 # The SMTP server the error mails to ADMINS and the logbook notifications go through, and their senders.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
-EMAIL_PORT = int(os.getenv("EMAIL_PORT", "25"))
+EMAIL_PORT = env_int("EMAIL_PORT", 25)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = parse_bool(os.getenv("EMAIL_USE_TLS", "false"))
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", False)
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", "root@localhost")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", SERVER_EMAIL)
 # Seconds a page waits for the SMTP server (problem reports are sent while the user waits).
-EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))
+EMAIL_TIMEOUT = env_int("EMAIL_TIMEOUT", 10)
 # Where reports from "Report a problem" go (inventory/problem_reports.py): comma-separated addresses, by default
 # the ADMINS. Without any address the menu entry is not shown.
-PROBLEM_REPORT_EMAILS = [address.strip() for address in os.getenv("PROBLEM_REPORT_EMAILS", "").split(",")
-                         if address.strip()]
+PROBLEM_REPORT_EMAILS = env_list("PROBLEM_REPORT_EMAILS", "")
 # Reports per address (IP) and window in seconds, against floods from outside; counted per worker process.
-PROBLEM_REPORT_LIMIT = int(os.getenv("PROBLEM_REPORT_LIMIT", "5"))
-PROBLEM_REPORT_WINDOW = int(os.getenv("PROBLEM_REPORT_WINDOW", "3600"))
+PROBLEM_REPORT_LIMIT = env_int("PROBLEM_REPORT_LIMIT", 5)
+PROBLEM_REPORT_WINDOW = env_int("PROBLEM_REPORT_WINDOW", 3600)
 
 
 def app_version():
@@ -108,20 +147,14 @@ APP_VERSION = app_version()
 # addresses, localhost and *.localhost. CANONICAL_HOST_REDIRECT=false turns it off.
 # DEFAULT_DOMAIN is the former name of the variable.
 DEFAULT_URL = with_scheme(os.getenv("DEFAULT_URL") or os.getenv("DEFAULT_DOMAIN") or "https://inventar.zam.haus")
-CANONICAL_HOST_REDIRECT = parse_bool(os.getenv("CANONICAL_HOST_REDIRECT", "true"))
+CANONICAL_HOST_REDIRECT = env_bool("CANONICAL_HOST_REDIRECT", True)
 # Earlier addresses of the inventory, found on old location labels: they redirect like
 # every other domain, and scans of their URLs are still recognised.
-DOMAIN_ALIASES = [
-    with_scheme(url) for url in os.getenv("DOMAIN_ALIASES", "https://inv.zam.haus").split(",") if url.strip()
-]
+DOMAIN_ALIASES = [with_scheme(url) for url in env_list("DOMAIN_ALIASES", "https://inv.zam.haus")]
 
 # label IDs: hosts that serve only the QR resolver (they behave like DEFAULT_URL/id/).
 # Each must also be in ALLOWED_HOSTS. i.localhost / id.localhost help local testing.
-LABEL_ID_RESOLVER_HOSTS = [
-    host.strip()
-    for host in os.getenv("LABEL_ID_RESOLVER_HOSTS", "i.zam.haus,id.zam.haus,i.localhost,id.localhost").split(",")
-    if host.strip()
-]
+LABEL_ID_RESOLVER_HOSTS = env_list("LABEL_ID_RESOLVER_HOSTS", "i.zam.haus,id.zam.haus,i.localhost,id.localhost")
 # Where resolver hosts redirect to; defaults to DEFAULT_URL.
 LABEL_ID_INVENTORY_BASE = with_scheme(os.getenv("LABEL_ID_INVENTORY_BASE", "")) or None
 # The main resolver address: the other resolver hosts redirect there, except label scans,
@@ -133,13 +166,12 @@ LABEL_ID_BASE_URL = with_scheme(os.getenv("LABEL_ID_BASE_URL", "https://i.zam.ha
 # The name users see for label IDs (UI, labels); code and database say "label ID".
 LABEL_ID_NAME = os.getenv("LABEL_ID_NAME", "ZAMid")
 # How many label scans and web form entries are kept per label ID (see inventory/label_ids/access.py).
-LABEL_ID_ACCESS_KEEP = int(os.getenv("LABEL_ID_ACCESS_KEEP", "5"))
+LABEL_ID_ACCESS_KEEP = env_int("LABEL_ID_ACCESS_KEEP", 5)
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # https://docs.djangoproject.com/en/4.0/ref/settings/#std:setting-ALLOWED_HOSTS
-allowed_hosts = os.getenv("ALLOWED_HOSTS", ".localhost,127.0.0.1,[::1]")
-ALLOWED_HOSTS = list(map(str.strip, allowed_hosts.split(",")))
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", ".localhost,127.0.0.1,[::1]")
 
 # Application definition
 
@@ -288,7 +320,7 @@ AUTHENTICATION_BACKENDS = (
 
 # Log in through OIDC (SSO)? Unset: yes if OIDC_RP_CLIENT_SECRET is configured, otherwise
 # Django's own login (local development, or running without an SSO system).
-OIDC_ENABLED = parse_bool(os.environ["OIDC_ENABLED"]) if os.getenv("OIDC_ENABLED") else None
+OIDC_ENABLED = env_bool("OIDC_ENABLED", None)
 
 OIDC_RP_CLIENT_ID = os.getenv('OIDC_RP_CLIENT_ID', 'inv.zam.haus')
 OIDC_RP_CLIENT_SECRET = os.getenv('OIDC_RP_CLIENT_SECRET')
@@ -358,42 +390,33 @@ CELERY_TASK_ROUTES = {"label_printing.tasks.*": {"queue": "label_printing"},
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 # Celery beat (the worker's --beat): every this many seconds, network printers due for a status check are asked
 # (Printer.status_interval). A tick the worker could not take in time (printing, stopped) is dropped, not piled up.
-PRINT_STATUS_TICK = int(os.getenv("PRINT_STATUS_TICK", "15"))
+PRINT_STATUS_TICK = env_int("PRINT_STATUS_TICK", 15)
 CELERY_BEAT_SCHEDULE = {
     "label-printing-printer-status": {"task": "label_printing.tasks.check_network_printers",
                                       "schedule": PRINT_STATUS_TICK, "options": {"expires": PRINT_STATUS_TICK}},
 }
 CELERY_TIMEZONE = TIME_ZONE
 # A job not picked up within this many seconds is not printed any more (the user has moved on).
-PRINT_JOB_MAX_AGE = int(os.getenv("PRINT_JOB_MAX_AGE", "120"))
+PRINT_JOB_MAX_AGE = env_int("PRINT_JOB_MAX_AGE", 120)
 # A job being printed for longer than this without a result counts as failed.
-PRINT_JOB_LEASE = int(os.getenv("PRINT_JOB_LEASE", "180"))
+PRINT_JOB_LEASE = env_int("PRINT_JOB_LEASE", 180)
 # A print agent that has not asked for jobs for this long is offline.
-PRINT_AGENT_OFFLINE_AFTER = int(os.getenv("PRINT_AGENT_OFFLINE_AFTER", "30"))
-PRINT_MAX_COPIES = int(os.getenv("PRINT_MAX_COPIES", "20"))
+PRINT_AGENT_OFFLINE_AFTER = env_int("PRINT_AGENT_OFFLINE_AFTER", 30)
+PRINT_MAX_COPIES = env_int("PRINT_MAX_COPIES", 20)
 # A label asked for while no printer can print it waits this many seconds for one (printer back, tape changed).
-PRINT_WAIT_MAX = int(os.getenv("PRINT_WAIT_MAX", "300"))
+PRINT_WAIT_MAX = env_int("PRINT_WAIT_MAX", 300)
 # Printers a print agent may report (new ones are created inactive, for an admin to check).
-PRINT_AGENT_MAX_PRINTERS = int(os.getenv("PRINT_AGENT_MAX_PRINTERS", "20"))
+PRINT_AGENT_MAX_PRINTERS = env_int("PRINT_AGENT_MAX_PRINTERS", 20)
 
 # Local network: requests from these sources make logged-in users members of LOCAL_GROUP_NAME
 # (imzam/local_network.py). Hostnames (all A records), IP addresses, or CIDR networks.
 # The ZAM_LOCAL_* variables are the former names and still work.
-LOCAL_NETWORK_SOURCES = [
-    source.strip()
-    for source in (os.getenv("LOCAL_NETWORK_SOURCES") or os.getenv("ZAM_LOCAL_SOURCES") or "das.zam.haus").split(",")
-    if source.strip()
-]
-LOCAL_NETWORK_DNS_CACHE_SECONDS = int(
-    os.getenv("LOCAL_NETWORK_DNS_CACHE_SECONDS") or os.getenv("ZAM_LOCAL_DNS_CACHE_SECONDS") or "60")
+LOCAL_NETWORK_SOURCES = env_list("LOCAL_NETWORK_SOURCES", "das.zam.haus", former=["ZAM_LOCAL_SOURCES"])
+LOCAL_NETWORK_DNS_CACHE_SECONDS = env_int("LOCAL_NETWORK_DNS_CACHE_SECONDS", 60, former=["ZAM_LOCAL_DNS_CACHE_SECONDS"])
 # Proxies in front of the app whose X-Forwarded-For entries are believed (imzam/client_ip.py): the client is the
 # first address from the right that is none of these. Default: loopback and private networks (nginx, and HAProxy in
 # front of it). A proxy with a public address must be added, else every request seems to come from it.
-TRUSTED_PROXIES = [
-    source.strip() for source in os.getenv(
-        "TRUSTED_PROXIES", "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7").split(",")
-    if source.strip()
-]
+TRUSTED_PROXIES = env_list("TRUSTED_PROXIES", "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7")
 # Shown next to members' names and in label ID accesses, e.g. "(ZAM)", "at ZAM".
 LOCAL_NETWORK_NAME = os.getenv("LOCAL_NETWORK_NAME", "ZAM")
 # The locally managed group of members (existing databases have "ZAM-local").
@@ -401,12 +424,12 @@ LOCAL_GROUP_NAME = os.getenv("LOCAL_GROUP_NAME", "ZAM-local")
 
 # Change log (docs/change-log.md): how many of the last changes item, asset and location pages show, and
 # the group that also sees who made them (given inventory.view_changelog_actor by migration inventory.0046).
-CHANGE_LOG_SHOWN = int(os.getenv("CHANGE_LOG_SHOWN", "5"))
+CHANGE_LOG_SHOWN = env_int("CHANGE_LOG_SHOWN", 5)
 CHANGE_LOG_ACTOR_GROUP = os.getenv("CHANGE_LOG_ACTOR_GROUP", "Aktive")
 
 # Logbook (docs/logbook.md): inspection duties due within this many days count as coming up (asset pages,
 # digest), and who is notified about assets nobody is responsible for (addresses separated by commas).
-LOGBOOK_DUE_SOON_DAYS = int(os.getenv("LOGBOOK_DUE_SOON_DAYS", "30"))
+LOGBOOK_DUE_SOON_DAYS = env_int("LOGBOOK_DUE_SOON_DAYS", 30)
 LOGBOOK_FALLBACK_EMAIL = os.getenv("LOGBOOK_FALLBACK_EMAIL", "")
 # The topic of the inspection duty a new asset gets when it is an electrical device with a mains plug (asked when
 # it is created; logbook.start_inspection_duty).
@@ -426,7 +449,7 @@ THUMBNAIL_KVSTORE = "inventory.remote_media.ThumbnailKVStore"
 # Per process. Django's default keeps 300 entries, fewer than the thumbnails of one large location page
 # (sorl-thumbnail's key-value store): they pushed each other out and were read from the database every time.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-                      "OPTIONS": {"MAX_ENTRIES": int(os.getenv("CACHE_MAX_ENTRIES", "20000"))}}}
+                      "OPTIONS": {"MAX_ENTRIES": env_int("CACHE_MAX_ENTRIES", 20000)}}}
 
 
 
@@ -436,19 +459,19 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 
 # Floor plans and positions of locations and assets (the maps app). Optional: it needs GDAL, GEOS and PROJ,
 # and SpatiaLite or PostGIS as database; without it the inventory runs on plain SQLite or PostgreSQL.
-MAPS_ENABLED = parse_bool(os.getenv("MAPS_ENABLED", "false"))
+MAPS_ENABLED = env_bool("MAPS_ENABLED", False)
 # Metric coordinate system for sizes, rotations and aligning plans; positions are stored in WGS84.
 # EPSG:25832 is ETRS89 / UTM zone 32N (Germany west of 12° E).
-MAPS_LOCAL_SRID = int(os.getenv("MAPS_LOCAL_SRID", "25832"))
+MAPS_LOCAL_SRID = env_int("MAPS_LOCAL_SRID", 25832)
 # Where the map starts when a level has nothing on it yet: [latitude, longitude, zoom].
-MAPS_START = json.loads(os.getenv("MAPS_START", "[49.5975, 11.0040, 17]"))
+MAPS_START = env_json("MAPS_START", [49.5975, 11.0040, 17])
 # Where GeoDjango finds the libraries, if not on the default library path (e.g. MacPorts: /opt/local/lib/…).
 GDAL_LIBRARY_PATH = os.getenv("GDAL_LIBRARY_PATH")
 GEOS_LIBRARY_PATH = os.getenv("GEOS_LIBRARY_PATH")
 SPATIALITE_LIBRARY_PATH = os.getenv("SPATIALITE_LIBRARY_PATH")
 
 # Overwrite default settings with local_settings.py configuration
-if not os.getenv("IGNORE_LOCAL_SETTINGS", False):
+if not env_bool("IGNORE_LOCAL_SETTINGS", False):
     try:
         from .local_settings import *
     except ImportError:

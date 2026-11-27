@@ -6,6 +6,7 @@ class InventoryConfig(AppConfig):
     name = "inventory"
 
     def ready(self):
+        import imzam.checks  # noqa: F401 (the project's system checks register themselves)
         from . import change_log
         from .label_ids import naming
         from .models import LabelId

@@ -65,6 +65,11 @@ write their own messages into database dumps; the backup detects this and stops)
    * `OIDC_RP_CLIENT_ID` and `OIDC_RP_CLIENT_SECRET`: for login via SSO
    * optionally `GUNICORN_WORKERS` (default 3) and `GUNICORN_TIMEOUT` (seconds, default 120)
 
+   How values are read (`imzam/settings.py`): flags `true`/`false` (also `yes`/`no`, `1`/`0`), numbers, lists
+   separated by commas (set but empty: none); unset or empty, a flag or number keeps its default. A value that
+   cannot be read stops the start with the variable's name; `manage.py check` (also run by `migrate`) warns about
+   served hosts missing from `ALLOWED_HOSTS` and a short `SECRET_KEY`, and refuses unreadable `TRUSTED_PROXIES`.
+
    `.env.example` lists all variables; `imzam/local_settings.py` is not used in production
    (it is not part of the image). For a secure deployment, also consult Django's
    [deployment checklist](https://docs.djangoproject.com/en/stable/howto/deployment/checklist/).
