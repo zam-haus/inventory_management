@@ -23,7 +23,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import DetailView, TemplateView
 
-from . import forms, link_preview, logbook, logbook_views, search
+from . import forms, link_preview, logbook, logbook_views, new_assets, search
 from .change_log import change_context
 from .models import Category, ChangeLog, Item, ItemFile, ItemImage, Location, Asset
 from .permissions import (
@@ -290,12 +290,8 @@ class CreateAssetView(AssetEditorMixin, extra_views.CreateWithInlinesView):
             drafts.pop(self.request.GET["new"])
             self.request.session[NEW_ITEMS_SESSION_KEY] = drafts
         # The asset and its ID are saved together, or not at all.
-        code = form.cleaned_data.get("label_code")
-        if code:
-            lid = services.claim(code, self.object, self.request.user)
-        else:
-            lid = services.generate_and_claim(self.object, self.request.user)
-        form.start_inspection_duty_if_wanted(self.object, self.request.user)
+        lid = new_assets.complete(self.object, self.request.user, label_code=form.cleaned_data.get("label_code"),
+                                  electrical=form.is_electrical)
         messages.success(self.request, _("The %(name)s %(code)s now belongs to %(target)s.") % {
             "name": label_id_naming.name(), "code": lid.display,
             "target": getattr(self.object, "title_with_code", self.object)})
@@ -357,10 +353,11 @@ class DisposeAssetView(PermissionRequiredMixin, View):
         return redirect(location if location is not None else asset)
 
 
-def serialize(item, *, actor, label_code=None):
+def serialize(item, *, actor, electrical, label_code=None):
     """Turns a bulk item with one piece at one location (permissions.item_conversion_unavailable) into a serialized
     item with one asset there: the stock entry goes, the item is no longer for sale, the asset gets the
-    item's purchase details, its photos and files, and a label ID (`label_code`: a pre-printed one, else a new one).
+    item's purchase details, its photos and files, and what every new asset gets (new_assets.complete: a label ID,
+    `label_code` a pre-printed one, else a new one; the inspection duty if `electrical`).
     Each step is in the change log. Returns the asset; raises services.LabelIdError."""
     entry = item.itemlocation_set.select_for_update().select_related("location").get()
     with change_context(decrease_reason=ChangeLog.Reason.OTHER, note=_("Became an asset")):
@@ -372,10 +369,7 @@ def serialize(item, *, actor, label_code=None):
     asset.save(actor=actor)
     for model in (ItemImage, ItemFile):
         model.objects.filter(item=item, asset__isnull=True).update(asset=asset)
-    if label_code:
-        services.claim(label_code, asset, actor)
-    else:
-        services.generate_and_claim(asset, actor)
+    new_assets.complete(asset, actor, label_code=label_code, electrical=electrical)
     return asset
 
 
@@ -409,16 +403,18 @@ class SerializeItemView(PermissionRequiredMixin, View):
         }, status=status)
 
     def get(self, request, pk):
-        return self.render_form(request, self.get_item(pk), forms.LabelIdChoiceForm())
+        item = self.get_item(pk)
+        return self.render_form(request, item, forms.SerializeItemForm(item=item))
 
     def post(self, request, pk):
-        form = forms.LabelIdChoiceForm(request.POST)
         try:
             with transaction.atomic():
                 item = self.get_item(pk, lock=True)
+                form = forms.SerializeItemForm(request.POST, item=item)
                 if not form.is_valid():
                     return self.render_form(request, item, form, status=400)
-                asset = serialize(item, actor=request.user, label_code=form.cleaned_data.get("label_code"))
+                asset = serialize(item, actor=request.user, label_code=form.cleaned_data.get("label_code"),
+                                  electrical=form.is_electrical)
         except services.LabelIdError as error:
             messages.error(request, str(error))
             return redirect("serialize_item", pk=pk)

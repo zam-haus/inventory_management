@@ -14,7 +14,7 @@ from django.views import View
 from django.views.decorators.http import require_safe
 
 
-from .. import logbook
+from .. import logbook, new_assets
 from ..models import Item, Asset, Location
 from ..models import LabelId
 from . import access, core, naming, parsing, qr, services
@@ -140,9 +140,11 @@ class ClaimView(PermissionRequiredMixin, View):
                     # What optional apps added to the form (e.g. its place on the map) goes with the save.
                     form.instance.move_context = request.POST
                 target = form.save() if kind in self.add_permissions else form.cleaned_data[kind]
-                services.claim(lid.code, target, request.user)
                 if kind == "new_asset":
-                    form.save_extras(target, request.user)
+                    new_assets.complete(target, request.user, label_code=lid.code, electrical=form.is_electrical)
+                    form.save_photo(target)
+                else:
+                    services.claim(lid.code, target, request.user)
         except services.LabelIdError as e:
             messages.error(request, str(e))
             return self.render_page(request, lid, {kind: form})

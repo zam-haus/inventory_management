@@ -52,8 +52,9 @@ entered later changes nothing) says what is due:
 An inspection duty may be due on its own date (other entries' next dates come after theirs): a new asset that is
 **an electrical device with a mains plug** gets the duty *DGUV V3* (`LOGBOOK_ELECTRICAL_TOPIC`), due right away, so it is
 listed as due until its first test. The question is asked, without a default, wherever an asset is created (the new
-asset's form, a new serialized item's first asset, capturing with a pre-printed label); yes is preselected when assets of
-its item have the topic already. The duty takes interval and priority from the topic's template, else red without an
+asset's form, a new serialized item's first asset, capturing with a pre-printed label, a bulk item that becomes a
+serialized item, the admin; all through `new_assets.complete`, which also gives the label ID); yes is preselected when
+assets of its item have the topic already. The duty takes interval and priority from the topic's template, else red without an
 interval (`logbook.start_inspection_duty`). As part of creating the asset it needs no `inventory.record_inspection`.
 The results of test devices come in as inspections by themselves ([test devices](test-equipment.md)).
 

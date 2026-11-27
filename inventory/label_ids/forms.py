@@ -69,12 +69,11 @@ class NewAssetForm(NewItemAlongsideMixin, InspectionDutyChoiceForm, forms.ModelF
             self.fields["photo"].disabled = True
             self.fields["photo"].help_text = _("You may not add photos.")
 
-    def save_extras(self, asset, user):
-        """After the asset and its label are saved: its photo (its primary one) and the inspection duty."""
+    def save_photo(self, asset):
+        """After the asset is saved: its photo, its primary one."""
         photo = self.cleaned_data.get("photo")
         if photo:
             ItemImage.objects.create(item=asset.item, asset=asset, image=photo, is_primary=True)
-        self.start_inspection_duty_if_wanted(asset, user)
 
 
 class NewItemForm(forms.ModelForm):

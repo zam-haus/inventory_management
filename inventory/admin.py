@@ -22,9 +22,9 @@ from label_printing.dialog import BatchPrintForm
 from label_printing.design import variables as label_variables
 from label_printing.layouts import designs as label_designs
 
-from . import icons, models
+from . import icons, models, new_assets
 from .numbered_location_views import create_numbered_container
-from .forms import AdminItemLocationForm, AdminLocationForm, IntervalField
+from .forms import AdminItemLocationForm, AdminLocationForm, AssetAdminAddForm, IntervalField
 from .widgets import MarkdownEditor
 from .markdown import MARKDOWN_FIELDS
 from .soft_delete import SoftDeleteModel
@@ -772,11 +772,21 @@ class AssetAdmin(MarkdownFieldsAdminMixin, admin.ModelAdmin):
     INTERNAL_FIELDS = ("owner_user", "responsible_user", "owner_contact", "purchase_price")
 
     def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None:  # AssetAdminAddForm
+            (name, options), *rest = fieldsets
+            fieldsets = [(name, {**options, "fields": (*options["fields"], "electrical")}), *rest]
         # Owner and responsible person accounts, owner contact and price are internal details.
         if request.user.has_perm("inventory.view_internal_details"):
-            return super().get_fieldsets(request, obj)
+            return fieldsets
         return [(name, {**options, "fields": [field for field in options["fields"] if field not in self.INTERNAL_FIELDS]})
-                for name, options in super().get_fieldsets(request, obj)]
+                for name, options in fieldsets]
+
+    def get_form(self, request, obj=None, **kwargs):
+        # A new asset is asked whether it is an electrical device, as wherever an asset is created (new_assets).
+        if obj is None:
+            kwargs["form"] = AssetAdminAddForm
+        return super().get_form(request, obj, **kwargs)
 
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
@@ -804,17 +814,20 @@ class AssetAdmin(MarkdownFieldsAdminMixin, admin.ModelAdmin):
         obj.save(actor=request.user)
         if change:
             return
-        # Every asset gets its ID right away: the scanned label (?label_id=) or a new one.
-        raw = request.GET.get("label_id")
+        # What every new asset gets (new_assets.complete): the scanned label (?label_id=), else a new ID.
+        raw, code = request.GET.get("label_id"), None
         if raw:
             try:
-                lid = label_id_services.claim(label_id_parsing.code_from_scan(raw), obj, request.user)
-            except (label_id_core.InvalidLabelId, label_id_services.LabelIdError) as error:
+                code = label_id_parsing.code_from_scan(raw)
+            except label_id_core.InvalidLabelId as error:
                 messages.warning(request, _("%(code)s could not be used (%(error)s); a new ID was generated.")
                                  % {"code": raw, "error": error})
-                raw = None
-        if not raw:
-            lid = label_id_services.generate_and_claim(obj, request.user)
+        try:
+            lid = new_assets.complete(obj, request.user, label_code=code, electrical=form.is_electrical)
+        except label_id_services.LabelIdError as error:
+            messages.warning(request, _("%(code)s could not be used (%(error)s); a new ID was generated.")
+                             % {"code": raw, "error": error})
+            lid = new_assets.complete(obj, request.user, electrical=form.is_electrical)
         messages.success(request, _("The %(name)s %(code)s now belongs to %(target)s.") % {
             "name": label_id_naming.name(), "code": lid.display, "target": obj})
 

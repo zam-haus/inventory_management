@@ -25,7 +25,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import DetailView, RedirectView, TemplateView, UpdateView
 
-from . import codes, forms, link_preview, location_display, logbook, models, search, trees
+from . import codes, forms, link_preview, location_display, logbook, models, new_assets, search, trees
 from .logbook_views import can_view as can_view_logbooks
 from .location_lookup import resolve_location_reference
 from .permissions import (
@@ -914,12 +914,9 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
         for formset in inlines:
             if formset.model is models.Asset:
                 for unique_form in formset.forms:
-                    code = unique_form.cleaned_data.get("label_code")
-                    if code:
-                        services.claim(code, unique_form.instance, self.request.user)
-                    else:
-                        services.generate_and_claim(unique_form.instance, self.request.user)
-                    unique_form.start_inspection_duty_if_wanted(unique_form.instance, self.request.user)
+                    new_assets.complete(unique_form.instance, self.request.user,
+                                        label_code=unique_form.cleaned_data.get("label_code"),
+                                        electrical=unique_form.is_electrical)
         # extra_views chose the redirect before the inlines were saved.
         return redirect(self.get_success_url()) if self.object.is_serialized else response
 

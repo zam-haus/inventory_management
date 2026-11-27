@@ -1272,7 +1272,7 @@ class InspectionDutyChoiceForm(Form):
     LOGBOOK_ELECTRICAL_TOPIC (DGUV V3), due right away, so it is listed as due until its first inspection
     (logbook.start_inspection_duty). Asked without a default wherever an asset is created: it decides whether the
     device is ever inspected. Yes is preselected when assets of its item already have that topic (preset_electrical).
-    The view calls start_inspection_duty_if_wanted once the asset is saved."""
+    The view passes is_electrical to new_assets.complete once the asset is saved."""
 
     YES, NO = "yes", "no"
     electrical = ChoiceField(
@@ -1295,11 +1295,9 @@ class InspectionDutyChoiceForm(Form):
         if item is not None and item.pk and logbook.item_has_topic(item, logbook.electrical_topic()):
             self.fields["electrical"].initial = self.YES
 
-    def start_inspection_duty_if_wanted(self, asset, user):
-        if self.cleaned_data.get("electrical") == self.YES:
-            from . import logbook
-            return logbook.start_inspection_duty(asset, user)
-        return None
+    @property
+    def is_electrical(self):
+        return self.cleaned_data.get("electrical") == self.YES
 
 
 class LabelIdChoiceForm(Form):
@@ -1351,6 +1349,24 @@ class LabelIdChoiceForm(Form):
         else:
             cleaned["label_code"] = code
         return cleaned
+
+
+class SerializeItemForm(LabelIdChoiceForm, InspectionDutyChoiceForm):
+    """A bulk item becoming a serialized item (asset_views.SerializeItemView): its asset's label ID and whether it is
+    an electrical device, as for any new asset."""
+
+    def __init__(self, *args, item=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.preset_electrical(item)
+
+
+class AssetAdminAddForm(InspectionDutyChoiceForm, ModelForm):
+    """Adding an asset in the admin (admin.AssetAdmin) asks whether it is an electrical device, as everywhere."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        item = self.initial.get("item")
+        self.preset_electrical(Item.objects.filter(pk=getattr(item, "pk", item)).first() if item else None)
 
 
 class NewAssetForm(LabelIdChoiceForm, InspectionDutyChoiceForm, AssetForm):
@@ -1467,7 +1483,7 @@ class FirstAssetInline(InlineFormSetFactory):
         formset.helper.disable_csrf = True
         formset.helper.include_media = False
         formset.helper.form_title = _("First asset")
-        formset.helper.layout = layout.Layout("location", LabelIdChoiceForm.label_row())
+        formset.helper.layout = layout.Layout("location", LabelIdChoiceForm.label_row(), "electrical")
         return formset
 
 

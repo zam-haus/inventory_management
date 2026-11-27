@@ -692,7 +692,7 @@ class AssetAdminTests(AssetFixture, TestCase):
         self.client.force_login(self.admin)
         data = {"item": self.extinguisher.pk, "location": self.location.pk, "usage_level": "",
                 "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0", "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0",
-                "change_log-TOTAL_FORMS": "0", "change_log-INITIAL_FORMS": "0"}
+                "change_log-TOTAL_FORMS": "0", "change_log-INITIAL_FORMS": "0", "electrical": "no"}
         response = self.client.post(reverse("admin:inventory_asset_add") + query, data)
         self.assertEqual(response.status_code, 302, response.context and response.context.get("errors"))
         return Asset.objects.latest("pk")
@@ -946,7 +946,7 @@ class SerializeItemTests(AssetFixture, TestCase):
         page = self.client.get(self.url)
         self.assertContains(page, "It is no longer for sale")
         self.assertContains(page, "Its photos and files belong to the asset then.")
-        response = self.client.post(self.url, {"label_choice": "generate"})
+        response = self.client.post(self.url, {"label_choice": "generate", "electrical": "no"})
         asset = Asset.objects.get(item=self.item)
         self.assertRedirects(response, asset.get_absolute_url())
         item = Item.objects.get(pk=self.item.pk)
@@ -965,7 +965,7 @@ class SerializeItemTests(AssetFixture, TestCase):
     def test_with_a_pre_printed_label(self):
         lid = make_id("H3P9T")
         self.client.force_login(self.member)
-        response = self.client.post(self.url, {"label_choice": "reserved", "label_code": lid.display})
+        response = self.client.post(self.url, {"label_choice": "reserved", "label_code": lid.display, "electrical": "no"})
         asset = Asset.objects.get(item=self.item)
         self.assertRedirects(response, asset.get_absolute_url())
         self.assertEqual(LabelId.objects.get(pk=lid.pk).asset, asset)
@@ -978,7 +978,7 @@ class SerializeItemTests(AssetFixture, TestCase):
             ItemLocation.objects.filter(pk=self.entry.pk).update(amount=amount)
             page = self.client.get(self.item.get_absolute_url())
             self.assertContains(page, "Only an item with exactly one piece, or an unknown amount, at exactly one location")
-            self.assertEqual(self.client.post(self.url, {"label_choice": "generate"}).status_code, 403)
+            self.assertEqual(self.client.post(self.url, {"label_choice": "generate", "electrical": "no"}).status_code, 403)
         ItemLocation.objects.filter(pk=self.entry.pk).update(amount=1)
         ItemLocation.objects.create(item=self.item, location=self.location, amount=0)
         self.assertEqual(self.client.get(self.url).status_code, 403)  # a second place, even empty
@@ -994,7 +994,7 @@ class SerializeItemTests(AssetFixture, TestCase):
         link = f'{self.url}?next={self.shelf.get_absolute_url()}'
         self.assertContains(location, f'href="{link}"')
         self.assertContains(self.client.get(link), f'href="{self.shelf.get_absolute_url()}">Cancel</a>')
-        response = self.client.post(self.url, {"label_choice": "generate", "next": self.shelf.get_absolute_url()})
+        response = self.client.post(self.url, {"label_choice": "generate", "electrical": "no", "next": self.shelf.get_absolute_url()})
         asset = Asset.objects.get(item=self.item)
         self.assertRedirects(response, asset.get_absolute_url(), fetch_redirect_response=False)
         self.assertEqual(asset.location, self.shelf)
@@ -1011,7 +1011,7 @@ class SerializeItemTests(AssetFixture, TestCase):
         page = self.client.get(self.item.get_absolute_url())
         self.assertContains(page, "You do not have permission to turn items into serialized items.")
         self.assertNotContains(page, f'href="{self.url}"')
-        self.assertEqual(self.client.post(self.url, {"label_choice": "generate"}).status_code, 403)
+        self.assertEqual(self.client.post(self.url, {"label_choice": "generate", "electrical": "no"}).status_code, 403)
         self.client.logout()
         self.assertNotContains(self.client.get(self.item.get_absolute_url()), "Make it a serialized item")
         self.assertEqual(Item.objects.get(pk=self.item.pk).kind, Item.Kind.BULK)

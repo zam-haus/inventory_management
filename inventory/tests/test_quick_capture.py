@@ -17,7 +17,7 @@ from PIL import Image
 from .. import logbook
 from ..label_ids.testing import SETTINGS, InventoryFixture, local_group, make_id
 from ..label_ids.views import CAPTURE_SESSION_KEY
-from ..models import Asset, Item, ItemImage, LabelId, Location, LogbookEntry, LogbookTemplate
+from ..models import Asset, Item, ItemImage, ItemLocation, LabelId, Location, LogbookEntry, LogbookTemplate
 
 
 def photo():
@@ -172,6 +172,9 @@ class InspectionDutyTests(InventoryFixture, TestCase):
     def test_a_new_items_first_asset_gets_the_duty(self):
         grant(self.member, "add_item", "add_asset", "claim_labelid")
         self.client.force_login(self.member)
+        # The question is on the page (it was missing from the first asset's layout, so nothing could be saved).
+        self.assertContains(self.client.get(reverse("create_item"), {"kind": "serialized"}),
+                            'name="first_asset-0-electrical"')
         data = {"kind": "serialized", "name": "Kettle", "description": "", "usage_level": "", "barcode_data": "",
                 "measurement_unit": self.unit.pk,
                 "itemlocation_set-TOTAL_FORMS": "1", "itemlocation_set-INITIAL_FORMS": "0",
@@ -185,3 +188,34 @@ class InspectionDutyTests(InventoryFixture, TestCase):
         self.client.post(reverse("create_item"), {**data, "first_asset-0-electrical": "yes"})
         kettle = Asset.objects.get(item__name="Kettle")
         self.assertTrue(kettle.logbook.filter(kind=LogbookEntry.Kind.OBLIGATION, topic="DGUV V3").exists())
+
+    def test_an_item_that_becomes_serialized_is_asked_too(self):
+        grant(self.member, "change_item", "change_stock", "add_asset", "claim_labelid")
+        self.client.force_login(self.member)
+        ItemLocation.objects.create(item=self.item, location=self.location, amount=1)
+        url = reverse("serialize_item", args=[self.item.pk])
+        self.assertContains(self.client.get(url), 'name="electrical"')
+        self.assertEqual(self.client.post(url, {"label_choice": "generate"}).status_code, 400)
+        self.assertFalse(Asset.objects.filter(item=self.item).exists())
+        self.client.post(url, {"label_choice": "generate", "electrical": "yes"})
+        asset = Asset.objects.get(item=self.item)
+        self.assertTrue(asset.logbook.filter(kind=LogbookEntry.Kind.OBLIGATION, topic="DGUV V3").exists())
+        self.assertTrue(LabelId.objects.filter(asset=asset).exists())
+
+    def test_the_admin_asks_too(self):
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin"))
+        url = reverse("admin:inventory_asset_add")
+        logbook.start_inspection_duty(self.asset, self.member)
+        page = self.client.get(url, {"item": self.monitor.pk})
+        self.assertContains(page, 'name="electrical"')
+        self.assertEqual(page.context["adminform"].form.fields["electrical"].initial, "yes")  # as its item's assets
+        self.assertNotContains(self.client.get(reverse("admin:inventory_asset_change", args=[self.asset.pk])),
+                               'name="electrical"')
+        data = {"item": self.monitor.pk, "location": self.location.pk, "usage_level": "",
+                "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0", "images-TOTAL_FORMS": "0",
+                "images-INITIAL_FORMS": "0", "change_log-TOTAL_FORMS": "0", "change_log-INITIAL_FORMS": "0",
+                "electrical": "yes"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        new = Asset.objects.exclude(pk=self.asset.pk).get()
+        self.assertTrue(new.logbook.filter(kind=LogbookEntry.Kind.OBLIGATION, topic="DGUV V3").exists())
+        self.assertTrue(LabelId.objects.filter(asset=new).exists())
