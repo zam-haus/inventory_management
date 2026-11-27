@@ -99,6 +99,15 @@ class LabelIdPrintingTests(SimulatedPrinters, TestCase):
         again = services.reprint(job)
         self.assertEqual((again.label_code, again.layout_key, again.pages), (self.lid.code, self.zamid, 1))
 
+    def test_reprint_of_an_asset(self):
+        """An asset's label (its own template, e.g. with the owner) prints again, also from the agent's display."""
+        owned = f"design:{generated('asset', 'tape12').pk}"
+        job = services.submit(printer=self.brother, medium=self.tape, layout_key=owned, subject_type="asset",
+                              subjects=[self.asset])
+        self.assertEqual(services.subjects_of(job), [self.asset])
+        again = services.reprint(job)
+        self.assertEqual((again.subject_type, again.label_code, again.layout_key), ("asset", self.lid.code, owned))
+
     def test_failed_print_is_not_printed(self):
         self.brother_state.errors = ["cover_open"]
         with self.captureOnCommitCallbacks(execute=True):

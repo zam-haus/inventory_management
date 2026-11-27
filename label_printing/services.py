@@ -1015,23 +1015,28 @@ def outdated_reasons(job):
     return reasons
 
 
+def snapshot_refs(snapshot):
+    """A printed job's labels (its snapshot, label_urls.*_snapshot) as subject refs (subject_refs)."""
+    refs = []
+    for entry in snapshot or []:
+        kind = entry.get("type")
+        if kind == "item":
+            refs.append({"type": "item", "id": entry["id"], "location": entry.get("location_id")})
+        elif kind == "labelid":
+            refs.append({"type": "labelid", "code": entry.get("code")})
+        elif kind in ("location", "asset"):
+            refs.append({"type": kind, "id": entry["id"]})
+    return refs
+
+
 def subjects_of(job):
-    """The current subjects of a job's labels, to print them again."""
+    """The current subjects of a printed job's labels, to print them again; those gone are left out."""
     subjects = []
-    for entry in job.snapshot:
-        if entry.get("type") == "location":
-            location = Location.active.filter(pk=entry["id"]).first()
-            if location:
-                subjects.append(location)
-        elif entry.get("type") == "item":
-            item = Item.active.filter(pk=entry["id"]).first()
-            location = Location.active.filter(pk=entry["location_id"]).first() if entry.get("location_id") else None
-            if item:
-                subjects.append(label_urls.ItemAt(item, location))
-        elif entry.get("type") == "labelid":
-            lid = LabelId.objects.filter(pk=entry.get("code")).first()
-            if lid:
-                subjects.append(lid)
+    for ref in snapshot_refs(job.snapshot):
+        try:
+            subjects.extend(subjects_of_refs([ref]))
+        except (LookupError, ObjectDoesNotExist):
+            continue
     return subjects
 
 
