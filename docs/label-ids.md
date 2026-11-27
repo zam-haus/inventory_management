@@ -115,7 +115,8 @@ scan it with the phone (navbar scanner), and the claim page offers **Capture a s
 
 - **What is it?** an existing serialized item, or a new one by its name ("Create new item …"). Chips above it are the
   items captured last on this browser (`CAPTURE_SESSION_KEY`, up to 6): one tap for "another monitor of the same
-  kind"; a chip whose item has the electrical inspection duty answers that question with yes, too
+  kind"; a chip whose item has the electrical inspection duty answers that question with yes, too, and a chip
+  without it takes such a yes back, so the question is open again; an answer chosen by hand stays
   (`claim_capture.js`).
 - its own name (optional), **where it is** (the location of an item label, `?loc=`, else that of the last capture; with
   the scan button), with [maps](maps.md) on: where exactly, tapped on the map (optional);
