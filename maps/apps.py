@@ -32,7 +32,7 @@ class MapsConfig(AppConfig):
     def ready(self):
         from inventory import admin_links, slots
         from inventory.change_log import APP_FIELDS, SUMMARY_FIELDS
-        from inventory.public_export import EXCLUDED_MODELS
+        from inventory.public_export import EXCLUDED_MODELS, EXPORTED_MODELS, cleared, emptied
 
         from . import positions, signals
         signals.connect()
@@ -43,15 +43,21 @@ class MapsConfig(AppConfig):
         admin_links.register_page("level", "maps")
         admin_links.register_page("plans", "maps.floorplan")
         admin_links.register_object_name("plan")
-        # Not in the public data export yet: a development database without maps could not import it.
+        # In the public data export (docs/data-export.md): what the map shows everyone (level_data), the settings
+        # it is drawn with, and the floor plans as they are shown. A plan's uploaded source is for staff only (a PDF
+        # can name people in its metadata), so are its notes; its image and tiles, public but not served from the
+        # media folder (nginx.conf), travel in the archive. A development database without maps leaves it all out.
+        EXPORTED_MODELS.update({
+            "maps.locationshape": {},
+            "maps.assetposition": {},
+            "maps.locationtypemap": {},
+            "maps.itemmap": {},
+            "maps.surveyedpoint": {},
+            "maps.floorplan": {"replace": {"source": emptied, "notes": emptied, "created_by": cleared},
+                               "files": lambda row: [row["image"], *(tile["name"] for tile in row["tiles"] or [])]},
+        })
         EXCLUDED_MODELS.update({
-            "maps.floorplan": "building plans; their sources can name people in their metadata",
-            "maps.locationshape": "maps are optional; not exported yet",
-            "maps.locationtypemap": "maps are optional; not exported yet",
-            "maps.backgroundlayer": "maps are optional; each installation chooses its tile servers",
-            "maps.assetposition": "maps are optional; not exported yet",
-            "maps.itemmap": "maps are optional; not exported yet",
-            "maps.surveyedpoint": "maps are optional; ZAM's points come with migration maps 0003",
+            "maps.backgroundlayer": "each installation chooses its tile servers; migrations create ZAM's",
             # The spatial database's own tables, which GeoDjango maps (unmanaged) once its backend is loaded.
             "gis.postgisgeometrycolumns": "PostGIS metadata, not inventory data",
             "gis.postgisspatialrefsys": "PostGIS metadata, not inventory data",

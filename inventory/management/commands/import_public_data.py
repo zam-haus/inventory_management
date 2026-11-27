@@ -3,6 +3,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from django.core.files import File
+from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -30,22 +32,53 @@ class Command(BaseCommand):
             else:
                 directory = Path(tmp)
                 with tarfile.open(source) as tar:
-                    for name in ("data.json", "export-info.json"):
-                        tar.extract(name, directory, filter="data")
+                    # The documents, and the files that travel with them (public_export.archived_files).
+                    tar.extractall(directory, members=[
+                        member for member in tar.getmembers() if member.isfile() and (
+                            member.name in ("data.json", "export-info.json")
+                            or member.name.startswith(public_export.MEDIA_FOLDER))], filter="data")
             info = json.loads((directory / "export-info.json").read_text())
             if info["format"] != public_export.FORMAT_VERSION:
                 raise CommandError(f"Unsupported export format {info['format']}.")
             problem = public_export.migration_problem(info["migrations"])
             if problem:
                 raise CommandError(problem)
+            # Rows of apps this installation leaves out (e.g. maps) are not loaded.
+            rows = json.loads((directory / "data.json").read_text())
+            rows, skipped = public_export.importable(rows), len(rows)
+            skipped -= len(rows)
+            data = Path(tmp) / "importable.json"
+            data.write_text(json.dumps(rows))
             # What the migrations made and the export brings under another primary key moves to it first
             # (public_export.make_room); all of it or nothing.
             with transaction.atomic():
-                public_export.make_room(json.loads((directory / "data.json").read_text()))
-                call_command("loaddata", directory / "data.json", ignorenonexistent=True,
-                             verbosity=options["verbosity"])
+                public_export.make_room(rows)
+                call_command("loaddata", data, ignorenonexistent=True, verbosity=options["verbosity"])
+            files = self.store_files(directory / public_export.MEDIA_FOLDER, rows)
         # Exports from before migration inventory 0051 name the kind of serialized items "unique".
         Item._base_manager.filter(kind="unique").update(kind=Item.Kind.SERIALIZED)
+        if skipped:
+            self.stdout.write(f"Left out {skipped} rows of apps this installation does not have (e.g. maps).")
+        if files:
+            self.stdout.write(f"Stored {files} files that came with the export (e.g. floor plans).")
         self.stdout.write("Photos and documents are not part of the export: with MEDIA_REMOTE_URL, pages load them "
                           "when shown, or all at once with: ./manage.py download_public_media")
         self.stdout.write("User accounts are not part of the export; create one with: ./manage.py createsuperuser")
+
+    @staticmethod
+    def store_files(folder, rows):
+        """Put the files that came with the export (media/…) where the imported rows expect them, those of imported
+        rows only; a file there already stays. Returns how many were stored."""
+        if not folder.is_dir():
+            return 0
+        wanted = set(public_export.archived_files(rows))
+        stored = 0
+        for path in sorted(folder.rglob("*")):
+            name = path.relative_to(folder).as_posix()
+            if not path.is_file() or name not in wanted or default_storage.exists(name):
+                continue
+            with path.open("rb") as file:
+                if default_storage.save(name, File(file)) != name:
+                    raise CommandError(f"{name} could not be stored under its name.")
+            stored += 1
+        return stored

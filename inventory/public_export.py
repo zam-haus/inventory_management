@@ -76,6 +76,8 @@ def current_permissions(row):
 
 # Per model: the replaced fields (function of the original row), the fields that look personal but
 # are public ("public"), and optionally a queryset filter for the exported rows. Other fields are kept.
+# "files": the uploaded files of a row (function of the exported row) that travel in the archive (media/…):
+# public ones a development system cannot load from the site (remote_media.py), e.g. floor plans (maps/apps.py).
 EXPORTED_MODELS = {
     "auth.group": {"replace": {"permissions": current_permissions}},
     # The teams' addresses (e.g. mailing lists) are where the logbook notifies them.
@@ -233,6 +235,18 @@ def media_names(rows):
     return sorted(names)
 
 
+def archived_files(rows):
+    """Names of the files that travel in the archive (the models' "files"), each once."""
+    names = []
+    for row in rows:
+        if files := EXPORTED_MODELS.get(row["model"], {}).get("files"):
+            names.extend(name for name in files(row["fields"]) if name)
+    return list(dict.fromkeys(names))
+
+
+MEDIA_FOLDER = "media/"  # the archived files' folder in an export
+
+
 def iter_strings(value):
     if isinstance(value, str):
         yield value
@@ -271,10 +285,16 @@ def latest_migrations():
     return sorted(f"{app}.{name}" for app, name in MigrationLoader(connection).graph.leaf_nodes())
 
 
+def installed(app_label):
+    return any(config.label == app_label for config in apps.get_app_configs())
+
+
 def migration_problem(latest):
-    """Why an export made with these latest migrations does not fit this database, or None."""
+    """Why an export made with these latest migrations does not fit this database, or None. Apps this installation
+    leaves out (e.g. maps) do not count: their rows are not imported (importable)."""
     loader = MigrationLoader(connection)
     nodes = [tuple(name.split(".", 1)) for name in latest]
+    nodes = [(app, name) for app, name in nodes if installed(app)]
     unknown = [f"{app}.{name}" for app, name in nodes if (app, name) not in loader.graph.nodes]
     if unknown:
         return ("The export is from a newer version of the code. Update it (git pull), run migrate, "
@@ -282,6 +302,11 @@ def migration_problem(latest):
     if any(node not in loader.applied_migrations for node in nodes):
         return "Run migrate first."
     return None
+
+
+def importable(rows):
+    """The rows of the apps this installation has: an export with maps goes into a database without them, too."""
+    return [row for row in rows if installed(row["model"].split(".", 1)[0])]
 
 
 def unique_keys(model):
@@ -346,7 +371,9 @@ def make_room(rows):
 
 def write_export(target, rows):
     """Write data.json and export-info.json to a directory or, for a target ending in .tar, to a tar
-    archive. Photos and documents are not part of it (development systems load them, remote_media.py)."""
+    archive, with the archived files (archived_files) in media/. Photos and documents are not part of it (development
+    systems load them, remote_media.py)."""
+    from django.core.files.storage import default_storage
     target = Path(target)
     info = {
         "format": FORMAT_VERSION,
@@ -366,7 +393,18 @@ def write_export(target, rows):
                 member = tarfile.TarInfo(name)
                 member.size, member.mtime, member.mode = len(data), int(time.time()), 0o644
                 tar.addfile(member, io.BytesIO(data))
+            for name in archived_files(rows):
+                with default_storage.open(name) as file:
+                    data = file.read()
+                member = tarfile.TarInfo(MEDIA_FOLDER + name)
+                member.size, member.mtime, member.mode = len(data), int(time.time()), 0o644
+                tar.addfile(member, io.BytesIO(data))
     else:
         target.mkdir(parents=True)
         for name, text in documents.items():
             (target / name).write_text(text)
+        for name in archived_files(rows):
+            path = target / MEDIA_FOLDER / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with default_storage.open(name) as file:
+                path.write_bytes(file.read())
