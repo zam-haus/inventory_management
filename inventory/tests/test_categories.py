@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from .. import search
 from ..forms import BulkItemForm, NewItemForm, SerializedItemForm
-from ..label_ids.forms import NewItemForm as ClaimNewItemForm
+from ..label_ids.forms import ClaimNewItemForm
 from ..models import Category, Item, MeasurementUnit
 from .helpers import unapply_maps
 

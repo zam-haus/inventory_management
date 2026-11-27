@@ -35,7 +35,7 @@ class ClaimAssetForm(forms.Form):
     )
 
 
-class NewAssetForm(NewItemAlongsideMixin, InspectionDutyChoiceForm, forms.ModelForm):
+class CaptureAssetForm(NewItemAlongsideMixin, InspectionDutyChoiceForm, forms.ModelForm):
     """Capturing a new asset with a pre-printed label in one step (the claim page, docs/label-ids.md): what it is
     (an existing serialized item or a new one, created together with the asset), its own name, where it is, whether
     it is an electrical device (the inspection duty, InspectionDutyChoiceForm) and a photo. Optional apps add to it
@@ -76,7 +76,7 @@ class NewAssetForm(NewItemAlongsideMixin, InspectionDutyChoiceForm, forms.ModelF
             ItemImage.objects.create(item=asset.item, asset=asset, image=photo, is_primary=True)
 
 
-class NewItemForm(forms.ModelForm):
+class ClaimNewItemForm(forms.ModelForm):
     class Meta:
         model = Item
         fields = ["name", "category"]

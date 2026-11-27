@@ -112,7 +112,7 @@ codes that collide anyway (created around these checks).
 Taking stock of many single objects at once (e.g. every device with a mains plug, for the electrical tests,
 [test devices](test-equipment.md)): stick a pre-printed label on it ("ZAMid, ZAM-Eigentum", printed by batch),
 scan it with the phone (navbar scanner), and the claim page offers **Capture a single object with this label** first
-(`label_ids/forms.NewAssetForm`, needs `inventory.add_asset`):
+(`label_ids/forms.CaptureAssetForm`, needs `inventory.add_asset`):
 
 - **What is it?** an existing serialized item, or a new one by its name ("Create new item …"). Chips above it are the
   items captured last on this browser (`CAPTURE_SESSION_KEY`, up to 6): one tap for "another monitor of the same

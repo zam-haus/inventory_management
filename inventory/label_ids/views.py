@@ -18,7 +18,7 @@ from .. import logbook, new_assets
 from ..models import Item, Asset, Location
 from ..models import LabelId
 from . import access, core, naming, parsing, qr, services
-from .forms import ClaimItemForm, ClaimLocationForm, ClaimAssetForm, NewItemForm, NewAssetForm
+from .forms import CaptureAssetForm, ClaimAssetForm, ClaimItemForm, ClaimLocationForm, ClaimNewItemForm
 from .resolver_views import target_url
 from .targets import RELATED_TARGETS
 
@@ -63,8 +63,8 @@ RECENT_ITEMS = 6
 
 class ClaimView(PermissionRequiredMixin, View):
     permission_required = "inventory.claim_labelid"
-    forms = {"item": ClaimItemForm, "location": ClaimLocationForm, "new_item": NewItemForm,
-             "new_asset": NewAssetForm, "asset": ClaimAssetForm}
+    forms = {"item": ClaimItemForm, "location": ClaimLocationForm, "new_item": ClaimNewItemForm,
+             "new_asset": CaptureAssetForm, "asset": ClaimAssetForm}
     # Creating something new needs the permission to add it.
     add_permissions = {"new_item": "inventory.add_item", "new_asset": "inventory.add_asset"}
 
