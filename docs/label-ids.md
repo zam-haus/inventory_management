@@ -85,6 +85,7 @@ codes that collide anyway (created around these checks).
   * Members with `inventory.claim_labelid` claim a reserved ID by scanning it: the
     resolver opens the claim page, which links it to an existing or new item,
     location or asset. Migration `inventory.0022` grants this permission to the local group.
+    New assets are captured there in one step (see below).
   * Only the admin (`assign_url_labelid`) can link an ID to an arbitrary URL.
   * The resolver also takes location codes; that of a reserved container (labels printed in advance,
     see [Building structure](location-structure.md)) opens its activation.
@@ -104,3 +105,24 @@ codes that collide anyway (created around these checks).
   of `idlabel.py` are gone.)
 * **Other commands:** `label_id_check <input>…`, `label_id_check --missing` and
   `label_id_retire <code>`.
+
+## Capturing with pre-printed labels
+
+Taking stock of many single objects at once (e.g. every device with a mains plug, for the electrical tests,
+[test devices](test-equipment.md)): stick a pre-printed label on it ("ZAMid, ZAM-Eigentum", printed by batch),
+scan it with the phone (navbar scanner), and the claim page offers **Capture a single object with this label** first
+(`label_ids/forms.NewAssetForm`, needs `inventory.add_asset`):
+
+- **What is it?** an existing serialized item, or a new one by its name ("Create new item …"). Chips above it are the
+  items captured last on this browser (`CAPTURE_SESSION_KEY`, up to 6): one tap for "another monitor of the same
+  kind"; a chip whose item has the electrical inspection duty answers that question with yes, too
+  (`claim_capture.js`).
+- its own name (optional), **where it is** (the location of an item label, `?loc=`, else that of the last capture; with
+  the scan button), with [maps](maps.md) on: where exactly, tapped on the map (optional);
+- **Electrical device with a mains plug?** (no default; asked wherever an asset is created): yes starts the inspection
+  duty `LOGBOOK_ELECTRICAL_TOPIC` (*DGUV V3*), due right away ([logbook](logbook.md#inspection-duties));
+- a **photo** with the phone's camera, its primary photo (needs `inventory.add_itemimage`, else disabled with the
+  reason).
+
+Saving creates the item if new, the asset, its label, photo and duty together, and opens the asset's page with
+**Scan the next label**.

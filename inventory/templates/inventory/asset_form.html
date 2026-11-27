@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n static crispy_forms_tags locations %}
+{% load i18n static crispy_forms_tags locations slots %}
 
 {% block title %}{{ title }}{% if object %}: {{ object }}{% endif %}{% endblock %}
 {% block page_header %}<h1>{{ title }}{% if object %}: {% asset_label object %}{% endif %}</h1>{% endblock %}
@@ -28,4 +28,5 @@
     <script src="{% static 'inventory/asset_form.js' %}"></script>
     <script src="{% static 'inventory/photo_editor.js' %}"></script>
     <script src="{% static 'inventory/media_gallery.js' %}"></script>
+    {% if not object %}{% slot "asset_create.scripts" %}{% endif %}
 {% endblock %}

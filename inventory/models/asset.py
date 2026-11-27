@@ -212,11 +212,12 @@ class Asset(models.Model):
     def save(self, *args, actor=None, **kwargs):
         """Saves; the change log records it with `actor` or the current user as who acted."""
         update_fields = kwargs.get("update_fields")
-        # Only looked up when an app follows moves (signals.moved).
-        follow = self.pk and moved.has_listeners(type(self)) and (update_fields is None or "location" in update_fields)
+        # Only looked up when an app follows moves (signals.moved). A new asset "moves" to its first location
+        # (old_parent None), so that what the creating form sent along (e.g. its place on the map) is taken over.
+        follow = moved.has_listeners(type(self)) and (update_fields is None or "location" in update_fields)
         with transaction.atomic(using=kwargs.get("using")), acting_as(actor):
             before = type(self).objects.filter(pk=self.pk).values_list("location_id", flat=True).first() \
-                if follow else None
+                if follow and self.pk else None
             super().save(*args, **kwargs)
             if follow and before != self.location_id:
                 send_moved(self, before)

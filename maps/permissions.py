@@ -67,6 +67,13 @@ def item_position_denied(user, asset):
     return None
 
 
+def new_item_position_denied(user):
+    """Why the user may not mark where a new asset is while creating it (asset_create.html), or None."""
+    if map_editor(user) or user.has_perm("inventory.change_asset"):
+        return None
+    return _("You do not have permission to change assets.")
+
+
 def plans_denied(user):
     """The floor plan pages (/map/plans/): maps.manage_floorplans, which only superusers have until it is given."""
     if not user.has_perm("maps.manage_floorplans"):

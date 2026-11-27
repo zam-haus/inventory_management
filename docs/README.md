@@ -13,6 +13,7 @@ How the ZAM inventory works, feature by feature. Setup is covered in the
 * [Change log](change-log.md): every change of items, assets, stock and locations, and printed labels; who sees what
 * [Assets](assets.md): serialized items (*Einzelartikel*) and their single objects (*Einzelobjekte*) with their own label ID and owner
 * [Logbook](logbook.md): inspections, maintenance, failures and follow-ups of assets; what is due, who is responsible, email notifications
+* [Test devices](test-equipment.md): results of test devices (BENNING ST 760+, electrical tests) into the logbooks, fetched over SFTP or uploaded; adapters for other devices
 * [Markdown texts](markdown.md): the WYSIWYG editor of descriptions, notes and logbook texts, embedded images
 * [Label IDs](label-ids.md): permanent IDs on labels (shown as *ZAMid*), resolver, lifecycle and label PNGs
 * [Link previews](link-previews.md): what a shared link shows in a chat (OpenGraph tags), map links with a picture of the map

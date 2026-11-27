@@ -162,6 +162,8 @@ INSTALLED_APPS = [
     "accounts",
     "label_printing.apps.LabelPrintingConfig",
     "sorl.thumbnail",
+    # Results of test devices into the logbooks (docs/test-equipment.md); the inventory never imports it.
+    "test_equipment.apps.TestEquipmentConfig",
 ]
 
 # Bootstrap is vendored (see its README there) instead of loaded from a CDN, so pages
@@ -398,11 +400,23 @@ CHANGE_LOG_ACTOR_GROUP = os.getenv("CHANGE_LOG_ACTOR_GROUP", "Aktive")
 # digest), and who is notified about assets nobody is responsible for (addresses separated by commas).
 LOGBOOK_DUE_SOON_DAYS = int(os.getenv("LOGBOOK_DUE_SOON_DAYS", "30"))
 LOGBOOK_FALLBACK_EMAIL = os.getenv("LOGBOOK_FALLBACK_EMAIL", "")
+# The topic of the inspection duty a new asset gets when it is an electrical device with a mains plug (asked when
+# it is created; logbook.start_inspection_duty).
+LOGBOOK_ELECTRICAL_TOPIC = os.getenv("LOGBOOK_ELECTRICAL_TOPIC", "DGUV V3")
 # When the digest of new entries and what is due goes out (Celery beat; failures and defects go out right away), as a
 # cron line in local time: minute hour day-of-month month day-of-week.
 LOGBOOK_DIGEST_CRONTAB = os.getenv("LOGBOOK_DIGEST_CRONTAB", "0 7 * * 1")
 CELERY_BEAT_SCHEDULE["logbook-digest"] = {"task": "inventory.logbook.send_digest",
                                           "schedule": cron_schedule(LOGBOOK_DIGEST_CRONTAB)}
+# Test devices (docs/test-equipment.md): their passwords by the name a device names (TestDevice.secret_name), as
+# JSON, e.g. TEST_EQUIPMENT_SECRETS='{"benning": "…"}'; never kept in the database. How often devices that fetch
+# regularly are asked for new results (cron line, local time), and who is told about results that need someone
+# (unmatched or to be checked; default: LOGBOOK_FALLBACK_EMAIL; addresses separated by commas).
+TEST_EQUIPMENT_SECRETS = json.loads(os.getenv("TEST_EQUIPMENT_SECRETS", "{}") or "{}")
+TEST_EQUIPMENT_FETCH_CRONTAB = os.getenv("TEST_EQUIPMENT_FETCH_CRONTAB", "*/10 * * * *")
+TEST_EQUIPMENT_REPORT_EMAIL = os.getenv("TEST_EQUIPMENT_REPORT_EMAIL", "") or LOGBOOK_FALLBACK_EMAIL
+CELERY_BEAT_SCHEDULE["test-equipment-fetch"] = {"task": "test_equipment.tasks.fetch_all",
+                                                "schedule": cron_schedule(TEST_EQUIPMENT_FETCH_CRONTAB)}
 # Embedded images no Markdown text refers to any more (docs/markdown.md), at night.
 CELERY_BEAT_SCHEDULE["markdown-unused-images"] = {"task": "inventory.markdown.remove_unused_images",
                                                   "schedule": cron_schedule("30 3 * * *")}

@@ -178,6 +178,49 @@ class PositionTests(Building, TestCase):
         self.client.post(reverse("move_asset", args=[self.saw.pk]), {"location": self.box.pk})
         self.assertFalse(AssetPosition.objects.exists())
 
+    def test_a_new_asset_is_placed_while_it_is_created(self):
+        # The claim page (and the new asset's form) send the point along with the save (signals.moved on creation).
+        from inventory.label_ids.testing import make_id
+        lid = make_id("K7R4X")
+        self.member.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["add_asset", "claim_labelid"]))
+        self.client.force_login(self.member)
+        page = self.client.get(reverse("label_id_claim", args=[lid.code]))
+        self.assertContains(page, "data-map-pick")
+        self.assertContains(page, 'data-target-field="new_asset-location"')
+        self.client.post(reverse("label_id_claim", args=[lid.code]), {
+            "kind": "new_asset", "new_asset-item": self.saw.item.pk, "new_asset-location": self.store.pk,
+            "new_asset-electrical": "no", "map_geometry": local_point(21, 0).json})
+        asset = Asset.objects.exclude(pk=self.saw.pk).get()
+        self.assertLess(geo.distance_m(AssetPosition.objects.get(asset=asset).geometry, local_point(21, 0)), 0.001)
+        # Without a point, nothing is placed.
+        other = make_id("M3P2R")
+        self.client.post(reverse("label_id_claim", args=[other.code]), {
+            "kind": "new_asset", "new_asset-item": self.saw.item.pk, "new_asset-location": self.store.pk,
+            "new_asset-electrical": "no"})
+        self.assertEqual(AssetPosition.objects.count(), 1)
+
+    def test_creating_without_permission_to_place_offers_no_map(self):
+        from inventory.label_ids.testing import make_id
+        lid = make_id("K7R4X")
+        helper = get_user_model().objects.create_user(username="helper")
+        helper.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["add_asset", "claim_labelid"]))
+        self.client.force_login(helper)
+        self.assertNotContains(self.client.get(reverse("label_id_claim", args=[lid.code])), "data-map-pick")
+
+    def test_the_context_of_an_asset_being_created(self):
+        ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)
+        url = reverse("maps:place_context")
+        self.assertEqual(self.client.get(url, {"new_asset": "1"}).status_code, 404)  # where it goes comes first
+        context = self.client.get(url, {"new_asset": "1", "target": self.store.pk,
+                                        "for_item": self.saw.item.pk}).json()
+        self.assertEqual((context["own"]["kind"], context["own"]["size"], context["own"]["geometry"]),
+                         ("rectangle", [2.0, 0.8], None))
+        self.assertEqual((context["around"], context["level"]), (self.store.pk, -1))
+        context = self.client.get(url, {"new_asset": "1", "target": self.store.pk}).json()
+        self.assertEqual((context["own"]["kind"], context["own"]["size"]), (None, None))
+
     def test_assets_take_every_shape_with_their_items_usual_size(self):
         ItemMap.objects.create(item=self.saw.item, default_kind="rectangle", default_width_cm=200, default_depth_cm=80)
         position = positions.set_item_position(self.saw, "rectangle", CENTER, 90)

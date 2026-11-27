@@ -1267,6 +1267,41 @@ class AssetForm(NewItemAlongsideMixin, ModelForm):
         ]
 
 
+class InspectionDutyChoiceForm(Form):
+    """Whether a new asset is an electrical device with a mains plug: then it gets the inspection duty of
+    LOGBOOK_ELECTRICAL_TOPIC (DGUV V3), due right away, so it is listed as due until its first inspection
+    (logbook.start_inspection_duty). Asked without a default wherever an asset is created: it decides whether the
+    device is ever inspected. Yes is preselected when assets of its item already have that topic (preset_electrical).
+    The view calls start_inspection_duty_if_wanted once the asset is saved."""
+
+    YES, NO = "yes", "no"
+    electrical = ChoiceField(
+        label=_("Electrical device with a mains plug?"), widget=RadioSelect,
+        error_messages={"required": _("Say whether it is an electrical device with a mains plug.")},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from . import logbook
+        topic = logbook.electrical_topic()
+        field = self.fields["electrical"]
+        field.choices = [(self.YES, _("Yes: it gets the inspection duty “%(topic)s”, due now") % {"topic": topic}),
+                         (self.NO, _("No"))]
+        field.help_text = _("Until its first inspection, the logbook lists it as due.")
+
+    def preset_electrical(self, item):
+        """Yes, if assets of the (saved) item already have the electrical topic."""
+        from . import logbook
+        if item is not None and item.pk and logbook.item_has_topic(item, logbook.electrical_topic()):
+            self.fields["electrical"].initial = self.YES
+
+    def start_inspection_duty_if_wanted(self, asset, user):
+        if self.cleaned_data.get("electrical") == self.YES:
+            from . import logbook
+            return logbook.start_inspection_duty(asset, user)
+        return None
+
+
 class LabelIdChoiceForm(Form):
     """Every asset gets its label ID when it is created: a reserved label or a new one."""
 
@@ -1318,13 +1353,14 @@ class LabelIdChoiceForm(Form):
         return cleaned
 
 
-class NewAssetForm(LabelIdChoiceForm, AssetForm):
+class NewAssetForm(LabelIdChoiceForm, InspectionDutyChoiceForm, AssetForm):
     """Step 2 of a new asset (CreateAssetView): the asset itself, its item chosen in step 1
     (`item`: existing, or new and unsaved, created with it). Without `item` the item field is in the form."""
 
     def __init__(self, *args, item=None, **kwargs):
         self.chosen_item = item
         super().__init__(*args, **kwargs)
+        self.preset_electrical(item)
 
     def clean(self):
         cleaned = super().clean()
@@ -1333,7 +1369,12 @@ class NewAssetForm(LabelIdChoiceForm, AssetForm):
         return cleaned
 
     def layout_fields(self):
-        return [layout.Fieldset(_("Label"), self.label_row()), *super().layout_fields()]
+        fields = super().layout_fields()
+        # Right after where it is: what optional apps add (e.g. its place on the map), then whether it gets the
+        # electrical inspection duty.
+        index = fields.index("location") + 1
+        fields[index:index] = [layout.HTML('{% load slots %}{% slot "asset_create.extra" %}'), "electrical"]
+        return [layout.Fieldset(_("Label"), self.label_row()), *fields]
 
 
 class AssetItemForm(Form):
@@ -1387,7 +1428,7 @@ class AssetItemForm(Form):
                 "usage_level": self.cleaned_data.get("usage_level", "")}
 
 
-class FirstAssetForm(LabelIdChoiceForm, ModelForm):
+class FirstAssetForm(LabelIdChoiceForm, InspectionDutyChoiceForm, ModelForm):
     """Creating a serialized item includes its first asset, like stock for a bulk item."""
 
     class Meta:

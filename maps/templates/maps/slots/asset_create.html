@@ -1,0 +1,11 @@
+{% load i18n icons maps_tags %}{% with denied=request.user|new_item_position_denied %}{% if not denied %}{# Optional while creating an asset (claim page, new asset): where exactly it is, a point in its location; sent along with the save (map_place.js, signals.moved). The map follows the location field (data-target-field) and the item chosen (data-item-field), which gives its usual shape. #}
+<div class="map-pick mb-3" data-map-pick data-context="{% url 'maps:place_context' %}" data-query="new_asset=1"
+     data-field="map_geometry" data-target-field="{{ map_target_field|default:'location' }}" data-item-field="{{ map_item_field|default:'item' }}"
+     data-need-target="{% trans 'Choose the location first.' %}" {% include "maps/place_strings.html" %}>
+    <input type="hidden" name="map_geometry"><input type="hidden" name="map_kind"><input type="hidden" name="map_rotation">
+    <input type="hidden" name="map_width_cm"><input type="hidden" name="map_depth_cm">
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-pick-toggle>{% icon "pin-map" %} {% trans "Mark where it is on the map (optional)" %}</button>
+    <div class="form-text" data-pick-need-target hidden></div>
+    <div data-pick-panel hidden class="mt-2">{% include "maps/place_tools.html" with prefix="map-pick-new" %}</div>
+</div>
+{% endif %}{% endwith %}

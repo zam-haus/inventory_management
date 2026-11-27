@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n static icons locations mytemplatetags %}
+{% load i18n static icons locations mytemplatetags slots %}
 {# The logbooks of all assets (logbook_views.LogbookView, docs/logbook.md): what is to be done, and the history. #}
 
 {% block title %}{% trans "Logbook" %}{% endblock %}
@@ -13,6 +13,7 @@
 
 {% block content %}
 <div class="logbook-overview">
+    {% slot "logbook.extra" %}{# e.g. the import of test device results (test_equipment) #}
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item"><a class="nav-link{% if tab == 'todo' %} active" aria-current="page{% endif %}" href="?view={{ view }}{% if filter_item %}&amp;item={{ filter_item.pk }}{% endif %}">{% trans "To do" %}</a></li>
         <li class="nav-item"><a class="nav-link{% if tab == 'history' %} active" aria-current="page{% endif %}" href="?tab=history&amp;view={{ view }}{% if filter_item %}&amp;item={{ filter_item.pk }}{% endif %}">{% translate "History" context "logbook" %}</a></li>

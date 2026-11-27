@@ -912,6 +912,7 @@ class CreateItemView(ItemEditorPermissionMixin, ItemKindMixin, extra_views.Creat
                         services.claim(code, unique_form.instance, self.request.user)
                     else:
                         services.generate_and_claim(unique_form.instance, self.request.user)
+                    unique_form.start_inspection_duty_if_wanted(unique_form.instance, self.request.user)
         # extra_views chose the redirect before the inlines were saved.
         return redirect(self.get_success_url()) if self.object.is_serialized else response
 

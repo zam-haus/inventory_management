@@ -42,6 +42,14 @@ class RetypeTests(SimpleTestCase):
                     else:
                         self.assertIn(url, corrections)
 
+    def test_capital_label_urls_are_recognized_too(self):
+        # Label QR codes hold the URL in capitals (alphanumeric mode); garbled, it starts with "HTTPSÖ--".
+        from ..codes import scan_prefixes
+        garbled = retype("HTTPS://I.ZAM.HAUS/K7R4XD", "us", "de")
+        with override_settings(LABEL_ID_BASE_URL="https://i.zam.haus/"):
+            corrections = {corrected for prefix in scan_prefixes() for corrected in layout_corrections(garbled, prefix)}
+        self.assertIn("HTTPS://I.ZAM.HAUS/K7R4XD", corrections)
+
     def test_values_without_a_garbled_prefix_are_left_alone(self):
         for value in ("N1.B3", "42", "/loc/5", "https://inv.zam.haus/loc/5", "httpsÖ--example.org-loc-5"):
             with self.subTest(value=value):

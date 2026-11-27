@@ -69,6 +69,7 @@ that is not personal, such as the change log without who acted, or location type
 | User accounts (names, emails, directory data, passwords) | left out; developers create their own |
 | Who did something (change log, label IDs) | cleared; recorded names become `[redacted]` |
 | Logbook entries and their files, and their entries in the change log | left out (for members only) |
+| Test devices, their imports and results (`test_equipment`) | left out (logbook data, who tested) |
 | Owners of assets | account and contact cleared; the first name becomes `[redacted]`, so "not ZAM property" stays visible |
 | Responsible person of assets | cleared (responsible team kept) |
 | Notes in the change log and on label IDs | emptied |

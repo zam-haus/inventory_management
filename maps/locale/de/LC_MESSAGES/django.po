@@ -1790,3 +1790,15 @@ msgstr "(genaue Position nicht bekannt; in %(where)s, hervorgehoben)"
 #~ msgstr ""
 #~ "Die Ecken des Polygons nacheinander anklicken (zum Abschließen wieder die "
 #~ "erste), dann wählen, wozu es gehört."
+
+#: permissions.py
+msgid "You do not have permission to change assets."
+msgstr "Du darfst keine Einzelobjekte ändern."
+
+#: templates/maps/slots/asset_create.html
+msgid "Choose the location first."
+msgstr "Wähle zuerst den Standort."
+
+#: templates/maps/slots/asset_create.html
+msgid "Mark where it is on the map (optional)"
+msgstr "Auf der Karte markieren, wo es ist (optional)"

@@ -15,11 +15,12 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 from django.db.models import Q
-from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils import timezone, translation
+from django.utils.translation import gettext, gettext_lazy as _
 
 from accounts.models import Team, email_addresses
-from .models import Location, LogbookEntry, Asset
+from .models import Location, LogbookEntry, LogbookTemplate, Asset
+from .models.logbook import normalize_topic
 
 Kind, Result = LogbookEntry.Kind, LogbookEntry.Result
 Priority = LogbookEntry.Priority
@@ -144,6 +145,38 @@ def statuses(assets, today=None):
 
 def status(asset):
     return statuses([asset])[asset.pk]
+
+
+def electrical_topic():
+    """The topic of the inspection duty of electrical devices with a mains plug (LOGBOOK_ELECTRICAL_TOPIC)."""
+    return normalize_topic(settings.LOGBOOK_ELECTRICAL_TOPIC)
+
+
+def item_has_topic(item, topic):
+    """Whether an asset of the item has inspections, maintenance or inspection duties of the topic."""
+    return LogbookEntry.objects.filter(asset__item=item, kind__in=LogbookEntry.DUTY_KINDS,
+                                       topic__iexact=normalize_topic(topic)).exists()
+
+
+def start_inspection_duty(asset, user, topic=None):
+    """The inspection duty of `topic` (else electrical_topic()) for a new asset, due right away: asked when the asset
+    is created (e.g. "an electrical device with a mains plug?"), so that it shows up as due until its first
+    inspection. Part of creating the asset, it needs no inventory.record_inspection. Interval and priority come from
+    the topic's template (LogbookTemplate), else red without an interval."""
+    topic = normalize_topic(topic or electrical_topic())
+    template = LogbookTemplate.objects.filter(topic__iexact=topic).first()
+    today = timezone.localdate()
+    with translation.override(settings.LANGUAGE_CODE):
+        text = gettext("Recorded when it was entered into the inventory: to be inspected before use.")
+    entry = LogbookEntry(
+        asset=asset, kind=Kind.OBLIGATION, topic=topic, occurred_on=today, next_due=today, text=text,
+        interval_days=template.interval_days if template else None,
+        priority=(template.priority if template and template.priority else Priority.HIGH),
+        performed_by=user,
+    )
+    entry.full_clean()
+    entry.save()
+    return entry
 
 
 @dataclass

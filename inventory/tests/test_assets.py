@@ -159,7 +159,7 @@ class AssetViewTests(AssetFixture, TestCase):
 
     def create_data(self, **extra):
         return {
-            "item": self.extinguisher.pk, "location": self.location.pk, "label_choice": "generate",
+            "item": self.extinguisher.pk, "location": self.location.pk, "label_choice": "generate", "electrical": "no",
             "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0", "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", **extra,
         }
 
@@ -554,7 +554,7 @@ class AssetViewTests(AssetFixture, TestCase):
                 "itemimage_set-TOTAL_FORMS": "0", "itemimage_set-INITIAL_FORMS": "0",
                 "itemfile_set-TOTAL_FORMS": "0", "itemfile_set-INITIAL_FORMS": "0",
                 "first_asset-TOTAL_FORMS": "1", "first_asset-INITIAL_FORMS": "0",
-                "first_asset-0-label_choice": "generate"}
+                "first_asset-0-label_choice": "generate", "first_asset-0-electrical": "no"}
         data.update({f"first_asset-0-{key}": value for key, value in first.items()})
         return data
 
@@ -866,7 +866,7 @@ class InternalFieldsOnCreationTests(AssetFixture, TestCase):
     def create(self, user, **data):
         self.client.force_login(user)
         return self.client.post(reverse("create_asset"), {
-            "item": self.extinguisher.pk, "location": self.location.pk, "label_choice": "generate",
+            "item": self.extinguisher.pk, "location": self.location.pk, "label_choice": "generate", "electrical": "no",
             "owner_user": self.owner.pk, "responsible_user": self.member.pk, "purchase_price": "10.00",
             "images-TOTAL_FORMS": "0", "images-INITIAL_FORMS": "0", "files-TOTAL_FORMS": "0", "files-INITIAL_FORMS": "0",
             **data})

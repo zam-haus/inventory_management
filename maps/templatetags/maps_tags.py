@@ -27,6 +27,12 @@ def map_item_denied(context, asset):
 
 
 @register.filter
+def new_item_position_denied(user):
+    """Why the user may not mark where a new asset is (permissions.new_item_position_denied), or ""."""
+    return permissions.new_item_position_denied(user) or ""
+
+
+@register.filter
 def map_placeable(obj):
     """Whether this location (by its type's map settings) or asset (always) is placed on the map at all."""
     if isinstance(obj, Asset):

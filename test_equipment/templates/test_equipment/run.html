@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load i18n static icons locations %}
+{# The report of one import (views.RunView): what went into which logbook, what waits for someone and why, what differed, what could not be read. #}
+
+{% block title %}{% trans "Import" %} {{ run.file_name }}{% endblock %}
+{% block page_header %}<h1>{% icon "lightning-charge" %} {% trans "Import" %}: {{ run.file_name }}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">
+    {{ run.device }} · {{ run.get_source_display }} · {{ run.started_at|date:"SHORT_DATETIME_FORMAT" }}{% if run.started_by %} · {{ run.started_by.get_full_name|default:run.started_by.username }}{% endif %}
+    · <a href="{% url 'test_equipment:index' %}">{% trans "All imports" %}</a>
+</p>
+{% if run.error %}
+<div class="alert alert-danger">{{ run.error }}</div>
+{% else %}
+<dl class="row">
+    <dt class="col-sm-4">{% trans "New in the file" %}</dt><dd class="col-sm-8">{{ run.counts.new|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "Into a logbook" %}</dt><dd class="col-sm-8">{{ run.counts.imported|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "Known already, unchanged" %}</dt><dd class="col-sm-8">{{ run.counts.known|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "No asset found" %}</dt><dd class="col-sm-8">{{ run.counts.unmatched|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "To be checked" %}</dt><dd class="col-sm-8">{{ run.counts.faulty|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "Known, but different now" %}</dt><dd class="col-sm-8">{{ run.counts.differing|default:0 }}</dd>
+    <dt class="col-sm-4">{% trans "Unreadable" %}</dt><dd class="col-sm-8">{{ run.counts.unreadable|default:0 }}</dd>
+</dl>
+{% endif %}
+
+{% if open_results %}
+<h2 class="h5">{% trans "Waiting for someone" %}</h2>
+{% for result in open_results %}{% include 'test_equipment/open_result.html' %}{% endfor %}
+{% endif %}
+
+{% if imported %}
+<h2 class="h5">{% trans "Into the logbook" %}</h2>
+<ul>
+{% for result in imported %}
+    <li>{{ result.occurred_at|date:"SHORT_DATETIME_FORMAT" }}: <a href="{{ result.asset.get_absolute_url }}#logbook">{% asset_label result.asset %}</a>
+        – {% if result.passed %}{% trans "passed" %}{% else %}<strong class="text-danger">{% trans "defect found" %}</strong>{% endif %}
+        {% if result.problem %}<br><span class="small text-warning-emphasis">{% icon "exclamation-triangle" %} {{ result.problem }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% if differing %}
+<h2 class="h5">{% trans "Known, but different now" %}</h2>
+<p class="text-muted small">{% trans "These tests were imported before; the file now says something else. Nothing was changed: check the test device." %}</p>
+<ul>
+{% for item in differing %}
+    <li>{{ item.result.occurred_at|date:"SHORT_DATETIME_FORMAT" }} {{ item.result.ident|default:"—" }}: {{ item.fields|join:", " }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+
+{% if ignored %}
+<h2 class="h5">{% trans "Ignored" %}</h2>
+<ul>{% for result in ignored %}<li>{{ result }}: {{ result.settled_note }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if faults %}
+<h2 class="h5">{% trans "Unreadable" %}</h2>
+<ul>{% for fault in faults %}<li>{{ fault.where }}: {{ fault.reason }}</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    <script src="{% static 'inventory/label_scan.js' %}"></script>
+{% endblock %}

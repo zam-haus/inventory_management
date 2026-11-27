@@ -85,10 +85,10 @@ class MovedSignalTests(TestCase):
 
 
 class IndependenceTests(TestCase):
-    def test_inventory_never_imports_the_maps_app(self):
+    def test_inventory_never_imports_the_optional_apps(self):
         for path in Path(__file__).resolve().parents[1].rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text(), str(path))):
                 names = [alias.name for alias in node.names] if isinstance(node, ast.Import) else \
                     [node.module or ""] if isinstance(node, ast.ImportFrom) and not node.level else []
                 for name in names:
-                    self.assertNotEqual(name.split(".")[0], "maps", f"{path} imports {name}")
+                    self.assertNotIn(name.split(".")[0], ("maps", "test_equipment"), f"{path} imports {name}")

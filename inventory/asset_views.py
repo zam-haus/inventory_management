@@ -280,6 +280,8 @@ class CreateAssetView(AssetEditorMixin, extra_views.CreateWithInlinesView):
 
     @transaction.atomic
     def forms_valid(self, form, inlines):
+        # What optional apps added to the form (e.g. its place on the map) goes with the save (signals.moved).
+        form.instance.move_context = self.request.POST
         response = super().forms_valid(form, inlines)
         # The new item from step 1 is saved now: no longer kept.
         drafts = self.request.session.get(NEW_ITEMS_SESSION_KEY, {})
@@ -292,6 +294,7 @@ class CreateAssetView(AssetEditorMixin, extra_views.CreateWithInlinesView):
             lid = services.claim(code, self.object, self.request.user)
         else:
             lid = services.generate_and_claim(self.object, self.request.user)
+        form.start_inspection_duty_if_wanted(self.object, self.request.user)
         messages.success(self.request, _("The %(name)s %(code)s now belongs to %(target)s.") % {
             "name": label_id_naming.name(), "code": lid.display,
             "target": getattr(self.object, "title_with_code", self.object)})

@@ -159,6 +159,8 @@
     {% logbook_kinds %}
     <h3>Topics and intervals</h3>
     <p>Inspections, maintenance and inspection duties have a topic, e.g. “DGUV V3” or “Oil change”. Entries with the same topic continue each other: the latest says when it is due next, after the interval in days, weeks, months or years. Without an interval it is done irregularly, and nothing becomes due. After a defect, a re-inspection is due right away.</p>
+    <h3>Electrical devices (DGUV V3)</h3>
+    <p>When an asset is created, you are asked whether it is an electrical device with a mains plug. With “Yes” it gets the inspection duty “DGUV V3”, due right away: until its first test it is listed under “To do” in the logbook. At the test device (BENNING ST 760+), its {{ label_id_name }} label is scanned as the identification; the result then goes into the logbook by itself, as an inspection with every value. What cannot be matched waits on the page “Test device results” (linked on the logbook page).</p>
     <h3>Priority</h3>
     <p><strong>Red: prevent injuries</strong>, anything that concerns the safety of people. <strong>Yellow: prevent damage to property</strong>, at least anything that protects the machine. No priority is the lowest.</p>
     <h3>Follow-ups</h3>

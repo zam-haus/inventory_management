@@ -1,0 +1,534 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "This is not a database of a BENNING ST 755/760."
+msgstr "Das ist keine Datenbank eines BENNING ST 755/760."
+
+#, python-format
+msgid "The file cannot be read as a database: %(error)s"
+msgstr "Die Datei lässt sich nicht als Datenbank lesen: %(error)s"
+
+#, python-format
+msgid "result %(number)s"
+msgstr "Ergebnis %(number)s"
+
+msgid "It has no valid date."
+msgstr "Es hat kein gültiges Datum."
+
+#, python-format
+msgid "test type %(code)s"
+msgstr "Prüfungsart %(code)s"
+
+#, python-format
+msgid "question %(number)s"
+msgstr "Frage %(number)s"
+
+msgid "Kind of device"
+msgstr "Art des Geräts"
+
+msgid "Fetched by"
+msgstr "Abgerufen per"
+
+msgid "Only uploaded"
+msgstr "Nur Hochladen"
+
+msgid "Fetching"
+msgstr "Abruf"
+
+msgid "The password is never kept here: set it in TEST_EQUIPMENT_SECRETS under the name in “password entry”. The host key comes from “manage.py test_equipment_fetch --show-host-key”; compare it with the device before entering it."
+msgstr "Das Passwort wird hier nie gespeichert: Trage es in TEST_EQUIPMENT_SECRETS unter dem Namen aus „Passwort-Eintrag“ ein. Den Host-Key liefert „manage.py test_equipment_fetch --show-host-key“; vergleiche ihn mit dem Gerät, bevor du ihn einträgst."
+
+msgid "Test devices"
+msgstr "Prüfgeräte"
+
+msgid "Test device"
+msgstr "Prüfgerät"
+
+msgid "File from the test device"
+msgstr "Datei vom Prüfgerät"
+
+msgid "E.g. from its SD card or USB stick; a backup does no harm: known results are skipped."
+msgstr "Z. B. von seiner SD-Karte oder seinem USB-Stick; ein Backup schadet nicht: Bekannte Ergebnisse werden übersprungen."
+
+msgid "As the test device says"
+msgstr "Wie das Prüfgerät sagt"
+
+msgid "Passed"
+msgstr "Bestanden"
+
+msgid "Failed: defect found"
+msgstr "Nicht bestanden: Mangel festgestellt"
+
+msgid "Label of the asset"
+msgstr "Etikett des Einzelobjekts"
+
+msgid "Scan or type its label; empty: as the test device says."
+msgstr "Etikett scannen oder eintippen; leer: wie das Prüfgerät sagt."
+
+msgid "Result"
+msgstr "Ergebnis"
+
+msgid "Tested by"
+msgstr "Geprüft von"
+
+msgid "Why ignore it?"
+msgstr "Warum ignorieren?"
+
+msgid "Only for “Ignore”: e.g. a trial run, or a device not in the inventory."
+msgstr "Nur für „Ignorieren“: z. B. ein Probelauf oder ein Gerät, das nicht im Inventar ist."
+
+msgid "Say why it is ignored."
+msgstr "Gib an, warum es ignoriert wird."
+
+msgid "name"
+msgstr "Name"
+
+msgid "kind of device"
+msgstr "Art des Geräts"
+
+msgid "Which file format its results are read in."
+msgstr "In welchem Dateiformat seine Ergebnisse gelesen werden."
+
+msgid "serial number"
+msgstr "Seriennummer"
+
+msgid "asset"
+msgstr "Einzelobjekt"
+
+msgid "The test device itself in the inventory, if it is there."
+msgstr "Das Prüfgerät selbst im Inventar, falls es dort ist."
+
+msgid "logbook topic"
+msgstr "Logbuch-Thema"
+
+msgid "The topic of the inspections its results become, e.g. “DGUV V3”."
+msgstr "Das Thema der Prüfungen, die aus seinen Ergebnissen werden, z. B. „DGUV V3“."
+
+msgid "fetched by"
+msgstr "abgerufen per"
+
+msgid "Empty: its files are only uploaded."
+msgstr "Leer: Seine Dateien werden nur hochgeladen."
+
+msgid "host"
+msgstr "Host"
+
+msgid "port"
+msgstr "Port"
+
+msgid "user name"
+msgstr "Benutzername"
+
+msgid "password entry"
+msgstr "Passwort-Eintrag"
+
+msgid "The name of its password in the setting TEST_EQUIPMENT_SECRETS (never kept in the database)."
+msgstr "Der Name seines Passworts in der Einstellung TEST_EQUIPMENT_SECRETS (nie in der Datenbank gespeichert)."
+
+msgid "host key"
+msgstr "Host-Key"
+
+msgid "As “type base64”, e.g. from “manage.py test_equipment_fetch --show-host-key”, checked on the device. Only this key is accepted."
+msgstr "Als „Typ base64“, z. B. aus „manage.py test_equipment_fetch --show-host-key“, am Gerät geprüft. Nur dieser Schlüssel wird akzeptiert."
+
+msgid "folder"
+msgstr "Ordner"
+
+msgid "Empty: the first folder it shows."
+msgstr "Leer: der erste Ordner, den es zeigt."
+
+msgid "fetch regularly"
+msgstr "regelmäßig abrufen"
+
+msgid "last reached"
+msgstr "zuletzt erreicht"
+
+msgid "last tried"
+msgstr "zuletzt versucht"
+
+msgid "last error"
+msgstr "letzter Fehler"
+
+msgid "test device"
+msgstr "Prüfgerät"
+
+msgid "test devices"
+msgstr "Prüfgeräte"
+
+msgid "Can import and settle the results of test devices"
+msgstr "Kann Ergebnisse von Prüfgeräten importieren und klären"
+
+msgid "Upload"
+msgstr "Hochladen"
+
+msgid "Fetched from the device"
+msgstr "Vom Gerät abgerufen"
+
+msgid "source"
+msgstr "Quelle"
+
+msgid "file"
+msgstr "Datei"
+
+msgid "started"
+msgstr "begonnen"
+
+msgid "finished"
+msgstr "beendet"
+
+msgid "started by"
+msgstr "gestartet von"
+
+msgid "error"
+msgstr "Fehler"
+
+msgid "import"
+msgstr "Import"
+
+msgid "imports"
+msgstr "Importe"
+
+msgid "In the logbook"
+msgstr "Im Logbuch"
+
+msgid "No asset found"
+msgstr "Kein Einzelobjekt gefunden"
+
+msgid "To be checked"
+msgstr "Zu prüfen"
+
+msgid "Ignored"
+msgstr "Ignoriert"
+
+msgid "first read in"
+msgstr "zuerst gelesen in"
+
+msgid "identification"
+msgstr "Ident-Nr."
+
+msgid "name on the test device"
+msgstr "Name auf dem Prüfgerät"
+
+msgid "tested"
+msgstr "geprüft"
+
+msgid "passed"
+msgstr "bestanden"
+
+msgid "data"
+msgstr "Daten"
+
+msgid "tester"
+msgstr "Prüfer:in"
+
+msgid "Kept only while the result is open; then in its logbook entry."
+msgstr "Nur gespeichert, solange das Ergebnis offen ist; danach in seinem Logbucheintrag."
+
+msgid "state"
+msgstr "Stand"
+
+msgid "problem"
+msgstr "Problem"
+
+msgid "logbook entry"
+msgstr "Logbucheintrag"
+
+msgid "settled by"
+msgstr "geklärt von"
+
+msgid "note"
+msgstr "Notiz"
+
+msgid "imported result"
+msgstr "importiertes Ergebnis"
+
+msgid "imported results"
+msgstr "importierte Ergebnisse"
+
+msgid "where"
+msgstr "wo"
+
+msgid "reason"
+msgstr "Grund"
+
+msgid "unreadable part"
+msgstr "unlesbarer Teil"
+
+msgid "unreadable parts"
+msgstr "unlesbare Teile"
+
+#, python-format
+msgid "SN %(serial)s"
+msgstr "SN %(serial)s"
+
+#, python-format
+msgid "software %(version)s"
+msgstr "Software %(version)s"
+
+#, python-format
+msgid "procedure “%(name)s”"
+msgstr "Prüfablauf „%(name)s“"
+
+#, python-format
+msgid "protection class %(class)s"
+msgstr "Schutzklasse %(class)s"
+
+msgid "Passed according to the test device."
+msgstr "Laut Prüfgerät bestanden."
+
+msgid "Failed according to the test device."
+msgstr "Laut Prüfgerät nicht bestanden."
+
+msgid "The test device does not say clearly whether it passed."
+msgstr "Das Prüfgerät sagt nicht eindeutig, ob bestanden."
+
+msgid "in order"
+msgstr "in Ordnung"
+
+msgid "not in order"
+msgstr "nicht in Ordnung"
+
+msgid "unclear"
+msgstr "unklar"
+
+msgid "Visual inspection"
+msgstr "Sichtprüfung"
+
+msgid "answer unclear"
+msgstr "Antwort unklar"
+
+msgid "Remark"
+msgstr "Bemerkung"
+
+#, python-format
+msgid "Imported from “%(file)s” (test device import #%(run)s)."
+msgstr "Importiert aus „%(file)s“ (Prüfgeräte-Import #%(run)s)."
+
+#, python-format
+msgid "%(count)d test results from %(device)s need someone"
+msgstr "%(count)d Prüfergebnisse von %(device)s brauchen jemanden"
+
+msgid "These results could not go into a logbook by themselves:"
+msgstr "Diese Ergebnisse konnten nicht von selbst in ein Logbuch:"
+
+#, python-format
+msgid "Settle them here: %(url)s"
+msgstr "Hier klären: %(url)s"
+
+msgid "The test device has no identification for it."
+msgstr "Das Prüfgerät hat keine Ident-Nr. dafür."
+
+#, python-format
+msgid "The label %(code)s is not captured yet: capture the object, it is taken over then."
+msgstr "Das Etikett %(code)s ist noch nicht erfasst: Erfasse das Objekt, dann wird es übernommen."
+
+#, python-format
+msgid "The label %(code)s is retired."
+msgstr "Das Etikett %(code)s ist stillgelegt."
+
+#, python-format
+msgid "The label %(code)s belongs to %(target)s, not to a single asset."
+msgstr "Das Etikett %(code)s gehört zu %(target)s, nicht zu einem Einzelobjekt."
+
+#, python-format
+msgid "%(asset)s was removed from the inventory."
+msgstr "%(asset)s wurde aus dem Inventar entfernt."
+
+#, python-format
+msgid "The label %(code)s does not exist in the inventory."
+msgstr "Das Etikett %(code)s gibt es im Inventar nicht."
+
+#, python-format
+msgid "“%(ident)s” is a location, not an asset."
+msgstr "„%(ident)s“ ist ein Standort, kein Einzelobjekt."
+
+#, python-format
+msgid "“%(ident)s” is not a label of the inventory."
+msgstr "„%(ident)s“ ist kein Etikett des Inventars."
+
+#, python-format
+msgid "Test device import #%(run)s"
+msgstr "Prüfgeräte-Import #%(run)s"
+
+msgid "The test device does not say clearly whether it passed: check and choose the result."
+msgstr "Das Prüfgerät sagt nicht eindeutig, ob bestanden: Prüfe es und wähle das Ergebnis."
+
+msgid "The test is dated in the future: check the clock of the test device."
+msgstr "Die Prüfung ist in der Zukunft datiert: Prüfe die Uhr des Prüfgeräts."
+
+msgid "The file does not say who tested: enter the name."
+msgstr "Die Datei sagt nicht, wer geprüft hat: Gib den Namen ein."
+
+msgid "The test device says it is private property; in the inventory it belongs to the ZAM."
+msgstr "Laut Prüfgerät ist es Privateigentum; im Inventar gehört es dem ZAM."
+
+msgid "Test device results"
+msgstr "Prüfgeräte-Ergebnisse"
+
+msgid "Results of the test devices go into the logbook of the asset whose label was scanned as the identification, by themselves. Results already imported are never changed; what could not go in waits below."
+msgstr "Ergebnisse der Prüfgeräte kommen von selbst ins Logbuch des Einzelobjekts, dessen Etikett als Ident-Nr. gescannt wurde. Schon importierte Ergebnisse werden nie geändert; was nicht zugeordnet werden konnte, wartet unten."
+
+msgid "Logbook"
+msgstr "Logbuch"
+
+msgid "Fetch now"
+msgstr "Jetzt abrufen"
+
+msgid "Fetches regularly."
+msgstr "Wird regelmäßig abgerufen."
+
+msgid "Fetches only when asked."
+msgstr "Wird nur auf Anfrage abgerufen."
+
+#, python-format
+msgid "Last reached %(when)s."
+msgstr "Zuletzt erreicht %(when)s."
+
+msgid "Not reached yet."
+msgstr "Noch nicht erreicht."
+
+msgid "Its files are uploaded."
+msgstr "Seine Dateien werden hochgeladen."
+
+msgid "No test device yet: an admin adds it (admin → Test devices)."
+msgstr "Noch kein Prüfgerät: Ein Admin legt es an (Admin → Prüfgeräte)."
+
+msgid "Upload a file"
+msgstr "Datei hochladen"
+
+msgid "Import the file"
+msgstr "Datei importieren"
+
+msgid "Nothing: every result is in a logbook or ignored."
+msgstr "Nichts: Jedes Ergebnis ist in einem Logbuch oder ignoriert."
+
+msgid "Imports"
+msgstr "Importe"
+
+msgid "What it measured"
+msgstr "Was gemessen wurde"
+
+msgid "Put into the logbook"
+msgstr "Ins Logbuch übernehmen"
+
+msgid "Ignore it"
+msgstr "Ignorieren"
+
+msgid "Import"
+msgstr "Import"
+
+msgid "All imports"
+msgstr "Alle Importe"
+
+msgid "New in the file"
+msgstr "Neu in der Datei"
+
+msgid "Into a logbook"
+msgstr "In ein Logbuch"
+
+msgid "Known already, unchanged"
+msgstr "Schon bekannt, unverändert"
+
+msgid "Known, but different now"
+msgstr "Bekannt, aber jetzt anders"
+
+msgid "Unreadable"
+msgstr "Unlesbar"
+
+msgid "Waiting for someone"
+msgstr "Wartet auf jemanden"
+
+msgid "Into the logbook"
+msgstr "Ins Logbuch"
+
+msgid "defect found"
+msgstr "Mangel festgestellt"
+
+msgid "These tests were imported before; the file now says something else. Nothing was changed: check the test device."
+msgstr "Diese Prüfungen wurden schon importiert; die Datei sagt jetzt etwas anderes. Nichts wurde geändert: Prüfe das Prüfgerät."
+
+msgid "When"
+msgstr "Wann"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Known"
+msgstr "Bekannt"
+
+msgid "Problems"
+msgstr "Probleme"
+
+msgid "No imports yet."
+msgstr "Noch keine Importe."
+
+msgid "Import test device results"
+msgstr "Prüfgeräte-Ergebnisse importieren"
+
+#, python-format
+msgid "No password for %(device)s: set TEST_EQUIPMENT_SECRETS[“%(name)s”]."
+msgstr "Kein Passwort für %(device)s: Setze TEST_EQUIPMENT_SECRETS[„%(name)s“]."
+
+#, python-format
+msgid "The host key of %(device)s is not known yet: show it with “manage.py test_equipment_fetch --show-host-key”, check it and enter it in the admin."
+msgstr "Der Host-Key von %(device)s ist noch nicht bekannt: Zeige ihn mit „manage.py test_equipment_fetch --show-host-key“ an, prüfe ihn und trage ihn im Admin ein."
+
+#, python-format
+msgid "The host key of %(device)s cannot be read."
+msgstr "Der Host-Key von %(device)s lässt sich nicht lesen."
+
+#, python-format
+msgid "%(device)s refused the user name or password."
+msgstr "%(device)s hat Benutzername oder Passwort abgelehnt."
+
+#, python-format
+msgid "%(device)s has another host key than the one entered: if it was replaced, check and enter the new one."
+msgstr "%(device)s hat einen anderen Host-Key als den eingetragenen: Falls es ersetzt wurde, prüfe den neuen und trage ihn ein."
+
+#, python-format
+msgid "Fetching from %(device)s failed: %(error)s"
+msgstr "Abruf von %(device)s fehlgeschlagen: %(error)s"
+
+msgid "The file was copied while the device was writing it. Copy it again."
+msgstr "Die Datei wurde kopiert, während das Gerät sie schrieb. Kopiere sie noch einmal."
+
+#, python-format
+msgid "%(device)s cannot be reached: is it switched on and in the network?"
+msgstr "%(device)s ist nicht erreichbar: Ist es eingeschaltet und im Netz?"
+
+#, python-format
+msgid "Nothing new on %(device)s."
+msgstr "Nichts Neues auf %(device)s."
+
+msgid "This result was settled already."
+msgstr "Dieses Ergebnis wurde schon geklärt."
+
+msgid "Ignored."
+msgstr "Ignoriert."
+
+#, python-format
+msgid "In the logbook of %(asset)s now."
+msgstr "Jetzt im Logbuch von %(asset)s."
+
+#, python-format
+msgid "Waiting for someone (%(count)s)"
+msgid_plural "Waiting for someone (%(count)s)"
+msgstr[0] "Wartet auf jemanden (%(count)s)"
+msgstr[1] "Warten auf jemanden (%(count)s)"
+
+#, python-format
+msgid "%(count)s open"
+msgid_plural "%(count)s open"
+msgstr[0] "%(count)s offen"
+msgstr[1] "%(count)s offen"
+
+#, python-format
+msgid "Chosen when importing: %(result)s."
+msgstr "Beim Import gewählt: %(result)s."

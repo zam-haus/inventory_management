@@ -5,7 +5,8 @@
 // items, if chosen) get an area drawn with Leaflet-Geoman. The handles, corners, snapping and steps are those of the
 // map's edit mode (map_shape_edit.js). Two uses:
 //   [data-map-place]  the grey box on the page of a location or asset: the map as on the large one, saves at once;
-//   [data-map-pick]   a step in the move dialogs: fills hidden fields that go with the move (signals.moved).
+//   [data-map-pick]   a step in the move dialogs, or in creating an asset: fills hidden fields that go with the
+//                     move or the save (signals.moved).
 (function () {
     'use strict';
 
@@ -732,11 +733,25 @@
             });
         };
 
+        // Creating an asset (asset_create.html): the item chosen so far gives its usual shape; the map needs the
+        // location first.
+        var item = strings.itemField ? form.querySelector('[name="' + strings.itemField + '"]') : null;
+        var needTarget = root.querySelector('[data-pick-need-target]');
+
         function load() {
+            if (needTarget) {
+                var missing = !panel.hidden && !(target && target.value);
+                needTarget.textContent = missing ? strings.needTarget : '';
+                needTarget.hidden = !missing;
+                if (missing) {
+                    return;
+                }
+            }
             if (panel.hidden) {
                 return;
             }
-            var query = strings.query + (target && target.value ? '&target=' + target.value : '');
+            var query = strings.query + (target && target.value ? '&target=' + target.value : '') +
+                (item && /^\d+$/.test(item.value) ? '&for_item=' + item.value : '');
             placer.editing = true;
             placer.load(query).then(function () {
                 placer.map.invalidateSize();
@@ -752,12 +767,14 @@
             }
             load();
         });
-        if (target) {
-            target.addEventListener('change', load);
-            if (window.jQuery) {
-                window.jQuery(target).on('change', load);  // the search field (select2) fires jQuery events
+        [target, item].forEach(function (field) {
+            if (field) {
+                field.addEventListener('change', load);
+                if (window.jQuery) {
+                    window.jQuery(field).on('change', load);  // the search fields (select2) fire jQuery events
+                }
             }
-        }
+        });
         // Closing the dialog forgets the mark (modals.js: dialogs forget on close).
         var modal = root.closest('.modal');
         if (modal) {

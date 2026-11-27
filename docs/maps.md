@@ -258,6 +258,10 @@ link of an earlier version pasted into the open page's address applies at once (
 - **Moved to another location** (any move: dialogs, "Move here", the admin): its position, and those of what is on
   or in it, are cleared, unless the move dialog's "Mark the new place on the map" gave a new one. Then the new place
   is set and the things on it move along.
+- **Created** (an asset: the new asset's form, capturing with a pre-printed label): "Mark where it is on the map
+  (optional)" below the location (slot `asset_create.extra`, needs `inventory.change_asset` or editing maps) marks a
+  point in the chosen location, sent along with the save: `Asset.save()` sends `signals.moved` on creation too (from
+  no location). `place_context?new_asset=1&target=<location>&for_item=<item>` gives the map, the item its usual shape.
 - **Building parts** keep their areas when they get another parent; that is restructuring.
 - Every change is in the change log of the location or asset ("Position on the map: changed"), without
   coordinates, sizes or areas: they say nothing to people (`inventory.change_log.SUMMARY_FIELDS`).

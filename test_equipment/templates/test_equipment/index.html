@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load i18n static icons django_bootstrap5 %}
+{# The test devices (docs/test-equipment.md): fetch or upload their results, what waits for someone, the imports. #}
+
+{% block title %}{% trans "Test device results" %}{% endblock %}
+{% block page_header %}<h1>{% icon "lightning-charge" %} {% trans "Test device results" %}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">{% trans "Results of the test devices go into the logbook of the asset whose label was scanned as the identification, by themselves. Results already imported are never changed; what could not go in waits below." %} <a href="{% url 'logbook' %}">{% trans "Logbook" %}</a></p>
+
+<div class="row g-4 mb-4">
+    <section class="col-lg-6">
+        <h2 class="h5">{% trans "Test devices" %}</h2>
+        {% for device in devices %}
+        <div class="card card-body mb-2">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <strong class="me-auto">{{ device }}</strong>
+                {% if device.transport %}
+                <form method="post" action="{% url 'test_equipment:fetch' device.pk %}">{% csrf_token %}
+                    <button class="btn btn-sm btn-outline-primary" type="submit">{% icon "arrow-clockwise" %} {% trans "Fetch now" %}</button>
+                </form>
+                {% endif %}
+            </div>
+            <div class="small text-muted">
+                {% if device.transport %}
+                    {% if device.fetch_enabled %}{% trans "Fetches regularly." %}{% else %}{% trans "Fetches only when asked." %}{% endif %}
+                    {% if device.last_reached_at %}{% blocktrans with when=device.last_reached_at|date:"SHORT_DATETIME_FORMAT" %}Last reached {{ when }}.{% endblocktrans %}{% else %}{% trans "Not reached yet." %}{% endif %}
+                {% else %}{% trans "Its files are uploaded." %}{% endif %}
+            </div>
+            {% if device.last_fetch_error %}<div class="alert alert-danger small mt-2 mb-0">{{ device.last_fetch_error }}</div>{% endif %}
+        </div>
+        {% empty %}
+        <p class="text-muted">{% trans "No test device yet: an admin adds it (admin → Test devices)." %}</p>
+        {% endfor %}
+    </section>
+    {% if devices %}
+    <section class="col-lg-6">
+        <h2 class="h5">{% trans "Upload a file" %}</h2>
+        <form method="post" action="{% url 'test_equipment:upload' %}" enctype="multipart/form-data" class="card card-body">
+            {% csrf_token %}
+            {% bootstrap_form upload_form %}
+            <div><button class="btn btn-primary" type="submit">{% icon "box-arrow-in-down" %} {% trans "Import the file" %}</button></div>
+        </form>
+    </section>
+    {% endif %}
+</div>
+
+<h2 class="h5">{% blocktrans count count=open_results|length %}Waiting for someone ({{ count }}){% plural %}Waiting for someone ({{ count }}){% endblocktrans %}</h2>
+{% for result in open_results %}
+    {% include 'test_equipment/open_result.html' %}
+{% empty %}
+    <p class="text-muted">{% trans "Nothing: every result is in a logbook or ignored." %}</p>
+{% endfor %}
+
+<h2 class="h5 mt-4">{% trans "Imports" %}</h2>
+{% include 'test_equipment/runs.html' %}
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    <script src="{% static 'inventory/label_scan.js' %}"></script>
+{% endblock %}

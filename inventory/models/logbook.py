@@ -183,7 +183,13 @@ class LogbookEntry(models.Model):
             errors["next_due"] = _("After a defect, the next inspection is due right away.")
         for name in ("next_due", "follow_up_on"):
             date = getattr(self, name)
-            if date and self.occurred_on and date <= self.occurred_on:
+            if not (date and self.occurred_on):
+                continue
+            # An inspection duty can be due right away (logbook.start_inspection_duty: a new electrical device).
+            if name == "next_due" and self.kind == self.Kind.OBLIGATION:
+                if date < self.occurred_on:
+                    errors[name] = _("This cannot be before the date of the entry.")
+            elif date <= self.occurred_on:
                 errors[name] = _("This has to be after the date of the entry.")
         if self.follow_up_of_id:
             followed = self.follow_up_of

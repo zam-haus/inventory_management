@@ -12,6 +12,8 @@ SLOTS = [
     ("asset_detail.overview", "maps/slots/asset_overview.html"),
     ("asset_detail.scripts", "maps/slots/scripts.html"),
     ("asset_move.extra", "maps/slots/asset_move.html"),
+    ("asset_create.extra", "maps/slots/asset_create.html"),
+    ("asset_create.scripts", "maps/slots/asset_create_scripts.html"),
     ("result_entries.start", "maps/slots/result_entries.html"),
     ("result_entry.slides", "maps/slots/result_slides.html"),
     ("location_info.links", "maps/slots/location_info.html"),

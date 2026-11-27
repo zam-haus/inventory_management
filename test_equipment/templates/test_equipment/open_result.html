@@ -1,0 +1,23 @@
+{% load i18n django_bootstrap5 mytemplatetags %}{# An open result (no asset found, or to be checked) with what it measured, and the form to settle it (views.SettleView). #}
+<div class="card mb-3" id="result-{{ result.pk }}">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-baseline">
+        <strong>{{ result.ident|default:"—" }}</strong>
+        {% if result.description %}<span>{{ result.description }}</span>{% endif %}
+        <span class="text-muted">{{ result.occurred_at|date:"SHORT_DATETIME_FORMAT" }} · {{ result.device }}</span>
+        <span class="badge {% if result.state == 'unmatched' %}text-bg-secondary{% else %}text-bg-warning{% endif %} ms-auto">{{ result.get_state_display }}</span>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><strong>{{ result.problem }}</strong></p>
+        <details class="mb-3"><summary>{% trans "What it measured" %}</summary><div class="mt-2">{{ result.protocol|markdown }}</div></details>
+        <form method="post" action="{% url 'test_equipment:settle' result.pk %}" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#result-{{ result.pk }}">
+            <div class="col-md-4">{% bootstrap_field result.settle_form.label %}</div>
+            {% if result.passed is None %}<div class="col-md-3">{% bootstrap_field result.settle_form.passed %}</div>{% endif %}
+            {% if not result.tester_name %}<div class="col-md-3">{% bootstrap_field result.settle_form.tester %}</div>{% endif %}
+            <div class="col-12"><button class="btn btn-success" type="submit" name="action" value="settle">{% trans "Put into the logbook" %}</button></div>
+            <div class="col-md-6 mt-3">{% bootstrap_field result.settle_form.note %}</div>
+            <div class="col-md-3 mt-3"><button class="btn btn-outline-secondary" type="submit" name="action" value="ignore">{% trans "Ignore it" %}</button></div>
+        </form>
+    </div>
+</div>

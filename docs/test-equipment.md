@@ -1,0 +1,119 @@
+# Test devices
+
+The results of test devices go into the [logbooks](logbook.md) of the assets, without typing: the electrical tests
+(DGUV V3, DIN VDE 0701-0702) of the BENNING ST 760+ for now. The app `test_equipment` does it; the inventory never
+imports it (a test checks this), it hooks into the logbook page (slot `logbook.extra`) and writes logbook entries.
+
+## The way of a device
+
+1. **Capture it** ([label IDs](label-ids.md#capturing-with-pre-printed-labels)): stick a pre-printed ZAMid label on it, scan
+   it with the phone, choose or name what it is, where it is, take a photo, and answer *Electrical device with a mains
+   plug?* with yes: it gets the inspection duty *DGUV V3*, due right away, and is listed as due in the logbook
+   (*To do*) until its first test.
+2. **Test it** at the test device: create the device under test there with its ZAMid as the identification (*Ident-Nr.*),
+   scanned from the label with the tester's QR scanner (the QR code holds `HTTPS://I.ZAM.HAUS/<ID>`; a scanner set to
+   another keyboard layout is recognized, see [codes](label-ids.md#codes-what-counts-where)), choose a template or
+   procedure and save the result.
+3. **The result goes into the logbook** by itself, when the inventory fetches the device's database (every
+   `TEST_EQUIPMENT_FETCH_CRONTAB`, or *Fetch now*), or when the file is uploaded on the page *Test device results*
+   (link on the logbook page): an inspection of the device's topic (*DGUV V3*) with OK or *Defect found*, the
+   interval the device has for it, and a text with every step, value and limit, and the visual inspection as a
+   checklist. A defect tells the people responsible right away, as any defect does.
+
+The tester is entered **as the device names them**: the BENNING names the user logged in on the device (*Admin* out of
+the box). For the logbook to say who tested, each tester needs a user of their own on the device. Names are never
+compared with accounts; only a unique identifier links the account: a tester entered as an email address that exactly
+one active account has (`services.ACCOUNT_IDENTIFIERS`).
+
+## Never overwritten, everything reported
+
+- Each result is known by its key (BENNING: the device's serial number and the time of the test) once and for all.
+  Reading a file again (the next fetch, a backup, an upload) adds only what is new; a known result with other data
+  now is reported as *differing* and changes nothing. Logbook entries are append-only anyway.
+- Each import has a report: new, into a logbook, known, no asset found, to be checked, differing, unreadable parts
+  of the file. *Test device results* lists the imports and everything that waits for someone:
+  - **No asset found**: the identification is not the label of an asset (e.g. `Test1`, a label of an item or location,
+    or a label not captured yet). Open ones are looked up again with every import, so a device tested before its
+    label was captured goes in by itself once it is. Settle: scan or type the asset's label.
+  - **To be checked**: the device does not say clearly whether it passed (e.g. passed, but the visual inspection
+    not), the file names no tester, the asset was removed, the test is dated in the future. Settle: choose the result,
+    enter the tester.
+  - Either can be **ignored**, with a reason (a trial run, a device not in the inventory).
+  - Results of an automatic fetch that wait for someone are mailed to `TEST_EQUIPMENT_REPORT_EMAIL`, with a link,
+    never with who tested.
+- A hint without stopping the import: the test device says the device is private property, the inventory says it is
+  ZAM's.
+
+## BENNING ST 755+ / ST 760+
+
+The device keeps everything in an SQLite database on its SD card or USB stick: `<name>.db`, and copies in
+`Backups/<name>_Backup.NNN`. The adapter (`adapters/benning_st7xx.py`) reads it read only and was calibrated with a
+real database (DB version 18, firmware 1.19, GUI 1.11):
+
+- One test is one row of `Sequences`; `success` says whether it passed, `viewTestOk` whether the visual inspection
+  did. `Ergebnisse_Pruefablauf_Ok` does not (it was 0 for a passed test).
+- Steps (`SqProcedures`: RPE, RISO-1, Funkt., …) with what they measured (`SqProcValues`, as the device shows it,
+  with the unit); limits come from `Ergebnisse` (`*_gw_*`) for the steps in `LIMITS`.
+- The firmware adds columns over time, so columns are read by name; missing ones count as empty.
+- Never read: the customers (`Kunden`, with addresses), the users, the remark on the device (it can name the owner).
+- Still to learn from tests of each kind: what failed tests, a failed visual inspection and the codes of
+  `Ergebnisse_Pruefung` (kind of test) look like; until then, unclear results wait to be checked, and the kind of test
+  is shown as its number.
+
+The MA 4 (CEE adapter for three-phase devices and extension leads) writes no data of its own: its tests are results
+of the ST 760+ like any other.
+
+### Fetching over SFTP
+
+The ST 760+ is an SFTP server and offers exactly what is on its SD card. The inventory fetches the changed `*.db` files
+of its first folder (not `admin.db`/`user.db`), only reading. **While a database is open on the device, SFTP refuses
+it** ("File is already exclusively open"; tried on the real device): then the newest of its backups
+(`Backups/<name>_Backup.NNN`, complete copies the device writes every few tests) is read instead, and the import's
+file name says so (`ZAM Test.db (Backups/ZAM Test_Backup.004)`). Tests after the newest backup come with the next
+backup, or once the database is closed on the device (*Datenbank schließen*) or the device is switched off with it
+closed; reading the same tests again does no harm. A file caught half written is fetched again next time. A device that cannot be reached (switched off) is normal and only noted (*last
+reached*); other errors (password, host key, folder) are shown on the page and in the admin.
+
+Setting it up:
+
+1. On the device: a user of its own for the inventory, with network access and an SFTP password; change the
+   password of *Admin* (the factory one is public in the device's update package).
+2. Admin → *Test devices* → add: kind *BENNING ST 755+ / ST 760+*, fetched by *SFTP*, host, port 22, the user, a
+   *password entry* name (e.g. `benning`), and the logbook topic (*DGUV V3*).
+3. The password goes into the environment, never into the database: `TEST_EQUIPMENT_SECRETS='{"benning": "…"}'`.
+4. `manage.py test_equipment_fetch --device "ST 760+" --show-host-key`; compare the key with the device and enter it
+   in the admin (only that key is accepted afterwards). `--list` shows what the device offers.
+5. Tick *fetch regularly*. The server must reach the device's address.
+
+Without SFTP, upload the `.db` file from the SD card or USB stick on the page (a backup does no harm).
+
+## Other test devices
+
+Other devices, other vendors, other ways and formats fit in as an **adapter** (`adapters/`): a class with a `slug`,
+the file patterns, `detect(path)` and `read(path)`, which yields neutral `Result`s (key, identification, time,
+passed, steps with measurements and limits, checks, tester, …) and `Fault`s for what it cannot read; registered in
+`apps.TestEquipmentConfig.ready()`. A way to get the files other than an upload is a **transport** (`transports/`:
+`fetch`, `listing`, `host_key`), e.g. a shared folder or an HTTP export. The tests use a made-up CSV adapter to keep
+the import independent of BENNING.
+
+`manage.py test_equipment_import --device NAME FILE [--dry-run]` imports a file with the report on the console.
+
+## Permissions and personal data
+
+| Who | Can |
+|---|---|
+| `test_equipment.import_results` and `inventory.record_inspection` (granted one by one) | the page: fetch, upload, settle and ignore results |
+| Admins | add test devices; see imports and results (read only) |
+
+Who tested is personal data of members. It is kept with a result only while it is open, then only in the logbook
+entry (shown there as any performer: with `inventory.view_changelog_actor`); the page and the mails never show it.
+Nothing of the app is in the [public data export](data-export.md).
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `TEST_EQUIPMENT_SECRETS` | `{}` | passwords by the name a device's *password entry* gives, as JSON |
+| `TEST_EQUIPMENT_FETCH_CRONTAB` | `*/10 * * * *` | when devices that fetch regularly are asked (cron, local time) |
+| `TEST_EQUIPMENT_REPORT_EMAIL` | `LOGBOOK_FALLBACK_EMAIL` | who is told about results that wait for someone |
+| `LOGBOOK_ELECTRICAL_TOPIC` | `DGUV V3` | the topic of the duty the question *Electrical device with a mains plug?* starts |

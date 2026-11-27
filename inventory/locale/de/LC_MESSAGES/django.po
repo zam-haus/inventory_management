@@ -6260,3 +6260,76 @@ msgstr "Markdown, z. B. wer es machen darf und ein Link auf die Information der 
 #: inventory/forms.py
 msgid "Red: prevent injuries. Yellow: prevent damage to property."
 msgstr "Rot: Personenschäden vermeiden. Gelb: Sachschäden vermeiden."
+
+#: inventory/forms.py
+msgid "Electrical device with a mains plug?"
+msgstr "Elektrisches Gerät mit Netzstecker?"
+
+#: inventory/forms.py
+msgid "Say whether it is an electrical device with a mains plug."
+msgstr "Gib an, ob es ein elektrisches Gerät mit Netzstecker ist."
+
+#: inventory/forms.py
+#, python-format
+msgid "Yes: it gets the inspection duty “%(topic)s”, due now"
+msgstr "Ja: Es bekommt die Prüfpflicht „%(topic)s“, ab sofort fällig"
+
+#: inventory/forms.py
+msgid "Until its first inspection, the logbook lists it as due."
+msgstr "Bis zur ersten Prüfung steht es im Logbuch als fällig."
+
+#: inventory/logbook.py
+msgid "Recorded when it was entered into the inventory: to be inspected before use."
+msgstr "Bei der Aufnahme ins Inventar angelegt: vor der Benutzung zu prüfen."
+
+#: inventory/models/logbook.py
+msgid "This cannot be before the date of the entry."
+msgstr "Das kann nicht vor dem Datum des Eintrags liegen."
+
+#: inventory/models/change_log.py
+msgid "Import"
+msgstr "Import"
+
+#: inventory/label_ids/forms.py
+msgid "Photo"
+msgstr "Foto"
+
+#: inventory/label_ids/forms.py
+msgid "What is it?"
+msgstr "Was ist es?"
+
+#: inventory/label_ids/forms.py
+msgid "Type to search; a new kind of thing: type its name and choose “Create new item …”."
+msgstr "Zum Suchen tippen; für eine neue Art von Sache ihren Namen eingeben und „Neue Sache … anlegen“ wählen."
+
+#: inventory/label_ids/forms.py
+msgid "You may not add photos."
+msgstr "Du darfst keine Fotos hinzufügen."
+
+#: inventory/templates/inventory/label_id/claim.html
+msgid "Capture a single object with this label"
+msgstr "Einzelobjekt mit diesem Etikett erfassen"
+
+#: inventory/templates/inventory/label_id/claim.html
+msgid "A single object that is tracked on its own, such as a monitor or a power strip. More details can be added on its page later."
+msgstr "Ein einzelner Gegenstand, der für sich erfasst wird, etwa ein Monitor oder eine Mehrfachsteckdose. Weitere Angaben kannst du später auf seiner Seite ergänzen."
+
+#: inventory/templates/inventory/label_id/claim.html
+msgid "Captured last"
+msgstr "Zuletzt erfasst"
+
+#: inventory/templates/inventory/label_id/claim.html
+msgid "Same kind as one captured last:"
+msgstr "Gleiche Art wie ein zuletzt erfasstes:"
+
+#: inventory/templates/inventory/label_id/claim.html
+msgid "Or attach the label to something else"
+msgstr "Oder das Etikett etwas anderem zuordnen"
+
+#: inventory/templates/inventory/asset_detail.html
+msgid "Captured. Stick the next label on and scan it."
+msgstr "Erfasst. Nächstes Etikett aufkleben und scannen."
+
+#: inventory/templates/inventory/asset_detail.html
+msgid "Scan the next label"
+msgstr "Nächstes Etikett scannen"

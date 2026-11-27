@@ -133,9 +133,10 @@ class AssetClaimTests(InventoryFixture, TestCase):
         self.client.force_login(self.member)
         self.assertContains(self.client.get(self.url), "Create asset with this ID")
         response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": self.extinguisher.pk,
-                                               "new_asset-location": self.location.pk})
+                                               "new_asset-location": self.location.pk,
+                                               "new_asset-electrical": "no"})
         asset = Asset.objects.get()
-        self.assertRedirects(response, reverse("update_asset", args=[asset.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, asset.get_absolute_url() + "?captured=1", fetch_redirect_response=False)
         self.assertEqual(LabelId.objects.get(pk=self.lid.pk).asset, asset)
         self.assertEqual(asset.change_log.get(action="created").actor, self.member)
         self.assertEqual(asset.change_log.get(action="label_id").details["event"], "assigned")
@@ -146,16 +147,18 @@ class AssetClaimTests(InventoryFixture, TestCase):
     def test_new_asset_with_a_new_item(self):
         self.client.force_login(self.member)
         response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": "new:Laser cutter",
-                                               "new_asset-location": self.location.pk})
+                                               "new_asset-location": self.location.pk,
+                                               "new_asset-electrical": "no"})
         cutter = Item.objects.get(name="Laser cutter")
         asset = cutter.assets.get()
-        self.assertRedirects(response, reverse("update_asset", args=[asset.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, asset.get_absolute_url() + "?captured=1", fetch_redirect_response=False)
         self.assertEqual((cutter.kind, LabelId.objects.get(pk=self.lid.pk).asset), (Item.Kind.SERIALIZED, asset))
 
     def test_stock_items_are_not_asset_types(self):
         self.client.force_login(self.member)
         response = self.client.post(self.url, {"kind": "new_asset", "new_asset-item": self.item.pk,
-                                               "new_asset-location": self.location.pk})
+                                               "new_asset-location": self.location.pk,
+                                               "new_asset-electrical": "no"})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Asset.objects.exists())
 

@@ -1,0 +1,25 @@
+{% load i18n %}{# The imports, newest first, with their counts (index.html). #}
+<div class="table-responsive">
+<table class="table table-sm align-middle">
+    <thead><tr>
+        <th>{% trans "When" %}</th><th>{% trans "Test device" %}</th><th>{% trans "File" %}</th>
+        <th class="text-end">{% trans "New" %}</th><th class="text-end">{% trans "In the logbook" %}</th>
+        <th class="text-end">{% trans "Known" %}</th><th class="text-end">{% trans "Problems" %}</th>
+    </tr></thead>
+    <tbody>
+    {% for run in runs %}
+        <tr>
+            <td><a href="{% url 'test_equipment:run' run.pk %}">{{ run.started_at|date:"SHORT_DATETIME_FORMAT" }}</a><br><span class="small text-muted">{{ run.get_source_display }}</span></td>
+            <td>{{ run.device }}</td>
+            <td>{{ run.file_name }}{% if run.error %}<br><span class="small text-danger">{{ run.error }}</span>{% endif %}</td>
+            <td class="text-end">{{ run.counts.new|default:0 }}</td>
+            <td class="text-end">{{ run.counts.imported|default:0 }}</td>
+            <td class="text-end">{{ run.counts.known|default:0 }}</td>
+            <td class="text-end">{% if run.problems %}<span class="badge text-bg-warning">{{ run.problems }}</span>{% else %}0{% endif %}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="7" class="text-muted">{% trans "No imports yet." %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>

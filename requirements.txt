@@ -22,3 +22,5 @@ markdown
 nh3
 ptouch==1.1.0
 pyusb
+# Fetching results from test devices over SFTP (test_equipment); imported only when connecting.
+paramiko>=3.4

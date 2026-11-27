@@ -27,7 +27,7 @@ from sorl.thumbnail import get_thumbnail
 from inventory.favicon import favicon_dir
 from inventory.location_display import icon_name
 from inventory.label_ids.core import display as label_display
-from inventory.models import LabelId, Location, LocationType, Asset
+from inventory.models import Item, LabelId, Location, LocationType, Asset
 
 from . import geo, levels, plans, positions, preview
 from .render import RenderError, crop_polygon
@@ -313,7 +313,8 @@ def _own(shape, kinds, usual_kind=None):
 
 @require_GET
 def place_context(request):
-    """What the placing dialog needs: the thing placed (?location= or ?item=) with its own position and size, and
+    """What the placing dialog needs: the thing placed (?location= or ?item=, or ?new_asset=1 for one being created)
+    with its own position and size, and
     the level and area around it: its current parent, or the one it is about to be moved to (?target=); or another
     level to move it to (?level=). ?levels=1 adds the levels to choose from."""
     tree = levels.Tree()
@@ -327,6 +328,20 @@ def place_context(request):
         data["own"] = {**_own(position, list(AssetPosition.Kind.values), settings_ and settings_.default_kind),
                        "id": f"item:{item.pk}", "type_size": type_size(item.item)}
         around = item.location
+    elif request.GET.get("new_asset"):
+        # An asset being created (asset_create.html): no position yet; its item, once chosen (?for_item=), gives the
+        # usual shape and size. Where it goes is the location chosen in the form (?target=, required).
+        if not request.GET.get("target", "").isdigit():
+            raise Http404
+        kind = None
+        if request.GET.get("for_item", "").isdigit():
+            kind = Item.active.select_related("map_settings").filter(pk=request.GET["for_item"]).first()
+        settings_ = getattr(kind, "map_settings", None) if kind is not None else None
+        size = type_size(kind) if kind is not None else None
+        data["own"] = {"kind": settings_ and settings_.default_kind, "geometry": None, "rotation": 0.0, "size": size,
+                       "size_fixed": False, "kinds": list(AssetPosition.Kind.values), "id": "item:new",
+                       "type_size": size}
+        around = None
     elif request.GET.get("location", "").isdigit():
         location = get_object_or_404(Location.active.select_related("type__map_settings"), pk=request.GET["location"])
         shape = LocationShape.objects.filter(location=location).select_related("location__type__map_settings").first()

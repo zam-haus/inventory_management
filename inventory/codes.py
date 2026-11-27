@@ -49,9 +49,11 @@ class Found:
 
 def scan_prefixes():
     """Location labels start with the label host (LABEL_ID_BASE_URL, with the code), older ones with
-    DEFAULT_URL or an earlier domain (DOMAIN_ALIASES)."""
+    DEFAULT_URL or an earlier domain (DOMAIN_ALIASES); each also in capitals, as label QR codes hold them
+    (alphanumeric mode), so a capital URL garbled by a scanner's keyboard layout is recognized too."""
     urls = (settings.LABEL_ID_BASE_URL, settings.DEFAULT_URL, *getattr(settings, "DOMAIN_ALIASES", ()))
-    return [url.rstrip("/") + "/" for url in urls]
+    prefixes = [url.rstrip("/") + "/" for url in urls]
+    return list(dict.fromkeys([*prefixes, *(prefix.upper() for prefix in prefixes)]))
 
 
 def locations_by_code(code):

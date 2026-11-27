@@ -49,6 +49,14 @@ entered later changes nothing) says what is due:
   (shown as *re-inspection*);
 - no next due date and no interval: no duty any more (an inspection duty entry without both ends a duty).
 
+An inspection duty may be due on its own date (other entries' next dates come after theirs): a new asset that is
+**an electrical device with a mains plug** gets the duty *DGUV V3* (`LOGBOOK_ELECTRICAL_TOPIC`), due right away, so it is
+listed as due until its first test. The question is asked, without a default, wherever an asset is created (the new
+asset's form, a new serialized item's first asset, capturing with a pre-printed label); yes is preselected when assets of
+its item have the topic already. The duty takes interval and priority from the topic's template, else red without an
+interval (`logbook.start_inspection_duty`). As part of creating the asset it needs no `inventory.record_inspection`.
+The results of test devices come in as inspections by themselves ([test devices](test-equipment.md)).
+
 An asset can have several topics; there is nothing to set up on the item. Below the topic, a new entry without a
 topic given (not by *Enter* of a due duty, nor `?topic=`) offers chips to tap: first the topics used for the item
 (on this asset or another one of the item), whose interval and priority it takes over; then, while the asset has
@@ -143,6 +151,8 @@ Mails name the assets and what is to be done, with links, but never who entered 
 | `CHANGE_LOG_ACTOR_GROUP` (`view_logbooks`, from the migration; also `view_changelog_actor`) | see the logbooks of all assets (to do and history; also each asset's) and who did what |
 | `inventory.view_internal_details` | open internal files |
 | `inventory.delete_logbookentry` (granted one by one) | delete entries in the admin |
+| Whoever creates an asset (`inventory.add_asset`) | start the electrical inspection duty of it, by answering the question with yes |
+| `test_equipment.import_results` with `inventory.record_inspection` | import the results of [test devices](test-equipment.md) as inspections |
 
 Without the permission to see logbooks (`logbook_views.can_view`), the asset's page, the item's page and the
 assets page show nothing of them (no panel, no notice before use, no marks, no *Logbook needs attention* filter),
@@ -158,6 +168,7 @@ removed from all other entries.
 
 | Setting | Default | |
 |---|---|---|
+| `LOGBOOK_ELECTRICAL_TOPIC` | `DGUV V3` | the topic of the duty a new electrical device gets |
 | `LOGBOOK_FALLBACK_EMAIL` | (none) | addresses told about assets nobody is responsible for, separated by commas |
 | `LOGBOOK_DIGEST_CRONTAB` | `0 7 * * 1` | when the digest goes out: minute hour day month weekday, local time |
 | `LOGBOOK_DUE_SOON_DAYS` | 30 | how many days ahead duties count as coming up (pages, digest, *All*) |

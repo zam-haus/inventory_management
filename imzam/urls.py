@@ -23,6 +23,9 @@ urlpatterns = [
 # Maps are optional (MAPS_ENABLED, docs/maps.md).
 if apps.is_installed("maps"):
     urlpatterns.insert(-1, path("map/", include("maps.urls")))
+# Results of test devices into the logbooks (docs/test-equipment.md).
+if apps.is_installed("test_equipment"):
+    urlpatterns.insert(-1, path("test-equipment/", include("test_equipment.urls")))
 
 # Error pages (inventory/errors.py); the form check's page is CSRF_FAILURE_VIEW in settings.py.
 handler400 = "inventory.errors.bad_request"

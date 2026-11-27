@@ -2,8 +2,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 
-from ..forms import ItemOrNewField, NewItemAlongsideMixin
-from ..models import Item, Location, Asset
+from ..forms import InspectionDutyChoiceForm, ItemOrNewField, NewItemAlongsideMixin
+from ..models import Item, ItemImage, Location, Asset
 from ..widgets import AutocompleteSelect, CategorySelect, ItemOrNewSelect, LocationSelect
 from .services import MAX_BATCH
 
@@ -35,12 +35,20 @@ class ClaimAssetForm(forms.Form):
     )
 
 
-class NewAssetForm(NewItemAlongsideMixin, forms.ModelForm):
-    """The item can also be a new one, created together with the asset."""
+class NewAssetForm(NewItemAlongsideMixin, InspectionDutyChoiceForm, forms.ModelForm):
+    """Capturing a new asset with a pre-printed label in one step (the claim page, docs/label-ids.md): what it is
+    (an existing serialized item or a new one, created together with the asset), its own name, where it is, whether
+    it is an electrical device (the inspection duty, InspectionDutyChoiceForm) and a photo. Optional apps add to it
+    (slot asset_create.extra, e.g. its place on the map), sent along with the save (signals.moved)."""
+
+    photo = forms.ImageField(
+        label=_("Photo"), required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
+    )
 
     class Meta:
         model = Asset
-        fields = ["item", "location"]
+        fields = ["item", "name", "location"]
         field_classes = {"item": ItemOrNewField}
         widgets = {
             "item": ItemOrNewSelect(url="serialized_item_autocomplete",
@@ -48,12 +56,25 @@ class NewAssetForm(NewItemAlongsideMixin, forms.ModelForm):
             "location": LocationSelect(url="location-autocomplete",
                                        attrs={"data-placeholder": _("Search for a location…"), "data-allow-clear": 1}),
         }
+        labels = {"item": _("What is it?")}
+        help_texts = {"item": _("Type to search; a new kind of thing: type its name and choose “Create new item …”.")}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["item"].queryset = Item.active.filter(kind=Item.Kind.SERIALIZED)
         self.fields["location"].queryset = Location.active.all()
         self.fields["location"].required = True
+        if user is not None and not user.has_perm("inventory.add_itemimage"):
+            self.fields["photo"].disabled = True
+            self.fields["photo"].help_text = _("You may not add photos.")
+
+    def save_extras(self, asset, user):
+        """After the asset and its label are saved: its photo (its primary one) and the inspection duty."""
+        photo = self.cleaned_data.get("photo")
+        if photo:
+            ItemImage.objects.create(item=asset.item, asset=asset, image=photo, is_primary=True)
+        self.start_inspection_duty_if_wanted(asset, user)
 
 
 class NewItemForm(forms.ModelForm):

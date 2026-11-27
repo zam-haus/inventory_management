@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n static django_bootstrap5 locations %}
+{% load i18n static django_bootstrap5 locations slots %}
 
 {% block bootstrap5_extra_head %}
     {{ block.super }}
@@ -11,6 +11,33 @@
 
 {% block content %}
 <p class="text-muted">{% trans "This label is not attached to anything yet. Choose what it belongs to. This link is permanent and cannot be changed later." %}</p>
+{% if can_add_asset %}
+{# Capturing one thing after another: what it is, where, whether it is electrical, a photo; then on to the next label (claim_capture.js). #}
+<form method="post" enctype="multipart/form-data" class="card card-body mb-4 claim-capture" data-claim-capture>
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="new_asset">
+    <h2 class="h5">{% trans "Capture a single object with this label" %}</h2>
+    <p class="text-muted small">{% trans "A single object that is tracked on its own, such as a monitor or a power strip. More details can be added on its page later." %}</p>
+    {% if recent_items %}
+    <div class="mb-2" aria-label="{% trans 'Captured last' %}">
+        <div class="form-text mb-1">{% trans "Same kind as one captured last:" %}</div>
+        {% for recent in recent_items %}
+        <button type="button" class="btn btn-sm btn-outline-secondary me-1 mb-1" data-recent-item="{{ recent.item.pk }}"
+                data-recent-name="{{ recent.item.name }}"{% if recent.electrical %} data-recent-electrical{% endif %}>{{ recent.item.name }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% bootstrap_field new_asset_form.item %}
+    {% bootstrap_field new_asset_form.name %}
+    {% bootstrap_field new_asset_form.location %}
+    {% with map_target_field="new_asset-location" map_item_field="new_asset-item" %}{% slot "asset_create.extra" %}{% endwith %}
+    {% bootstrap_field new_asset_form.electrical %}
+    {% bootstrap_field new_asset_form.photo %}
+    {% bootstrap_form_errors new_asset_form type='non_fields' %}
+    <button class="btn btn-success" type="submit">{% trans "Create asset with this ID" %}</button>
+</form>
+<h2 class="h6 text-muted">{% trans "Or attach the label to something else" %}</h2>
+{% endif %}
 <div class="row g-4">
     <section class="col-lg-4">
         <form method="post" class="card card-body h-100">
@@ -46,18 +73,6 @@
             {% endif %}
         </div>
     </section>
-    {% if can_add_asset %}
-    <section class="col-lg-8">
-        <form method="post" class="card card-body h-100">
-            {% csrf_token %}
-            <input type="hidden" name="kind" value="new_asset">
-            <h2 class="h5">{% trans "New asset" %}</h2>
-            <p class="text-muted small">{% trans "A single object that is tracked on its own, such as one fire extinguisher. You can add its details on the next page." %}</p>
-            {% bootstrap_form new_asset_form %}
-            <button class="btn btn-success mt-auto" type="submit">{% trans "Create asset with this ID" %}</button>
-        </form>
-    </section>
-    {% endif %}
     {% if assets_without_id %}
     <section class="col-lg-4">
         <form method="post" class="card card-body h-100">
@@ -77,4 +92,6 @@
     {{ block.super }}
     {% include 'inventory/jquery.html' %}
     {{ form_media.js }}
+    <script src="{% static 'inventory/claim_capture.js' %}"></script>
+    {% if can_add_asset %}{% slot "asset_create.scripts" %}{% endif %}
 {% endblock %}

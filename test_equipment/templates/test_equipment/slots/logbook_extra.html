@@ -1,0 +1,4 @@
+{% load i18n icons test_equipment_tags %}{% if perms.test_equipment.import_results %}{# The logbook page (inventory/logbook.html): the import of test device results, with how many wait for someone. #}
+{% open_test_results as waiting %}
+<p class="text-end mb-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'test_equipment:index' %}">{% icon "lightning-charge" %} {% trans "Import test device results" %}{% if waiting %} <span class="badge text-bg-warning">{% blocktrans count count=waiting %}{{ count }} open{% plural %}{{ count }} open{% endblocktrans %}</span>{% endif %}</a></p>
+{% endif %}

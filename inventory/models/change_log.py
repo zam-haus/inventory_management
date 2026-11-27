@@ -35,6 +35,8 @@ class ChangeLog(models.Model):
         DISSOLUTION = "dissolution", _("Location dissolution")
         PRINT = "print", _("Label printing")
         CLEANUP = "cleanup", _("Cleanup import")
+        # Results of test devices (the app test_equipment), and other data read from files.
+        IMPORT = "import", _("Import")
         OTHER = "other", _("Other")
 
     class Direction(models.TextChoices):

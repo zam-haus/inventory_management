@@ -51,6 +51,13 @@
 
 {% block content %}
     <div class="item-detail">
+        {% if request.GET.captured and perms.inventory.claim_labelid and not object.is_disposed %}
+            {# Just captured on the claim page: on to the next pre-printed label (link_scanner.js). #}
+            <div class="alert alert-success d-flex flex-wrap align-items-center gap-2" role="status">
+                <span class="me-auto">{% trans "Captured. Stick the next label on and scan it." %}</span>
+                {% trans "Scan the next label" as next_label %}{% include 'inventory/scan_link_button.html' with classes="btn btn-success" label=next_label %}
+            </div>
+        {% endif %}
         {% if object.is_disposed %}
             <div class="asset-notice alert alert-secondary" role="status">
                 <strong>{% blocktrans with date=object.disposed_at|date:"SHORT_DATE_FORMAT" %}Removed from the inventory on {{ date }}.{% endblocktrans %}</strong>
