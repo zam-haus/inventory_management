@@ -30,7 +30,7 @@ class LocationDescriptionTests(TestCase):
     def test_a_shelf_description_is_changed_and_logged(self):
         self.client.force_login(self.member)
         page = self.client.get(self.shelf.get_absolute_url()).content.decode()
-        self.assertIn('data-field-editor-open="location-description-editor"', page)
+        self.assertIn('data-modal-open="location-description-editor"', page)
         self.assertIn(f'action="{self.url(self.shelf)}"', page)
         response = self.client.post(self.url(self.shelf), {"description": "Holz, 5 Böden\nblau lackiert"})
         self.assertRedirects(response, self.shelf.get_absolute_url(), fetch_redirect_response=False)
@@ -64,7 +64,7 @@ class LocationDescriptionTests(TestCase):
         self.assertNotIn("Edit description", self.client.get(self.shelf.get_absolute_url()).content.decode())
         # Whoever may add one sees the button.
         self.client.force_login(self.member)
-        self.assertIn('data-field-editor-open="location-description-editor"',
+        self.assertIn('data-modal-open="location-description-editor"',
                       self.client.get(self.shelf.get_absolute_url()).content.decode())
 
     def test_permission_is_needed(self):

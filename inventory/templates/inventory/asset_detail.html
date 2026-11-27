@@ -30,7 +30,7 @@
             {% if not object.is_disposed %}
             <div class="item-actions gap-2" data-action-group>
                 {% url 'update_asset' object.pk as edit_url %}{% icon "arrows-move" as move_icon %}{% icon "pencil" as edit_icon %}
-                {% action edit_url move_icon label=_("Move") denied=move_denied classes="btn btn-warning" data_move_open=True data_action_primary=True %}
+                {% action edit_url move_icon label=_("Move") denied=move_denied classes="btn btn-warning" data_modal_open="move-modal" data_action_primary=True %}
                 {% action edit_url edit_icon label=_("Edit") allowed=perms.inventory.change_asset classes="btn btn-warning" %}
                 {% slot "asset_detail.actions" %}
                 {% if not object.is_disposed %}{% label_print_button object "asset" %}{% endif %}
@@ -89,7 +89,7 @@
             {% if teams or object.responsible_user or responsibility_form %}
             <div>
                 <dt>{% trans "Responsible" %}
-                    {% if responsibility_form %}<a href="#asset-responsibility-editor" class="btn btn-sm btn-warning item-edit-responsibility" data-field-editor-open="asset-responsibility-editor" data-bs-toggle="tooltip" title="{% trans 'Edit responsibility' %}" aria-label="{% trans 'Edit responsibility' %}">{% icon "pencil" %}</a>{% endif %}</dt>
+                    {% if responsibility_form %}<a href="#asset-responsibility-editor" class="btn btn-sm btn-warning item-edit-responsibility" data-modal-open="asset-responsibility-editor" data-bs-toggle="tooltip" title="{% trans 'Edit responsibility' %}" aria-label="{% trans 'Edit responsibility' %}">{% icon "pencil" %}</a>{% endif %}</dt>
                 <dd>
                     {# The teams as on the location page: code in its colour, then name. Without a team of its own, those of its location. #}
                     {% for team in teams %}<span class="item-team">{% include "inventory/team_badge.html" %} {{ team.group.name }}</span>{% endfor %}
@@ -138,7 +138,7 @@
                     <div class="item-panel-heading item-panel-title-row">
                         <h2 id="asset-notes-heading">{% trans "Notes" %}</h2>
                         {# Like the pencils of a location's fields: only for whoever may change it (a dialog, asset_notes_editor.html). #}
-                        {% if notes_form %}<a class="btn btn-warning item-panel-add" href="#asset-notes-editor" data-field-editor-open="asset-notes-editor" data-bs-toggle="tooltip" title="{% trans 'Edit notes' %}" aria-label="{% trans 'Edit notes' %}">{% icon "pencil" %}</a>{% endif %}
+                        {% if notes_form %}<a class="btn btn-warning item-panel-add" href="#asset-notes-editor" data-modal-open="asset-notes-editor" data-bs-toggle="tooltip" title="{% trans 'Edit notes' %}" aria-label="{% trans 'Edit notes' %}">{% icon "pencil" %}</a>{% endif %}
                     </div>
                     <div class="item-panel-body item-description markdown">{% if object.notes %}{{ object.notes|markdown }}{% else %}<p class="item-muted">{% trans "No notes yet." %}</p>{% endif %}</div>
                 </section>
@@ -148,7 +148,7 @@
                 <section class="item-panel" aria-labelledby="asset-photos-heading">
                     <div class="item-panel-heading item-panel-title-row">
                         <h2 id="asset-photos-heading">{% trans "Photos" %} <span class="item-count">{{ own_images|length|add:item_images_count }}</span></h2>
-                        {% if not object.is_disposed %}{% url 'update_asset' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_quick_open="quick-photo-modal" %}{% endif %}
+                        {% if not object.is_disposed %}{% url 'update_asset' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_modal_open="quick-photo-modal" %}{% endif %}
                     </div>
                     {% if not own_images and not images %}<p class="item-empty item-muted">{% trans "No images" %}</p>{% endif %}
                     <div class="item-gallery" data-gallery-label="{% trans 'Photos' %}" data-close-label="{% trans 'Close photo' %}" data-previous-label="{% trans 'Previous photo' %}" data-next-label="{% trans 'Next photo' %}" data-error-message="{% trans 'Image could not be loaded.' %}" data-retry-label="{% trans 'Try again' %}" data-loading-label="{% trans 'Loading photo…' %}">
@@ -195,7 +195,6 @@
     {# The scripts of the move, notes and logbook dialogs, each once (AssetDetailView.dialog_media). #}
     {# The responsibility's person search comes with the move dialog's scripts (the same permission). #}
     {{ dialog_media.js }}
-    {% if move_form %}<script src="{% static 'inventory/asset_move.js' %}"></script>{% endif %}
     {% if notes_form or responsibility_form %}<script src="{% static 'inventory/location_field_editor.js' %}"></script>{% endif %}
     {% if logbook_form %}<script src="{% static 'inventory/logbook.js' %}"></script>{% endif %}
     {% if not object.is_disposed %}{% slot "asset_detail.scripts" %}{% endif %}

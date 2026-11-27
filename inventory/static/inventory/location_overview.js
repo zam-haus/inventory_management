@@ -428,8 +428,8 @@
         // A confirmed save cannot be cancelled once it has reached the server.
         if (submitting) event.preventDefault();
     });
-    editor.addEventListener('hidden.bs.modal', () => {
-        form.reset();
+    // Closed, the dialog forgets the new photo and the errors (modals.js resets the form).
+    form.addEventListener('reset', () => {
         clearNewPhoto();
         clearErrors();
     });

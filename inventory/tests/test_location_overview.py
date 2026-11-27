@@ -443,7 +443,7 @@ class LocationOverviewTests(TestCase):
         # The pencil follows the name and purpose inside the heading text.
         title = next(e for e in html_elements(parse_html(self.client.get(self.location.get_absolute_url()).content.decode()))
                      if "location-title-name" in dict(e.attributes).get("class", ""))
-        self.assertIn('data-field-editor-open="location-purpose-editor"', str(title))
+        self.assertIn('data-modal-open="location-purpose-editor"', str(title))
 
     def test_lists_and_location_choices_show_the_purpose_first(self):
         child = Location.objects.create(type=self.location.type, parent_location=self.location,

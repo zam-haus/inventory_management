@@ -30,7 +30,7 @@ from .logbook_views import can_view as can_view_logbooks
 from .location_lookup import resolve_location_reference
 from .permissions import (
     QUICK_ITEM_PERMISSIONS, ASSET_CREATE_PERMISSIONS, ItemEditorPermissionMixin, location_deletion_denied,
-    item_conversion_denied, item_conversion_denied_by_permission, location_edit_denied, location_purpose_denied,
+    item_conversion_denied, item_conversion_denied_by_permission, location_edit_denied,
     location_responsibility_denied, content_move_denied, location_move_denied, locations_move_here_denied,
 )
 from .models.asset import inherit_responsible_teams
@@ -400,7 +400,7 @@ class DetailLocationView(DetailView):
         context["move_is_primary"] = self.object.type.category == Category.CONTAINER
         context["move_here_is_primary"] = self.object.type.category == Category.STORAGE_UNIT
         context["edit_denied"] = location_edit_denied(self.request.user, self.object)
-        context["purpose_denied"] = location_purpose_denied(self.request.user, self.object)
+        context["purpose_denied"] = context["edit_denied"]  # the purpose as its other details
         # Who is responsible, in a dialog (location_responsibility_editor.html): by its category.
         context["responsibility_denied"] = location_responsibility_denied(self.request.user, self.object)
         if not self.object.sublocations_denied():

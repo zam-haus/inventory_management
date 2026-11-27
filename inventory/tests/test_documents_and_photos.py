@@ -382,14 +382,14 @@ class QuickActionTests(MediaMixin, AssetFixture, TestCase):
 
     def test_item_page_offers_quick_add_and_asset_plus(self):
         content = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
-        self.assertIn('data-quick-open="quick-photo-modal"', content)
-        self.assertIn('data-quick-open="quick-file-modal"', content)
+        self.assertIn('data-modal-open="quick-photo-modal"', content)
+        self.assertIn('data-modal-open="quick-file-modal"', content)
         self.assertIn(f'action="{reverse("quick_item_photo", args=[self.extinguisher.pk])}"', content)
         self.assertIn(f'href="{reverse("create_asset")}?item={self.extinguisher.pk}" data-bs-toggle="tooltip"', content)
         self.assertNotIn('btn-outline-primary" href="/asset/create', content)
         self.client.logout()
         content = self.client.get(self.extinguisher.get_absolute_url()).content.decode()
-        self.assertNotIn("data-quick-open", content)
+        self.assertNotIn('data-modal-open="quick-', content)
         self.assertNotIn("quick-photo-modal", content)
 
     def test_quick_photo_on_the_item_is_general_and_can_be_primary(self):
@@ -420,7 +420,7 @@ class QuickActionTests(MediaMixin, AssetFixture, TestCase):
 
     def test_asset_page_actions(self):
         content = self.client.get(self.asset.get_absolute_url()).content.decode()
-        self.assertIn("data-move-open", content)
+        self.assertIn('data-modal-open="move-modal"', content)
         self.assertIn(f'action="{reverse("move_asset", args=[self.asset.pk])}"', content)
         self.assertNotIn("Edit or move", content)
         self.assertNotIn(reverse("dispose_asset", args=[self.asset.pk]), content)  # members cannot dispose

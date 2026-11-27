@@ -6,7 +6,8 @@ from django.test import TestCase, override_settings
 
 from ..label_ids import core, qr, services
 from ..label_ids.testing import SETTINGS, InventoryFixture, code, make_id
-from ..location_lookup import location_from_reference, locations_by_code
+from ..codes import locations_by_code
+from ..location_lookup import location_from_reference
 from ..models import Location, LocationFormerCode, LocationType
 
 BASE = "https://inv.zam.haus"

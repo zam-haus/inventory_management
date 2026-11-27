@@ -20,7 +20,7 @@ from dal import autocomplete
 
 from .help_views import help_link
 from .keyboard_layouts import layout_corrections
-from .location_lookup import scan_prefixes
+from .codes import scan_prefixes
 from .permissions import dissolution_step_denied
 from .models import (
     USAGE_LEVEL_DESCRIPTIONS, BarcodeType, Category, Item, ItemBarcode, ItemFile, ItemImage, ItemLocation, Location, LocationType, ChangeLog,

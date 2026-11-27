@@ -111,10 +111,6 @@ class Tree:
         node = self._node(pk)
         return node[3] if node else ""
 
-    def category(self, pk):
-        node = self._node(pk)
-        return node[2] if node else None
-
     def chain(self, pk):
         """pk and its ancestors, nearest first."""
         self._node(pk)  # loads the whole chain at once

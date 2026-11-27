@@ -1048,8 +1048,7 @@
 
     window.ZamMap = {create: create, draw: draw, planLayer: planLayer, load: load, highlight: highlight, reveal: reveal,
         focus: focus, focusAll: focusAll, unselect: unselect, openPopupAbove: openPopupAbove,
-        stackControl: stackControl,
-        filterStacks: filterStacks, layerControl: layerControl, STYLES: STYLES, ITEM_POINT: ITEM_POINT, MARK: CONFIG.mark,
+        layerControl: layerControl, MARK: CONFIG.mark,
         cornerDrawing: cornerDrawing,
         geometry: {metresPerDegree: metresPerDegree, distance: distance, offset: offset, rectangle: rectangle,
             fromCorners: fromCorners, planRotation: planRotation,

@@ -93,7 +93,7 @@
                     <div class="item-panel-heading">
                         <div class="item-panel-title-row">
                             <h2 id="item-photos-heading">{% trans "Photos" %} <span class="item-count">{{ images|length }}</span></h2>
-                            {% url 'update_item' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_quick_open="quick-photo-modal" %}
+                            {% url 'update_item' object.pk as edit_url %}{% add_icon "camera" as plus_icon %}{% action edit_url plus_icon name=_("Add photo") allowed=perms.inventory.add_itemimage classes="btn btn-success item-panel-add" data_modal_open="quick-photo-modal" %}
                         </div>
                         {% if images %}<p class="item-muted">{% trans "Click a photo to enlarge it; click again to close. Use arrow keys or swipe to browse." %}</p>{% endif %}
                     </div>

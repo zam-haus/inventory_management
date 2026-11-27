@@ -1,15 +1,7 @@
-// Quick add of a photo or file on item and asset pages. Without
-// JavaScript the "+" buttons lead to the edit form instead.
+// Quick add of a photo or file on item and asset pages, opened by their "+" buttons (data-modal-open, modals.js).
+// Without JavaScript the "+" buttons lead to the edit form instead.
 (() => {
     if (typeof bootstrap === 'undefined') return;
-    document.querySelectorAll('[data-quick-open]').forEach(button => {
-        const modalElement = document.getElementById(button.dataset.quickOpen);
-        if (!modalElement) return;
-        button.addEventListener('click', event => {
-            event.preventDefault();
-            bootstrap.Modal.getOrCreateInstance(modalElement).show(button);
-        });
-    });
     document.querySelectorAll('form[data-quick-form]').forEach(form => {
         const modalElement = form.closest('.modal');
         const tools = form.querySelector('[data-photo-tools]');
@@ -22,9 +14,9 @@
             editor.attach(input, '');
         });
         modalElement.addEventListener('shown.bs.modal', () => input.focus());
-        modalElement.addEventListener('hidden.bs.modal', () => {
+        // Closed, the dialog forgets the photo (modals.js resets the form).
+        form.addEventListener('reset', () => {
             if (editor) editor.detach();
-            form.reset();
             submit.disabled = false;
         });
         form.addEventListener('submit', async event => {

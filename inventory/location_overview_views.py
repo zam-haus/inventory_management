@@ -10,7 +10,7 @@ from django.views import View
 from .forms import (LocationDescriptionForm, LocationDimensionsForm, LocationOverviewForm, LocationPurposeForm,
                     LocationResponsibilityForm)
 from .models import Location
-from .permissions import location_edit_denied, location_purpose_denied, location_responsibility_denied
+from .permissions import location_edit_denied, location_responsibility_denied
 from .views import DetailLocationView
 
 
@@ -78,7 +78,7 @@ class LocationDimensionsUpdateView(LocationEditView):
 class LocationPurposeUpdateView(LocationEditView):
     form_class = LocationPurposeForm
     fields = ["purpose"]
-    denied = staticmethod(location_purpose_denied)
+    denied = staticmethod(location_edit_denied)  # the purpose as its other details
     success_message = _("Purpose saved.")
     context_name = "purpose"
 

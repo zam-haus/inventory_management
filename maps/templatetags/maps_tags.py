@@ -16,17 +16,6 @@ from ..positions import last_set
 register = template.Library()
 
 
-@register.simple_tag(takes_context=True)
-def map_shape_denied(context, location):
-    """Why the current user may not place `location` on the map ("" if they may)."""
-    return permissions.shape_denied(context["request"].user, location) or ""
-
-
-@register.simple_tag(takes_context=True)
-def map_item_denied(context, asset):
-    return permissions.item_position_denied(context["request"].user, asset) or ""
-
-
 @register.filter
 def new_item_position_denied(user):
     """Why the user may not mark where a new asset is (permissions.new_item_position_denied), or ""."""

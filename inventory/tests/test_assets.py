@@ -207,7 +207,7 @@ class AssetViewTests(AssetFixture, TestCase):
         grant(editor, "change_asset")
         self.client.force_login(editor)
         page = self.client.get(url).content.decode()
-        self.assertIn('data-field-editor-open="asset-notes-editor"', page)
+        self.assertIn('data-modal-open="asset-notes-editor"', page)
         self.assertIn('id="asset-notes-editor"', page)
         self.assertIn("data-markdown-editor", page)  # the Markdown editor in the dialog
         response = self.client.post(reverse("asset_notes_update", args=[self.asset.pk]),

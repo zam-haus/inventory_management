@@ -14,3 +14,20 @@ wget-log
 node_modules/
 **/__pycache__/
 *.py[cod]
+# Print agent configurations hold the agents' tokens (they belong on the agent's computer only)
+*agent_config*.json
+label-agent/
+# Exports and one-off data work (may hold personal data), local notes and tools
+*.tar
+*.tar.gz
+tmp/
+perftest/
+category-import/
+floorplan-import/
+metal-import/
+thumbnail-rename/
+auer-dimensions/
+Pipfile
+Pipfile.lock
+TEMP_Pipfile
+.claude/

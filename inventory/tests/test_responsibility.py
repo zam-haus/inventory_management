@@ -42,7 +42,7 @@ class ResponsibilityTests(TestCase):
 
     def test_storage_furniture_and_building_with_change_location(self):
         self.client.force_login(self.changer)
-        self.assertContains(self.client.get(self.shelf.get_absolute_url()), 'data-field-editor-open="location-responsibility-editor"')
+        self.assertContains(self.client.get(self.shelf.get_absolute_url()), 'data-modal-open="location-responsibility-editor"')
         self.assertRedirects(self.save_teams(self.shelf, self.metal), self.shelf.get_absolute_url(), fetch_redirect_response=False)
         self.assertEqual(list(self.shelf.responsible_teams.all()), [self.metal])
         self.assertEqual(self.save_teams(self.room).status_code, 302)  # none: the teams of the location above
@@ -54,7 +54,7 @@ class ResponsibilityTests(TestCase):
     def test_containers_by_who_may_see_contact_details(self):
         self.client.force_login(self.active)
         page = self.client.get(self.box.get_absolute_url())
-        self.assertContains(page, 'data-field-editor-open="location-responsibility-editor"')
+        self.assertContains(page, 'data-modal-open="location-responsibility-editor"')
         self.assertContains(page, "Ohne eigenes Team sind die von")  # the shelf's, from the room
         self.save_teams(self.box, self.metal)
         self.assertEqual(list(self.box.responsible_teams.all()), [self.metal])
@@ -77,7 +77,7 @@ class ResponsibilityTests(TestCase):
     def test_assets_by_who_may_change_them_and_see_contact_details(self):
         self.client.force_login(self.keeper)
         page = self.client.get(self.unique.get_absolute_url())
-        self.assertContains(page, 'data-field-editor-open="asset-responsibility-editor"')
+        self.assertContains(page, 'data-modal-open="asset-responsibility-editor"')
         self.assertContains(page, "Wie am Standort")
         self.assertRedirects(self.save_unique(responsible_team=self.metal.pk, responsible_user=self.active.pk),
                              self.unique.get_absolute_url(), fetch_redirect_response=False)

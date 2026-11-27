@@ -74,7 +74,8 @@
 })();
 
 // [data-modal-open="<id>"] opens that modal instead of following its link, which stays the
-// fallback without JavaScript.
+// fallback without JavaScript: the one way to open a dialog (a modal's own options, e.g. data-bs-focus="false" for a
+// search field that opens its list outside it, are set on the modal).
 document.addEventListener('click', event => {
     const opener = event.target.closest('[data-modal-open]');
     const modal = opener && document.getElementById(opener.dataset.modalOpen);
@@ -90,9 +91,12 @@ document.addEventListener('click', event => {
 // are reset just after it: read them in a microtask).
 (() => {
     const options = new WeakMap();  // select → the values of its options as the page brought them
-    document.querySelectorAll('.modal select').forEach(select => {
-        options.set(select, new Set([...select.options].map(option => option.value)));
+    const remember = root => root.querySelectorAll('select').forEach(select => {
+        if (!options.has(select)) options.set(select, new Set([...select.options].map(option => option.value)));
     });
+    document.querySelectorAll('.modal').forEach(remember);
+    // Also of dialogs a script makes a modal later (location_field_editor.js), before anything is chosen in them.
+    document.addEventListener('show.bs.modal', event => remember(event.target), true);
 
     document.addEventListener('hidden.bs.modal', event => {
         const modal = event.target;

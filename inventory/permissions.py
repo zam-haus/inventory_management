@@ -105,11 +105,6 @@ def item_conversion_denied(user, item):
     return item_conversion_denied_by_permission(user) or item_conversion_unavailable(item)
 
 
-def location_purpose_denied(user, location):
-    """Why `user` may not change the purpose of `location` on the inventory pages, or None: as for its other details."""
-    return location_edit_denied(user, location)
-
-
 # Who may see contact details (the "active" members) may also say who is responsible for containers and assets.
 INTERNAL_DETAILS_PERMISSION = "inventory.view_internal_details"
 ASSET_RESPONSIBILITY_PERMISSIONS = ("inventory.change_asset", INTERNAL_DETAILS_PERMISSION)

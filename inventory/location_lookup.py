@@ -4,12 +4,6 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from . import codes
-from .codes import locations_by_code, reserved_by_code, scan_prefixes
-from .models import Location
-
-__all__ = ["NotActivated", "location_by_code", "location_from_found", "location_from_label_id",
-           "location_from_reference", "locations_by_code", "reserved_by_code", "resolve_location_reference",
-           "scan_prefixes"]
 
 
 class NotActivated(ValidationError):
@@ -21,27 +15,10 @@ class NotActivated(ValidationError):
         self.location = location
 
 
-def location_by_code(code):
-    """The one location with this code (see locations_by_code); raises Location.DoesNotExist or
-    Location.MultipleObjectsReturned."""
-    found = locations_by_code(code)
-    if len(found) > 1:
-        raise Location.MultipleObjectsReturned
-    if not found:
-        raise Location.DoesNotExist
-    return found[0]
-
-
 def location_from_found(found):
     """The location a reading (codes.Found) names: directly, or by the location's label ID; else None."""
     if found.kind == codes.LOCATION:
         return found.location
-    return codes.label_id_location(found)
-
-
-def location_from_label_id(value):
-    """The location an assigned label ID (typed, or the URL in its QR code) belongs to, or None."""
-    found = codes.resolve_code(value)
     return codes.label_id_location(found)
 
 
