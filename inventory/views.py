@@ -395,7 +395,7 @@ class DetailLocationView(DetailView):
         context["purpose_denied"] = location_purpose_denied(self.request.user, self.object)
         # Who is responsible, in a dialog (location_responsibility_editor.html): by its category.
         context["responsibility_denied"] = location_responsibility_denied(self.request.user, self.object)
-        if not self.object.type.no_sublocations:
+        if not self.object.sublocations_denied():
             context["numbering_types"] = [kind.name for kind, _source in self.object.numbering_types()]
             context["container_types"] = [kind.name for kind in self.object.container_types()]
         # One panel per category of sub-locations (LocationLists.sub_locations: all below it, those right below it, or
@@ -443,7 +443,7 @@ class DetailLocationView(DetailView):
         if self.request.user.has_perm("inventory.change_location"):
             if self.object.type.moveable:
                 context["move_form"] = forms.LocationMoveForm(instance=self.object, initial={"id": self.object.pk})
-            if not self.object.type.no_sublocations:
+            if not self.object.sublocations_denied():
                 context["move_here_form"] = forms.LocationsMoveHereForm(dialog=True)
         return context
 
@@ -560,8 +560,8 @@ class LocationsMoveHereView(PermissionRequiredMixin, View):
 
     def get_parent(self, pk):
         parent = get_object_or_404(models.Location.active.select_related("type"), pk=pk)
-        if parent.type.no_sublocations:
-            raise PermissionDenied(_("This location cannot contain sub-locations."))
+        if denied := parent.sublocations_denied():
+            raise PermissionDenied(denied)
         return parent
 
     def get(self, request, pk):
@@ -1041,7 +1041,7 @@ class StructureOverviewView(TemplateView):
 
 class ParentLocationAutocompleteView(LocationResults, autocomplete.Select2QuerySetView):
     def get_queryset(self):
-        queryset = models.Location.active.filter(type__no_sublocations=False).select_related(
+        queryset = models.Location.active.filter(models.Location.HOLDS_SUBLOCATIONS).select_related(
             "type", "parent_location__type")  # their icons
         try:
             moved = models.Location.objects.select_related("type").get(pk=int(self.forwarded.get("id")))

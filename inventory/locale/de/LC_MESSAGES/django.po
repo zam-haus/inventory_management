@@ -535,6 +535,11 @@ msgstr "Standort nicht gefunden."
 msgid "This location cannot contain sub-locations."
 msgstr "Dieser Standort kann keine Unterstandorte enthalten."
 
+#: inventory/models/location.py
+#, python-format
+msgid "“%(location)s” cannot contain sub-locations."
+msgstr "„%(location)s“ kann keine Unterstandorte enthalten."
+
 msgid "Moving is disabled for this location type."
 msgstr "Das Bewegen ist für diesen Standorttyp deaktiviert."
 

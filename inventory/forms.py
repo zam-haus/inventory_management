@@ -897,7 +897,7 @@ class DissolveLocationForm(Form):
                 self.fields[key + "_delete"].widget.attrs["title"] = delete_denied
             queryset = destinations
             if row["kind"] == "location":
-                queryset = queryset.exclude(pk=row["object"].pk).filter(type__no_sublocations=False)
+                queryset = queryset.exclude(pk=row["object"].pk).filter(Location.HOLDS_SUBLOCATIONS)
             self.fields[key + "_destination"] = destination_field(queryset)
             if not can_move:
                 self.fields[key + "_destination"].widget.attrs["data-move-forbidden"] = "true"
@@ -981,7 +981,7 @@ class ContainerActivationForm(ModelForm):
     parent_location = ModelChoiceField(
         label=_("Where is it now?"),
         help_text=_("Search by location name or code, or scan the label of the location it is in."),
-        queryset=Location.active.filter(type__no_sublocations=False),
+        queryset=Location.active.all(),  # Location.clean: whether it can hold it
         widget=LocationSelect(url="parent_location_autocomplete",
                               attrs={"data-placeholder": _("Search for a location…")}),
     )
@@ -999,7 +999,7 @@ class LocationMoveForm(ModelForm):
     parent_location = ModelChoiceField(
         label=_("Destination"),
         help_text=_("Search by location name or identifier and select the new parent location."),
-        queryset=Location.active.filter(type__no_sublocations = False),
+        queryset=Location.active.all(),  # Location.clean: whether it can hold it
         widget=LocationSelect(
             url='parent_location_autocomplete',
             forward=['id'],

@@ -88,6 +88,16 @@ separates the short names in the full path (`locatable_identifier`, `HH+0.MSL.R3
 the location above it, a dot and its short name, also where a type has codes of its own (a box `K12` at
 `HH+0.MSL.R303.K12`). Lists, counts and the search below a location find what is below it by that path.
 
+Where a location may go is checked in one place, `Location.clean`, for every way it gets a parent (forms, the
+admin, moving, "Move here", dissolving):
+
+* into a location whose type holds only items (`LocationType.no_sublocations`, e.g. boxes): never
+  (`Location.sublocations_denied`, which also hides "Move here" and adding sub-locations; lists to choose a parent
+  from filter by `Location.HOLDS_SUBLOCATIONS`);
+* short names are unique among siblings, and among all locations of unique types; **names** are unique among
+  siblings (ignoring capital letters; deleted ones do not count), not beyond: the staircase is "Treppenhaus 1" on
+  every level.
+
 * Another spelling of the code (`/location/r303.A`) goes on to the page (301).
 * A former code goes on to the location's current code (301) with a notice: the link names the former code,
   a label with it should be printed anew.

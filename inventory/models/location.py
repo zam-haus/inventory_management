@@ -829,6 +829,8 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
                 raise ValidationError(
                     {"parent_location": _("Location tree may not contain cycles.")}
                 )
+        if self.parent_location and (denied := self.parent_location.sublocations_denied()):
+            raise ValidationError({"parent_location": denied})
 
         # ensure uniqueness on short_name and name per type, if type demands it
         if self.type.unique:
@@ -838,10 +840,7 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
                 raise ValidationError(
                     {"short_name": _("Short name must be unique, as defined by type.")}
                 )
-            if self.short_name in unique_locs.values_list("name", flat=True):
-                raise ValidationError(
-                    {"name": _("Name must be unique, as defined by type.")}
-                )
+            # Names need not be: the staircase is "Treppenhaus 1" on every level.
 
         # ensure uniqueness on short_name and name per parent
         if self.parent_location:
@@ -855,7 +854,7 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
                         "short_name": _("Short name must be unique among all sibling locations.")
                     }
                 )
-            if self.short_name in sibling_locs.values_list("name", flat=True):
+            if sibling_locs.filter(is_deleted=False, name__iexact=self.name).exists():
                 raise ValidationError(
                     {"name": _("Name must be unique among all sibling locations.")}
                 )
@@ -992,9 +991,20 @@ class Location(SoftDeleteModel, ComputedFieldsModel):
         return next((node for node in self._self_and_ancestors()
                      if node.pk and node.number_ranges.filter(type=location_type).exists()), None)
 
+    # The locations that can hold sub-locations (sublocations_denied), for lists to choose a parent from.
+    HOLDS_SUBLOCATIONS = models.Q(type__no_sublocations=False)
+
+    def sublocations_denied(self):
+        """Why nothing can be put into this location as its sub-location (its type holds only items), or None. The
+        one rule for every way a location gets a parent: clean() checks it, lists of parents filter by
+        HOLDS_SUBLOCATIONS."""
+        if self.type.no_sublocations:
+            return _("“%(location)s” cannot contain sub-locations.") % {"location": self.name}
+        return None
+
     def container_types(self):
         """Container types that can be added here with the next number (LocationType.numbered_containers)."""
-        if self.type.no_sublocations:
+        if self.sublocations_denied():
             return []
         return list(LocationType.numbered_containers())
 

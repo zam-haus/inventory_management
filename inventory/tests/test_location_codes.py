@@ -75,7 +75,7 @@ class FormerCodeTests(CodeTypesMixin, TestCase):
         # Neither as a reserved number nor as a new short name.
         self.assertNotIn("R301", [short for _n, _name, short in self.room.free_numbers(self.shelf_type)])
         self.assertIn(301, LocationNumberRange.unavailable(self.shelf_type, 301, 301))
-        new = Location(type=self.shelf_type, name="Regal 301", short_name="R301", parent_location=self.room)
+        new = Location(type=self.shelf_type, name="Regal neu", short_name="R301", parent_location=self.room)
         with self.assertRaisesMessage(ValidationError, "R301"):
             new.full_clean(exclude=["unique_identifier", "locatable_identifier", "descriptive_identifier"])
         other = Location.objects.create(type=self.shelf_type, name="Regal 302", short_name="R302",
@@ -160,7 +160,7 @@ class CodesIgnoringCaseTests(CodeTypesMixin, TestCase):
 
     def test_former_codes_ignore_case_too(self):
         self.rename(self.shelf, "R399")
-        self.assertRefused(Location(type=self.shelf_type, name="Regal 301", short_name="r301", parent_location=self.room),
+        self.assertRefused(Location(type=self.shelf_type, name="Regal neu", short_name="r301", parent_location=self.room),
                            "was used before")
         self.assertEqual(taken_location_codes(["r301", "R302", "r399"]), {"r301", "r399"})
         with self.assertRaises(ValidationError):
@@ -220,3 +220,54 @@ class CompartmentNameTests(CodeTypesMixin, TestCase):
         self.assertEqual(self.shelf.children.get(short_name="a").descriptive_identifier,
                          "Halle [HAL] Regal 301 Leim [R301] Regal 301 Leim Fach a [a]")
         self.assertEqual(self.shelf.children.get(short_name="b").name, "Ebene B")
+
+
+@override_settings(LANGUAGE_CODE="en")
+class ParentAndNameRuleTests(CodeTypesMixin, TestCase):
+    """Location.clean, the one place for the rules of every way a location gets a parent (forms, admin, moves): a
+    location of a type that holds only items takes no sub-locations; names are unique among siblings."""
+    EXCLUDE = ["unique_identifier", "locatable_identifier", "descriptive_identifier"]
+
+    def setUp(self):
+        self.box_type = LocationType.objects.create(name="Kiste", unique=True, moveable=True, category="container",
+                                                    no_sublocations=True)
+        self.box = Location.objects.create(type=self.box_type, name="Kiste 1", short_name="K1",
+                                           parent_location=self.shelf)
+
+    def test_a_location_that_holds_only_items_takes_no_sub_locations(self):
+        other = Location(type=self.box_type, name="Kiste 2", short_name="K2", parent_location=self.box)
+        with self.assertRaisesMessage(ValidationError, "“Kiste 1"):
+            other.full_clean(exclude=self.EXCLUDE)
+        other.parent_location = self.shelf
+        other.full_clean(exclude=self.EXCLUDE)
+        self.assertIsNotNone(self.box.sublocations_denied())
+        self.assertIsNone(self.shelf.sublocations_denied())
+        self.assertNotIn(self.box, Location.active.filter(Location.HOLDS_SUBLOCATIONS))
+
+    def test_the_move_dialog_says_why(self):
+        self.client.force_login(self.member)
+        other = Location.objects.create(type=self.box_type, name="Kiste 2", short_name="K2", parent_location=self.shelf)
+        response = self.client.post(reverse("location_move", args=[other.pk]),
+                                    {"parent_location": self.box.pk, "id": other.pk})
+        self.assertContains(response, "cannot contain sub-locations")
+        other.refresh_from_db()
+        self.assertEqual(other.parent_location, self.shelf)
+
+    def test_names_are_unique_among_siblings(self):
+        for name in ("Kiste 1", "kiste 1"):
+            with self.subTest(name=name):
+                with self.assertRaisesMessage(ValidationError, "Name must be unique among all sibling locations"):
+                    Location(type=self.box_type, name=name, short_name="K2",
+                             parent_location=self.shelf).full_clean(exclude=self.EXCLUDE)
+        # elsewhere, and in place of a deleted one: yes
+        Location(type=self.box_type, name="Kiste 1", short_name="K2", parent_location=self.room).full_clean(
+            exclude=self.EXCLUDE)
+        self.box.delete()
+        Location(type=self.box_type, name="Kiste 1", short_name="K2", parent_location=self.shelf).full_clean(
+            exclude=self.EXCLUDE)
+
+    def test_names_of_unique_types_may_repeat_on_other_levels(self):
+        """The staircase is "Treppenhaus 1" on every level; only the codes are unique."""
+        level = Location.objects.create(type=self.room_type, name="Ebene 2", short_name="E2")
+        Location(type=self.room_type, name="Halle", short_name="HAL2", parent_location=level).full_clean(
+            exclude=self.EXCLUDE)

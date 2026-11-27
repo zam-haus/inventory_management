@@ -133,8 +133,8 @@ class DissolutionPlan:
             if kind == "location":
                 if not self.locations[pk].type.moveable:
                     raise ValidationError(_("Moving is disabled for this location type."))
-                if self.locations[destination].type.no_sublocations:
-                    raise ValidationError(_("This destination cannot contain sub-locations."))
+                if denied := self.locations[destination].sublocations_denied():
+                    raise ValidationError(denied)
                 parents[pk] = destination
                 moved_locations.add(pk)
             else:

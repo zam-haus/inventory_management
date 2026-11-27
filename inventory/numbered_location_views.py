@@ -144,7 +144,7 @@ class NumberedLocationCreateView(PermissionRequiredMixin, FormView):
 
     def kinds(self):
         kinds = [kind for kind, _source in self.parent.numbering_types()]
-        if self.parent.type.no_sublocations or not kinds:
+        if self.parent.sublocations_denied() or not kinds:
             raise PermissionDenied
         return kinds
 
@@ -416,7 +416,7 @@ class SublocationAddView(PermissionRequiredMixin, FormView):
 
     def dispatch(self, request, *args, **kwargs):
         self.parent = get_object_or_404(Location.active.select_related("type__sublocation_type"), pk=kwargs["pk"])
-        if self.parent.type.sublocation_type is None or self.parent.type.no_sublocations:
+        if self.parent.type.sublocation_type is None or self.parent.sublocations_denied():
             raise Http404
         return super().dispatch(request, *args, **kwargs)
 
