@@ -14,9 +14,8 @@ imports it (a test checks this), it hooks into the logbook page (slot `logbook.e
    scanned from the label with the tester's QR scanner (the QR code holds `HTTPS://I.ZAM.HAUS/<ID>`; a scanner set to
    another keyboard layout is recognized, see [codes](label-ids.md#codes-what-counts-where)), choose a template or
    procedure and save the result.
-3. **The result goes into the logbook** by itself, when the inventory fetches the device's database (every
-   `TEST_EQUIPMENT_FETCH_CRONTAB`, or *Fetch now*), or when the file is uploaded on the page *Test device results*
-   (link on the logbook page): an inspection of the device's topic (*DGUV V3*) with OK or *Defect found*, the
+3. **The result goes into the logbook** by itself, when someone fetches the device's database (*Fetch now*) or
+   uploads the file on the page *Test device results* (link on the logbook page); nothing is fetched by itself: an inspection of the device's topic (*DGUV V3*) with OK or *Defect found*, the
    interval the device has for it, and a text with every step, value and limit, and the visual inspection as a
    checklist. A defect tells the people responsible right away, as any defect does.
 
@@ -39,8 +38,11 @@ one active account has (`services.ACCOUNT_IDENTIFIERS`).
     not), the file names no tester, the asset was removed, the test is dated in the future. Settle: choose the result,
     enter the tester.
   - Either can be **ignored**, with a reason (a trial run, a device not in the inventory).
-  - Results of an automatic fetch that wait for someone are mailed to `TEST_EQUIPMENT_REPORT_EMAIL`, with a link,
-    never with who tested.
+  - Who fetched or uploaded sees the report right away; nothing is mailed.
+- One import of a device at a time (its row is locked: an upload and *Fetch now* at once wait for each other), all of
+  it or nothing: an import that fails on the way changes nothing and is listed with its error, as is a file the
+  adapter fails on. A result is settled under a lock and read anew first, so one settled meanwhile (an import, a
+  second click) never gives a second logbook entry.
 - A hint without stopping the import: the test device says the device is private property, the inventory says it is
   ZAM's.
 
@@ -83,7 +85,8 @@ Setting it up:
 3. The password goes into the environment, never into the database: `TEST_EQUIPMENT_SECRETS='{"benning": "…"}'`.
 4. `manage.py test_equipment_fetch --device "ST 760+" --show-host-key`; compare the key with the device and enter it
    in the admin (only that key is accepted afterwards). `--list` shows what the device offers.
-5. Tick *fetch regularly*. The server must reach the device's address.
+5. The server must reach the device's address; *Fetch now* on the page (or `manage.py test_equipment_fetch`) fetches
+   what is new.
 
 Without SFTP, upload the `.db` file from the SD card or USB stick on the page (a backup does no harm).
 
@@ -106,7 +109,7 @@ the import independent of BENNING.
 | Admins | add test devices; see imports and results (read only) |
 
 Who tested is personal data of members. It is kept with a result only while it is open, then only in the logbook
-entry (shown there as any performer: with `inventory.view_changelog_actor`); the page and the mails never show it.
+entry (shown there as any performer: with `inventory.view_changelog_actor`); the page never shows it.
 Nothing of the app is in the [public data export](data-export.md).
 
 ## Settings
@@ -114,6 +117,4 @@ Nothing of the app is in the [public data export](data-export.md).
 | Setting | Default | |
 |---|---|---|
 | `TEST_EQUIPMENT_SECRETS` | `{}` | passwords by the name a device's *password entry* gives, as JSON |
-| `TEST_EQUIPMENT_FETCH_CRONTAB` | `*/10 * * * *` | when devices that fetch regularly are asked (cron, local time) |
-| `TEST_EQUIPMENT_REPORT_EMAIL` | `LOGBOOK_FALLBACK_EMAIL` | who is told about results that wait for someone |
 | `LOGBOOK_ELECTRICAL_TOPIC` | `DGUV V3` | the topic of the duty the question *Electrical device with a mains plug?* starts |

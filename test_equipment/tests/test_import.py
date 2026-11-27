@@ -61,7 +61,7 @@ def grant(user, *names):
         user.user_permissions.add(Permission.objects.get(content_type__app_label=app, codename=codename))
 
 
-@override_settings(**SETTINGS, TEST_EQUIPMENT_REPORT_EMAIL="pruefung@example.org")
+@override_settings(**SETTINGS)
 class ImportTests(InventoryFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -201,6 +201,34 @@ class ImportTests(InventoryFixture, TestCase):
         self.assertIn("not a database", run.error)
         self.assertFalse(ImportedResult.objects.exists())
 
+    def test_a_result_settled_meanwhile_gives_no_second_entry(self):
+        """An import's look at open results and someone settling it on the page at the same time, or a second
+        click: the result is read anew under a lock, and one settled meanwhile stays as it is."""
+        reserved = make_id("M3P2R")
+        self.run_import(self.benning, self.benning_file(ident=f"HTTPS://I.ZAM.HAUS/{reserved.code}"))
+        stale = ImportedResult.objects.get()  # as the page loaded it: open
+        label_services.claim(reserved.code, Asset.objects.create(item=self.grinder, location=self.location), None)
+        services.settle(ImportedResult.objects.get(pk=stale.pk))  # the other one settles it first
+        services.settle(stale, user=self.tester)
+        self.assertEqual(LogbookEntry.objects.count(), 1)
+        self.assertEqual(stale.state, ImportedResult.State.IMPORTED)  # updated in place
+
+    def test_an_adapter_that_fails_on_a_file_is_recorded(self):
+        with mock.patch.object(services, "read", side_effect=ValueError("could not convert string to float")):
+            run = self.run_import(self.benning, self.benning_file())
+        self.assertIn("ValueError", run.error)
+        self.assertIsNotNone(run.finished_at)
+        self.assertFalse(ImportedResult.objects.exists())
+
+    def test_an_import_that_fails_changes_nothing(self):
+        with mock.patch.object(services, "_entry", side_effect=RuntimeError("broken")):
+            run = self.run_import(self.benning, self.benning_file())
+        self.assertIn("changed nothing", run.error)
+        self.assertFalse(ImportedResult.objects.exists())
+        self.assertFalse(LogbookEntry.objects.exists())
+        run = self.run_import(self.benning, self.benning_file())  # and can be done again
+        self.assertEqual(run.counts["imported"], 1)
+
     def test_never_in_the_public_export(self):
         for model in ("testdevice", "importrun", "importedresult", "importfault"):
             self.assertIn(f"test_equipment.{model}", EXCLUDED_MODELS)
@@ -322,15 +350,14 @@ class FakeSFTP:
         shutil.copyfile(FIXTURE, local)
 
 
-@override_settings(**SETTINGS, TEST_EQUIPMENT_REPORT_EMAIL="pruefung@example.org",
-                   TEST_EQUIPMENT_SECRETS={"benning": "secret"})
+@override_settings(**SETTINGS, TEST_EQUIPMENT_SECRETS={"benning": "secret"})
 class FetchTests(InventoryFixture, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.create_inventory()
         cls.device = TestDevice.objects.create(name="ST 760+", adapter="benning_st7xx", transport="sftp",
                                                host="10.0.0.2", username="inventar", secret_name="benning",
-                                               host_key="ssh-rsa AAAA", fetch_enabled=True)
+                                               host_key="ssh-rsa AAAA")
 
     def fake(self, files, **kwargs):
         self.sftp = FakeSFTP(files, **kwargs)
@@ -371,10 +398,7 @@ class FetchTests(InventoryFixture, TestCase):
         self.device.refresh_from_db()
         self.assertEqual(self.device.fetched_files, {"ZAM Test.db": "80896:1"})
         self.assertIsNotNone(self.device.last_reached_at)
-        # Unmatched ("Test1"): told by mail, without who tested.
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("is not a label of the inventory", mail.outbox[0].body)
-        self.assertNotIn("Prüfer A", mail.outbox[0].body)
+        self.assertEqual(len(mail.outbox), 0)  # fetched when asked: the page shows what waits, no mail
         with self.fake(files):
             self.assertEqual(services.fetch(self.device), [])  # unchanged: not fetched again
         with self.fake({**files, "ZAM Test.db": (80896, 2, False)}):
@@ -387,6 +411,13 @@ class FetchTests(InventoryFixture, TestCase):
         self.device.refresh_from_db()
         self.assertEqual((self.device.last_fetch_error, self.device.last_reached_at), ("", None))
         self.assertIsNotNone(self.device.last_fetch_at)
+
+    def test_unexpected_errors_are_kept_with_the_device_too(self):
+        with mock.patch.object(SFTP, "connect", side_effect=KeyError("tree")):
+            with self.assertRaises(TransportError):
+                services.fetch(self.device)
+        self.device.refresh_from_db()
+        self.assertIn("KeyError", self.device.last_fetch_error)
 
     def test_errors_are_kept_with_the_device(self):
         with mock.patch.object(SFTP, "connect", side_effect=TransportError("refused the password")):

@@ -23,7 +23,7 @@ class TestDeviceForm(forms.ModelForm):
 @admin.register(TestDevice)
 class TestDeviceAdmin(admin.ModelAdmin):
     form = TestDeviceForm
-    list_display = ("name", "adapter", "transport", "fetch_enabled", "last_reached_at", "last_fetch_error")
+    list_display = ("name", "adapter", "transport", "last_reached_at", "last_fetch_error")
     readonly_fields = ("last_reached_at", "last_fetch_at", "last_fetch_error")
     autocomplete_fields = ("asset",)
     fieldsets = (
@@ -32,7 +32,7 @@ class TestDeviceAdmin(admin.ModelAdmin):
             "description": _("The password is never kept here: set it in TEST_EQUIPMENT_SECRETS under the name in "
                              "“password entry”. The host key comes from “manage.py test_equipment_fetch "
                              "--show-host-key”; compare it with the device before entering it."),
-            "fields": ("transport", "host", "port", "username", "secret_name", "host_key", "path", "fetch_enabled",
+            "fields": ("transport", "host", "port", "username", "secret_name", "host_key", "path",
                        "last_reached_at", "last_fetch_at", "last_fetch_error")}),
     )
 

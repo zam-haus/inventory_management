@@ -187,10 +187,6 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "fetch_enabled",
-                    models.BooleanField(default=False, verbose_name="fetch regularly"),
-                ),
-                (
                     "last_reached_at",
                     models.DateTimeField(
                         blank=True,

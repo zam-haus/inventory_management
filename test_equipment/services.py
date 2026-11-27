@@ -28,7 +28,7 @@ from inventory.models import ChangeLog, LabelId, LogbookEntry
 
 from . import report
 from .adapters.base import DeviceBusy, Fault, FormatError, Result
-from .models import ImportedResult, ImportFault, ImportRun
+from .models import ImportedResult, ImportFault, ImportRun, TestDevice
 
 logger = logging.getLogger(__name__)
 State = ImportedResult.State
@@ -112,17 +112,38 @@ def read(device, path):
                                            or datetime.datetime.min))
 
 
+def failed_run(device, path, *, source, file_name, user, error):
+    return ImportRun.objects.create(device=device, source=source, file_name=file_name, sha256=sha256(path),
+                                    started_by=user, error=error, finished_at=timezone.now(), counts={})
+
+
 def import_file(device, path, *, source, file_name=None, user=None):
     """Reads one file of the device and imports what is new (see the module). Returns the ImportRun with its counts.
-    A file of another format is recorded as a run with its error; DeviceBusy (caught half written) is raised, and
-    nothing is recorded."""
+    A file that cannot be read (another format, or the adapter fails on it) is recorded as a run with its error;
+    DeviceBusy (caught half written) is raised, and nothing is recorded. One import of a device at a time (its row is
+    locked), so the same file uploaded and fetched at once never gives a result twice; all of it or nothing."""
     file_name = file_name or Path(path).name
+    failed = lambda error: failed_run(device, path, source=source, file_name=file_name, user=user, error=error)
     try:
         items = read(device, path)
-    except FormatError as error:
-        return ImportRun.objects.create(device=device, source=source, file_name=file_name, sha256=sha256(path),
-                                        started_by=user, error=str(error), finished_at=timezone.now(),
-                                        counts={})
+    except (FormatError, DeviceBusy) as error:
+        if isinstance(error, DeviceBusy):
+            raise
+        return failed(str(error))
+    except Exception as error:  # the adapter did not expect something in the file: kept with the run, not lost
+        logger.exception("%s: reading %s failed", device, file_name)
+        return failed(_("The file could not be read (%(error)s).") % {"error": f"{type(error).__name__}: {error}"})
+    try:
+        with transaction.atomic():
+            TestDevice.objects.select_for_update().filter(pk=device.pk).first()
+            return _import_items(device, items, path, source=source, file_name=file_name, user=user)
+    except Exception as error:
+        logger.exception("%s: importing %s failed", device, file_name)
+        return failed(_("The import failed and changed nothing (%(error)s).") % {
+            "error": f"{type(error).__name__}: {error}"})
+
+
+def _import_items(device, items, path, *, source, file_name, user):
     run = ImportRun.objects.create(device=device, source=source, file_name=file_name, sha256=sha256(path),
                                    started_by=user)
     counts = dict.fromkeys(("new", "known", "imported", "unmatched", "faulty", "differing", "unreadable"), 0)
@@ -164,7 +185,18 @@ def _json(value):
 
 def settle(result, *, asset=None, passed=None, tester=None, user=None):
     """Tries to put an open result into its asset's logbook; else leaves it open with the reason (state, problem).
-    `asset`, `passed` and `tester` are what someone settling it chose (on the page); otherwise the result's own."""
+    `asset`, `passed` and `tester` are what someone settling it chose (on the page); otherwise the result's own.
+    The result is locked and read anew first: one settled meanwhile (another import, a second click) stays as it is,
+    so a result never gives two logbook entries. `result` is updated in place."""
+    with transaction.atomic():
+        ImportedResult.objects.select_for_update().filter(pk=result.pk).first()
+        result.refresh_from_db()
+        if not result.is_open:
+            return result
+        return _settle(result, asset=asset, passed=passed, tester=tester, user=user)
+
+
+def _settle(result, *, asset, passed, tester, user):
     if asset is not None:
         result.asset = asset
         result.problem = ""
@@ -246,9 +278,9 @@ def ignore(result, user, note):
 
 
 def fetch(device):
-    """Fetches the device's changed result files (its transport) and imports them. Returns the runs, or None if the
-    device cannot be reached now (normal: only noted); other errors are kept with the device (last_fetch_error) and
-    raised."""
+    """Fetches the device's changed result files (its transport) and imports them, when someone asks (Fetch now, the
+    management command). Returns the runs, or None if the device cannot be reached now (normal: only noted); other
+    errors are kept with the device (last_fetch_error) and raised as TransportError."""
     from .transports.base import TransportError, Unreachable
     import tempfile
 
@@ -268,6 +300,11 @@ def fetch(device):
             device.last_fetch_error = str(error)
             device.save(update_fields=["last_fetch_at", "last_fetch_error"])
             raise
+        except Exception as error:  # unexpected: shown like a transport error, with the device and on the page
+            logger.exception("%s: fetching failed", device)
+            device.last_fetch_error = _("Fetching failed (%(error)s).") % {"error": f"{type(error).__name__}: {error}"}
+            device.save(update_fields=["last_fetch_at", "last_fetch_error"])
+            raise TransportError(device.last_fetch_error) from error
         device.last_reached_at = timezone.now()
         device.last_fetch_error = ""
         known = dict(device.fetched_files or {})
@@ -281,6 +318,4 @@ def fetch(device):
             known[fetched.name] = fetched.fingerprint
         device.fetched_files = known
         device.save(update_fields=["last_fetch_at", "last_reached_at", "last_fetch_error", "fetched_files"])
-    for run in runs:
-        report.mail_open_results(run, list(run.results.filter(state__in=ImportedResult.OPEN_STATES)))
     return runs

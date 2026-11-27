@@ -1,8 +1,6 @@
 """The text an imported result gets in the logbook (Markdown, in the site's language), from its neutral data
-(adapters.base.Result.as_data); and the mail about results that need someone."""
+(adapters.base.Result.as_data)."""
 from django.conf import settings
-from django.core.mail import send_mail
-from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 
@@ -60,27 +58,3 @@ def protocol(data, file_name="", run=None, chosen=None):
             lines.extend(["", "_" + _("Imported from “%(file)s” (test device import #%(run)s).") % {
                 "file": file_name, "run": run.pk if run is not None else "–"} + "_"])
         return "\n".join(lines)
-
-
-def recipients():
-    return [address.strip() for address in (settings.TEST_EQUIPMENT_REPORT_EMAIL or "").split(",") if address.strip()]
-
-
-def mail_open_results(run, results):
-    """Tells TEST_EQUIPMENT_REPORT_EMAIL about results of an automatic fetch that need someone (no asset found, or
-    to be checked), with a link to them; never who tested."""
-    addresses = recipients()
-    if not results or not addresses:
-        return
-    with translation.override(settings.LANGUAGE_CODE):
-        url = settings.DEFAULT_URL.rstrip("/") + reverse("test_equipment:run", args=[run.pk])
-        subject = _("%(count)d test results from %(device)s need someone") % {"count": len(results),
-                                                                           "device": run.device}
-        lines = [_("These results could not go into a logbook by themselves:"), ""]
-        for result in results:
-            lines.append(f"- {result.occurred_at:%Y-%m-%d %H:%M} {result.ident or '—'}"
-                         f"{' (' + result.description + ')' if result.description else ''}: {result.problem}")
-        lines.extend(["", _("Settle them here: %(url)s") % {"url": url}])
-        body = "\n".join(lines)
-    for address in addresses:
-        send_mail(subject, body, None, [address], fail_silently=True)

@@ -23,7 +23,6 @@
             </div>
             <div class="small text-muted">
                 {% if device.transport %}
-                    {% if device.fetch_enabled %}{% trans "Fetches regularly." %}{% else %}{% trans "Fetches only when asked." %}{% endif %}
                     {% if device.last_reached_at %}{% blocktrans with when=device.last_reached_at|date:"SHORT_DATETIME_FORMAT" %}Last reached {{ when }}.{% endblocktrans %}{% else %}{% trans "Not reached yet." %}{% endif %}
                 {% else %}{% trans "Its files are uploaded." %}{% endif %}
             </div>

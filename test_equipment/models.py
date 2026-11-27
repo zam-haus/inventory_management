@@ -36,7 +36,6 @@ class TestDevice(models.Model):
         help_text=_("As “type base64”, e.g. from “manage.py test_equipment_fetch --show-host-key”, checked on the "
                     "device. Only this key is accepted."))
     path = models.CharField(_("folder"), max_length=200, blank=True, help_text=_("Empty: the first folder it shows."))
-    fetch_enabled = models.BooleanField(_("fetch regularly"), default=False)
     last_reached_at = models.DateTimeField(_("last reached"), null=True, blank=True, editable=False)
     last_fetch_at = models.DateTimeField(_("last tried"), null=True, blank=True, editable=False)
     last_fetch_error = models.TextField(_("last error"), blank=True, editable=False)

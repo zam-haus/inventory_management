@@ -417,14 +417,9 @@ LOGBOOK_DIGEST_CRONTAB = os.getenv("LOGBOOK_DIGEST_CRONTAB", "0 7 * * 1")
 CELERY_BEAT_SCHEDULE["logbook-digest"] = {"task": "inventory.logbook.send_digest",
                                           "schedule": cron_schedule(LOGBOOK_DIGEST_CRONTAB)}
 # Test devices (docs/test-equipment.md): their passwords by the name a device names (TestDevice.secret_name), as
-# JSON, e.g. TEST_EQUIPMENT_SECRETS='{"benning": "…"}'; never kept in the database. How often devices that fetch
-# regularly are asked for new results (cron line, local time), and who is told about results that need someone
-# (unmatched or to be checked; default: LOGBOOK_FALLBACK_EMAIL; addresses separated by commas).
+# JSON, e.g. TEST_EQUIPMENT_SECRETS='{"benning": "…"}'; never kept in the database. Results are fetched only when
+# someone asks (Fetch now), like a file is uploaded.
 TEST_EQUIPMENT_SECRETS = json.loads(os.getenv("TEST_EQUIPMENT_SECRETS", "{}") or "{}")
-TEST_EQUIPMENT_FETCH_CRONTAB = os.getenv("TEST_EQUIPMENT_FETCH_CRONTAB", "*/10 * * * *")
-TEST_EQUIPMENT_REPORT_EMAIL = os.getenv("TEST_EQUIPMENT_REPORT_EMAIL", "") or LOGBOOK_FALLBACK_EMAIL
-CELERY_BEAT_SCHEDULE["test-equipment-fetch"] = {"task": "test_equipment.tasks.fetch_all",
-                                                "schedule": cron_schedule(TEST_EQUIPMENT_FETCH_CRONTAB)}
 # Embedded images no Markdown text refers to any more (docs/markdown.md), at night.
 CELERY_BEAT_SCHEDULE["markdown-unused-images"] = {"task": "inventory.markdown.remove_unused_images",
                                                   "schedule": cron_schedule("30 3 * * *")}
