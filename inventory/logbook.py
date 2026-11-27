@@ -19,7 +19,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext, gettext_lazy as _
 
 from accounts.models import Team, email_addresses
-from .models import Location, LogbookEntry, LogbookTemplate, Asset
+from .models import Location, LocationType, LogbookEntry, LogbookTemplate, Asset
 from .models.logbook import normalize_topic
 
 Kind, Result = LogbookEntry.Kind, LogbookEntry.Result
@@ -296,8 +296,10 @@ def locations_of_teams(teams):
     own = {}
     for location_id, team_id in Location.responsible_teams.through.objects.values_list("location_id", "team_id"):
         own.setdefault(location_id, set()).add(team_id)
-    nodes = {pk: (parent_id, bool(structure) and unique) for pk, parent_id, structure, unique in
-             Location.objects.values_list("pk", "parent_location_id", "type__structure", "type__unique")}
+    # Where the search upwards ends, as in Location._inherited_from.
+    coded = set(LocationType.objects.filter(LocationType.CODED_STRUCTURE).values_list("pk", flat=True))
+    nodes = {pk: (parent_id, type_id in coded) for pk, parent_id, type_id in
+             Location.objects.values_list("pk", "parent_location_id", "type_id")}
     effective = {}
 
     def teams_at(pk):

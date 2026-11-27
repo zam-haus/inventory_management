@@ -316,6 +316,26 @@ class ResponsibilityTests(LogbookFixture, TestCase):
             self.assertIn(self.wood, logbook.responsible(self.fresh(asset), notify=False).teams)
 
 
+    def test_the_filter_and_each_location_agree_on_where_teams_end(self):
+        """locations_of_teams works out for all locations at once what each one's effective_responsible_teams says,
+        for every kind of type: with and without a building structure and its own code."""
+        parent = Location.objects.create(name="Top", short_name="T1", type=LocationType.objects.create(
+            name="Building", unique=True, structure="building"))
+        parent.responsible_teams.add(self.wood)
+        for structure in ("", "room"):
+            for unique in (False, True):
+                kind = LocationType.objects.create(name=f"Kind {structure or 'none'} {unique}", unique=unique,
+                                                   structure=structure)
+                node = Location.objects.create(name=f"Node {kind.pk}", short_name=f"N{kind.pk}",
+                                               parent_location=parent, type=kind)
+                Location.objects.create(name=f"Box {kind.pk}", short_name=f"B{kind.pk}", parent_location=node,
+                                        type=self.kind)
+        expected = {location.pk for location in Location.objects.all()
+                    if self.wood in location.effective_responsible_teams}
+        self.assertEqual(set(logbook.locations_of_teams({self.wood.pk})), expected)
+        self.assertGreater(len(expected), 1)
+        self.assertLess(len(expected), Location.objects.count())
+
 @override_settings(**SETTINGS)
 class LogbookAdminTests(LogbookFixture, TestCase):
     @classmethod

@@ -42,7 +42,7 @@ class LocationType(models.Model):
     )
     # set if Location.short is to be globally unique
     unique = models.BooleanField(_("unique flag"), default=False)
-    # Outside the admin, locations of this type can only be deleted if set (permissions.can_delete_location).
+    # Outside the admin, locations of this type can only be deleted if set (permissions.location_deletion_denied).
     deletable_in_frontend = models.BooleanField(
         _("deletable outside the admin"), default=False,
         help_text=_("Users with the delete permission may delete locations of this type on the inventory pages, "
@@ -273,9 +273,14 @@ class LocationType(models.Model):
         return (~models.Q(type__structure="") | models.Q(type__category=cls.Category.SPACE)
                 | models.Q(type__category=cls.Category.CONTAINER, type__no_sublocations=False))
 
+    # A level, room or area with its own building-wide code: inherited details (responsible teams, purpose) stop
+    # there (Location._inherited_from). The same rule as a filter, for working it out for many locations at once
+    # (logbook.locations_of_teams).
+    CODED_STRUCTURE = ~models.Q(structure="") & models.Q(unique=True)
+
     @property
     def is_coded_structure(self):
-        """A level, room or area with its own building-wide code; inherited details stop here."""
+        """A level, room or area with its own building-wide code (CODED_STRUCTURE); inherited details stop here."""
         return bool(self.structure) and self.unique
 
     def int2str(self, i):
