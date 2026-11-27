@@ -32,8 +32,10 @@ one active account has (`services.ACCOUNT_IDENTIFIERS`).
 - Each import has a report: new, into a logbook, known, no asset found, to be checked, differing, unreadable parts
   of the file. *Test device results* lists the imports and everything that waits for someone:
   - **No asset found**: the identification is not the label of an asset (e.g. `Test1`, a label of an item or location,
-    or a label not captured yet). Open ones are looked up again with every import, so a device tested before its
-    label was captured goes in by itself once it is. Settle: scan or type the asset's label.
+    or a label not captured yet). A device tested before its label was captured goes in by itself as soon as the
+    label is captured (signal `inventory.signals.label_assigned`, after the commit), with the date of the test; the
+    duty *to be inspected before use* the capture gave counts as fulfilled by it ([logbook](logbook.md#inspection-duties)).
+    Open ones are also looked up again with every import. Settle: scan or type the asset's label.
   - **To be checked**: the device does not say clearly whether it passed (e.g. passed, but the visual inspection
     not), the file names no tester, the asset was removed, the test is dated in the future. Settle: choose the result,
     enter the tester.

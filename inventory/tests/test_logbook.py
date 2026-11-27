@@ -188,6 +188,29 @@ class LogbookStatusTests(LogbookFixture, TestCase):
         self.entry(Kind.INSPECTION, on=days(-300), topic="DGUV V3", result=Result.DEFECT)
         self.assertEqual(self.status().duties[0].state, "ok")
 
+    def test_a_duty_due_on_its_date_is_fulfilled_by_an_earlier_test_entered_after_it(self):
+        """Tested before it was captured (with the duty "to be inspected before use"), the result came in later."""
+        self.entry(Kind.OBLIGATION, topic="DGUV V3", next_due=TODAY)
+        self.assertEqual(self.status().duties[0].state, "due")
+        self.entry(Kind.INSPECTION, on=days(-3), topic="DGUV V3", result=Result.OK, interval_days=365)
+        duty, = self.status().duties
+        self.assertEqual((duty.state, duty.due_on), ("ok", days(-3) + datetime.timedelta(days=365)))
+        # Its own interval decides: a test long ago is due again.
+        self.entry(Kind.OBLIGATION, asset=self.other, topic="DGUV V3", next_due=TODAY)
+        self.entry(Kind.INSPECTION, asset=self.other, on=days(-400), topic="DGUV V3", result=Result.OK,
+                   interval_days=365)
+        self.assertEqual(self.status(self.other).duties[0].state, "due")
+
+    def test_a_test_entered_before_a_duty_due_on_its_date_does_not_fulfil_it(self):
+        self.entry(Kind.INSPECTION, on=days(-3), topic="DGUV V3", result=Result.OK, interval_days=365)
+        self.entry(Kind.OBLIGATION, topic="DGUV V3", next_due=TODAY)
+        self.assertEqual(self.status().duties[0].state, "due")
+
+    def test_a_duty_due_later_is_not_fulfilled_by_an_earlier_test_entered_after_it(self):
+        self.entry(Kind.OBLIGATION, on=days(-10), topic="DGUV V3", interval_days=5)
+        self.entry(Kind.INSPECTION, on=days(-300), topic="DGUV V3", result=Result.OK, interval_days=365)
+        self.assertEqual(self.status().duties[0].due_on, days(-5))
+
     def test_topics_are_separate_and_a_duty_can_end(self):
         self.entry(Kind.OBLIGATION, topic="DGUV V3", interval_days=365)
         self.entry(Kind.INSPECTION, on=days(-60), topic="Chain", result=Result.OK, interval_days=30)

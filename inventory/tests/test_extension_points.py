@@ -9,8 +9,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .. import slots
-from ..models import Item, Location, LocationType, MeasurementUnit, Asset
-from ..signals import moved
+from ..label_ids import services as label_services
+from ..label_ids.testing import SETTINGS, InventoryFixture, make_id
+from ..models import Item, LabelId, Location, LocationType, MeasurementUnit, Asset
+from ..signals import label_assigned, moved
 
 
 @override_settings(TEMPLATES=[{
@@ -82,6 +84,33 @@ class MovedSignalTests(TestCase):
         self.client.post(reverse("move_asset", args=[self.saw.pk]), {"location": self.store.pk, "extra": "b"})
         self.assertEqual([(sender, pk, old, context.get("extra")) for sender, pk, old, context in self.calls],
                          [(Location, self.pallet.pk, self.hall.pk, "a"), (Asset, self.saw.pk, self.hall.pk, "b")])
+
+
+@override_settings(**SETTINGS)
+class LabelAssignedSignalTests(InventoryFixture, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.create_inventory()
+
+    def test_sent_after_the_commit_with_the_label(self):
+        calls = []
+
+        def listener(sender, label_id, **kwargs):
+            calls.append((sender, label_id.code, label_id.asset_id))
+            raise RuntimeError("a failing receiver")  # logged, the claim stays
+
+        label_assigned.connect(listener)
+        self.addCleanup(label_assigned.disconnect, listener)
+        item = Item.objects.create(name="Grinder", kind=Item.Kind.SERIALIZED, measurement_unit=self.unit)
+        asset = Asset.objects.create(item=item, location=self.location)
+        lid = make_id("K7R4X")
+        with self.captureOnCommitCallbacks() as callbacks:
+            label_services.claim(lid.code, asset, None)
+        self.assertEqual(calls, [])  # not before the commit
+        with self.assertLogs("django.dispatch", "ERROR"):
+            for callback in callbacks:
+                callback()
+        self.assertEqual(calls, [(LabelId, lid.code, asset.pk)])
 
 
 class IndependenceTests(TestCase):

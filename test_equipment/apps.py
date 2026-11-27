@@ -15,10 +15,10 @@ class TestEquipmentConfig(AppConfig):
     verbose_name = _("Test devices")
 
     def ready(self):
-        from inventory import slots
+        from inventory import signals, slots
         from inventory.public_export import EXCLUDED_MODELS
 
-        from . import adapters, transports
+        from . import adapters, services, transports
         from .adapters.benning_st7xx import BenningST7xx
         from .transports.sftp import SFTP
 
@@ -26,6 +26,8 @@ class TestEquipmentConfig(AppConfig):
         transports.register(SFTP())
         for slot, template in SLOTS:
             slots.register(slot, template)
+        # A label captured after its test: the waiting result goes into the logbook right away.
+        signals.label_assigned.connect(services.label_assigned, dispatch_uid="test_equipment.take_over")
         # Logbook data (members only) and who tested: never in the public data export.
         EXCLUDED_MODELS.update({
             "test_equipment.testdevice": "test devices and their access; internal",

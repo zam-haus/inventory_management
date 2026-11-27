@@ -11,6 +11,7 @@ its location (inherited from the locations above it); without those, LOGBOOK_FAL
 notified through their own addresses, never through their members.
 """
 import datetime
+from collections import defaultdict
 from dataclasses import dataclass, field
 
 from django.conf import settings
@@ -113,17 +114,29 @@ RELEVANT = (Q(kind__in=LogbookEntry.DUTY_KINDS) | Q(kind__in=(Kind.FAILURE, Kind
             | Q(follow_up_on__isnull=False) | Q(follow_up_of__isnull=False))
 
 
+def due_on_its_date(entry):
+    """An inspection duty due on its own date: "to be inspected before use" (e.g. start_inspection_duty)."""
+    return entry.kind == Kind.OBLIGATION and entry.next_due is not None and entry.next_due <= entry.occurred_on
+
+
 def statuses(assets, today=None):
-    """{asset ID: Status} for the given assets (IDs or instances); two queries."""
+    """{asset ID: Status} for the given assets (IDs or instances); two queries.
+
+    The latest entry of a topic by date says what is due (docs/logbook.md), with one exception: an inspection duty
+    due on its own date is fulfilled by an inspection entered after it even if that is dated earlier (tested before
+    it was captured, the result came in afterwards); that inspection's date and interval then say what is due."""
     today = today or timezone.localdate()
     ids = [getattr(asset, "pk", asset) for asset in assets]
     result = {pk: Status(today) for pk in ids}
     entries = (LogbookEntry.objects.filter(RELEVANT, asset_id__in=ids)
                .order_by("asset_id", "occurred_on", "created_at", "pk"))
+    checks = defaultdict(list)  # (asset ID, topic) -> its inspections by date
     for entry in entries:
         status = result[entry.asset_id]
         if entry.is_duty:
             status.topics[entry.topic.casefold()] = entry
+            if entry.is_check:
+                checks[entry.asset_id, entry.topic.casefold()].append(entry)
         if entry.kind == Kind.FAILURE:
             status.failure = entry
         elif entry.kind == Kind.REPAIR or (entry.is_check and entry.result == Result.OK):
@@ -132,8 +145,12 @@ def statuses(assets, today=None):
             status.follow_ups = [pending for pending in status.follow_ups if pending.pk != entry.follow_up_of_id]
         if entry.follow_up_on is not None:
             status.follow_ups.append(entry)
-    for status in result.values():
-        for entry in status.topics.values():
+    for pk, status in result.items():
+        for topic, entry in list(status.topics.items()):
+            if due_on_its_date(entry):
+                later = [check for check in checks[pk, topic] if check.created_at > entry.created_at]
+                if later:
+                    status.topics[topic] = entry = later[-1]
             if entry.result == Result.DEFECT:
                 status.duties.append(Duty(entry, entry.occurred_on, today))
             elif entry.next_due is not None:

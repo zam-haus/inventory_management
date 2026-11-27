@@ -39,7 +39,7 @@ deleted entry said.
 
 Inspections, maintenance and inspection duties of the same **topic** (e.g. „DGUV V3“, compared without
 case) continue each other. The latest of them by date (then by when it was entered, so an old report
-entered later changes nothing) says what is due:
+entered later changes nothing) says what is due, with one exception below (an inspection duty due on its own date):
 
 - result *OK* or an inspection duty: due on its next due date, which is the date plus the interval unless
   given. The interval is kept in days and entered as days, weeks (7 days), months (30) or years (365); it is
@@ -51,11 +51,15 @@ entered later changes nothing) says what is due:
 
 An inspection duty may be due on its own date (other entries' next dates come after theirs): a new asset that is
 **an electrical device with a mains plug** gets the duty *DGUV V3* (`LOGBOOK_ELECTRICAL_TOPIC`), due right away, so it is
-listed as due until its first test. The question is asked, without a default, wherever an asset is created (the new
-asset's form, a new serialized item's first asset, capturing with a pre-printed label, a bulk item that becomes a
-serialized item, the admin; all through `new_assets.complete`, which also gives the label ID); yes is preselected when
-assets of its item have the topic already. The duty takes interval and priority from the topic's template, else red without an
-interval (`logbook.start_inspection_duty`). As part of creating the asset it needs no `inventory.record_inspection`.
+listed as due until its first test. Such a duty, due on its own date, is also fulfilled by an inspection
+**entered after it but dated earlier**: a device tested before it was captured, whose result came in afterwards (from a
+[test device](test-equipment.md) or typed in). Then that inspection's date and interval say when it is due next
+(`logbook.statuses`); one entered before the duty does not fulfil it.
+
+The question is asked, without a default, wherever an asset is created (the new asset's form, a new serialized
+item's first asset, capturing with a pre-printed label, a bulk item that becomes a serialized item, the admin; all
+through `new_assets.complete`, which also gives the label ID); yes is preselected when assets of its item have the
+topic already. The duty takes interval and priority from the topic's template, else red without an interval (`logbook.start_inspection_duty`). As part of creating the asset it needs no `inventory.record_inspection`.
 The results of test devices come in as inspections by themselves ([test devices](test-equipment.md)).
 
 An asset can have several topics; there is nothing to set up on the item. Below the topic, a new entry without a

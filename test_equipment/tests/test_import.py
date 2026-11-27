@@ -14,10 +14,12 @@ from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from inventory import logbook, new_assets
 from inventory.keyboard_layouts import retype
 from inventory.label_ids import services as label_services
 from inventory.label_ids.testing import SETTINGS, InventoryFixture, make_id
@@ -200,6 +202,31 @@ class ImportTests(InventoryFixture, TestCase):
         run = self.run_import(self.benning, Path(__file__))
         self.assertIn("not a database", run.error)
         self.assertFalse(ImportedResult.objects.exists())
+
+    def test_taken_over_when_the_label_is_captured_and_it_fulfils_the_new_duty(self):
+        """Tested first (2026-08-06), captured afterwards with "electrical: yes": the result goes in right away, and
+        the duty "to be inspected before use" counts as fulfilled by it."""
+        reserved = make_id("M3P2R")
+        self.run_import(self.benning, self.benning_file(ident=f"HTTPS://I.ZAM.HAUS/{reserved.code}"))
+        other = Asset.objects.create(item=self.grinder, location=self.location)
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic():  # as every way to create an asset does
+                new_assets.complete(other, self.tester, electrical=True, label_code=reserved.code)
+        result = ImportedResult.objects.get()
+        self.assertEqual((result.state, result.asset), (ImportedResult.State.IMPORTED, other))
+        self.assertEqual(result.entry.performed_by_name, "Prüfer A")
+        self.assertEqual(ChangeLog.objects.get(subject_type="logbookentry", subject_id=result.entry.pk).actor,
+                         self.tester)
+        duty, = logbook.statuses([other], today=datetime.date(2026, 11, 27))[other.pk].duties
+        self.assertEqual((duty.state, duty.due_on), ("ok", datetime.date(2027, 8, 6)))
+
+    def test_capturing_another_label_leaves_a_waiting_result_open(self):
+        reserved = make_id("M3P2R")
+        self.run_import(self.benning, self.benning_file(ident=f"HTTPS://I.ZAM.HAUS/{reserved.code}"))
+        with self.captureOnCommitCallbacks(execute=True):
+            label_services.claim(make_id("W9N4T").code, Asset.objects.create(item=self.grinder,
+                                                                             location=self.location), None)
+        self.assertEqual(ImportedResult.objects.get().state, ImportedResult.State.UNMATCHED)
 
     def test_a_result_settled_meanwhile_gives_no_second_entry(self):
         """An import's look at open results and someone settling it on the page at the same time, or a second

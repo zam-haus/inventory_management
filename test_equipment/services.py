@@ -196,6 +196,24 @@ def settle(result, *, asset=None, passed=None, tester=None, user=None):
         return _settle(result, asset=asset, passed=passed, tester=tester, user=user)
 
 
+def take_over(lid):
+    """The open results waiting for this label (no asset found), now that it is assigned: into the logbook of its asset
+    right away, not only with the next import. Receives inventory.signals.label_assigned (after the commit, so a new
+    asset's inspection duty comes first and the result fulfils it: logbook.statuses). Returns the results tried."""
+    if lid.asset_id is None:
+        return []
+    taken = []
+    for result in ImportedResult.objects.filter(state=State.UNMATCHED).select_related("device", "run"):
+        asset, problem = find_asset(result.ident)
+        if asset is not None and asset.pk == lid.asset_id:
+            taken.append(settle(result, user=lid.assigned_by))
+    return taken
+
+
+def label_assigned(sender, label_id, **kwargs):
+    take_over(label_id)
+
+
 def _settle(result, *, asset, passed, tester, user):
     if asset is not None:
         result.asset = asset

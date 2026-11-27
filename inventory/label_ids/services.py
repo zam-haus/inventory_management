@@ -8,7 +8,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from .. import change_log
+from .. import change_log, signals
 from ..models import LabelId
 from ..models.location import taken_location_codes
 from . import core, naming
@@ -73,6 +73,7 @@ def _assign(lid, field, value, user):
         # Another ID was assigned to the same target concurrently.
         raise LabelIdError(_("This already has an ID. Retire it first."))
     change_log.record_label_id(lid, "assigned")
+    signals.send_label_assigned(lid)
     return lid
 
 
