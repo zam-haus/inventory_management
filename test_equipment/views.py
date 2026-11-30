@@ -1,6 +1,7 @@
 """The page of the test devices (docs/test-equipment.md): upload a file or fetch now, the reports of the imports, and
-settling the results that could not go into a logbook by themselves."""
+settling the results that could not go into a logbook by themselves; and assembling a test group on the phone."""
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 from django.contrib import messages
@@ -13,11 +14,13 @@ from django.views import View
 
 from django.db.models import Count
 
+from inventory import logbook
+from inventory.label_ids import core as label_core
 from inventory.models import Asset, Item
 
-from . import report, services, sync
+from . import groups, report, services, sync
 from .adapters.base import DeviceBusy
-from .forms import ProfileForm, SettleForm, UploadForm
+from .forms import GroupForm, ProfileForm, SettleForm, UploadForm
 from .models import ImportedResult, ImportRun, SyncRun, TestDevice, TestProfile
 from .transports.base import TransportError
 
@@ -25,9 +28,19 @@ from .transports.base import TransportError
 PERMISSIONS = ("test_equipment.import_results", "inventory.record_inspection")
 
 
+def with_parts(results):
+    """Each result of a test group with its parts: [(label ID as shown, label ID object or None, why not)]."""
+    for result in results:
+        group = result.group
+        result.parts = ([(label_core.display(code), lid, why) for code, lid, why in services.group_labels(group)]
+                        if group is not None and not group.problem else None)
+        result.is_group = group is not None
+    return results
+
+
 def with_protocol(results):
     """Each result with its logbook text as it would be (report.protocol), to show what it measured."""
-    for result in results:
+    for result in with_parts(results):
         result.protocol = report.protocol(result.data)
         result.settle_form = SettleForm(prefix=f"r{result.pk}")
     return results
@@ -111,7 +124,7 @@ class RunView(PermissionRequiredMixin, View):
                 differing.append({"result": result, "fields": item["fields"]})
         return render(request, "test_equipment/run.html", {
             "run": run,
-            "imported": [result for result in results if result.state == ImportedResult.State.IMPORTED],
+            "imported": with_parts([result for result in results if result.state == ImportedResult.State.IMPORTED]),
             "hints": [result for result in results if result.state == ImportedResult.State.IMPORTED and result.problem],
             "open_results": with_protocol([result for result in results if result.is_open]),
             "ignored": [result for result in results if result.state == ImportedResult.State.IGNORED],
@@ -143,16 +156,27 @@ class SettleView(PermissionRequiredMixin, View):
             services.ignore(result, request.user, data["note"])
             messages.success(request, _("Ignored."))
             return redirect(back)
-        asset = None
+        asset = group = None
         if data["label"]:
-            asset, problem = services.find_asset(data["label"])
-            if asset is None:
-                messages.error(request, problem)
+            group = groups.parse(data["label"])
+            if group is not None and group.problem:
+                messages.error(request, group.problem)
                 return redirect(back)
+            if group is None:
+                asset, problem = services.find_asset(data["label"])
+                if asset is None:
+                    messages.error(request, problem)
+                    return redirect(back)
         passed = {"yes": True, "no": False}.get(data["passed"])
-        services.settle(result, asset=asset, passed=passed, tester=data["tester"].strip(), user=request.user)
-        if result.state == ImportedResult.State.IMPORTED:
+        services.settle(result, asset=asset, group=group, passed=passed, tester=data["tester"].strip(),
+                        user=request.user)
+        if result.state == ImportedResult.State.IMPORTED and result.asset is None:
+            messages.success(request, _("In the logbooks of the %(count)s parts of the test group now.")
+                             % {"count": len(result.group.codes)})
+        elif result.state == ImportedResult.State.IMPORTED:
             messages.success(request, _("In the logbook of %(asset)s now.") % {"asset": result.asset})
+        elif result.state == ImportedResult.State.IGNORED:
+            messages.info(request, result.settled_note)
         else:
             messages.warning(request, result.problem)
         return redirect(back)
@@ -262,3 +286,63 @@ class ProfileView(PermissionRequiredMixin, View):
         messages.success(request, _("Saved: it goes to %(device)s with the next sync, for the assets it has not tested "
                                     "yet.") % {"device": self.device})
         return redirect("test_equipment:profiles", pk=self.device.pk)
+
+
+@dataclass
+class Part:
+    """A line of the test group page: what was scanned, the label it names, or why it cannot be a part."""
+    scanned: str
+    lid: object = None
+    problem: str = ""
+    duty: object = None  # logbook.Duty of the electrical topic, if it has one
+
+
+class GroupView(PermissionRequiredMixin, View):
+    """Assembling a test group on the phone (groups.py): the parts' labels scanned, the group's code shown as a QR
+    code to scan at the test device. Nothing is stored: the code is the group."""
+    permission_required = "inventory.record_inspection"
+
+    def get(self, request):
+        form = GroupForm(request.GET or None)
+        parts = self.parts(form.lines() if form.is_valid() else [])
+        found = [part for part in parts if part.problem == ""]
+        problem = ""
+        if any(part.problem for part in parts):
+            problem = _("Remove or fix the lines marked, then show the code again.")
+        elif parts and len(found) < groups.MIN_MEMBERS:
+            problem = _("A test group has at least %(min)s parts; test a single one on its own.") % {
+                "min": groups.MIN_MEMBERS}
+        elif len(found) > groups.MAX_MEMBERS:
+            problem = _("A test group has at most %(max)s parts: split it into two groups.") % {
+                "max": groups.MAX_MEMBERS}
+        code = groups.format([part.lid.code for part in found]) if parts and not problem else ""
+        return render(request, "test_equipment/group.html", {
+            "form": form,
+            "parts": parts,
+            "problem": problem,
+            "code": code,
+            "display": groups.display_parts(code) if code else [],
+            "qr": groups.qr_svg(code) if code else "",
+            "topic": logbook.electrical_topic(),
+        })
+
+    @staticmethod
+    def parts(lines):
+        parts, seen = [], set()
+        for line in lines:
+            if groups.parse(line) is not None:
+                parts.append(Part(line, problem=_("This is the code of a test group: scan the labels of its parts.")))
+                continue
+            lid, problem = services.find_label(line)
+            if lid is None:
+                parts.append(Part(line, problem=problem))
+            elif lid.asset_id not in seen:  # the same part again, also by another of its labels: once
+                seen.add(lid.asset_id)
+                parts.append(Part(line, lid=lid))
+        found = [part for part in parts if part.lid is not None]
+        topic = logbook.electrical_topic().casefold()
+        statuses = logbook.statuses([part.lid.asset for part in found])
+        for part in found:
+            part.duty = next((duty for duty in statuses[part.lid.asset_id].duties
+                              if duty.topic.casefold() == topic), None)
+        return parts

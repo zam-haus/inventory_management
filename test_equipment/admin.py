@@ -67,12 +67,25 @@ class ImportedResultAdmin(admin.ModelAdmin):
     list_display = ("occurred_at", "device", "ident", "description", "passed", "state", "asset")
     list_filter = ("device", "state", "passed")
     search_fields = ("ident", "description", "key")
+
     def get_fields(self, request, obj=None):
         # Who tested is shown like who did something in the logbook: only with view_changelog_actor.
         fields = [field.name for field in ImportedResult._meta.fields if field.name != "id"]
         if not request.user.has_perm("inventory.view_changelog_actor"):
             fields.remove("tester_name")
+        if obj is not None and obj.group is not None:
+            fields.insert(fields.index("ident") + 1, "group_parts")
         return fields
+
+    @admin.display(description=_("parts of the test group"))
+    def group_parts(self, obj):
+        group = obj.group
+        if group is None:
+            return "–"
+        if group.problem:
+            return group.problem
+        from .services import group_labels
+        return "; ".join(f"{code}: {lid.asset if lid else why}" for code, lid, why in group_labels(group))
 
     def get_readonly_fields(self, request, obj=None):
         return self.get_fields(request, obj)

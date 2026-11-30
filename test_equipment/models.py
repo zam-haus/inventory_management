@@ -176,6 +176,12 @@ class ImportedResult(models.Model):
     def is_open(self):
         return self.state in self.OPEN_STATES
 
+    @property
+    def group(self):
+        """The test group its identification names (groups.Group: the parts' label IDs), or None."""
+        from . import groups
+        return groups.parse(self.ident)
+
 
 class ImportFault(models.Model):
     """Something in a file that could not be read at all (it has no key, so it is reported per run)."""

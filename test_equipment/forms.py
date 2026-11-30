@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -52,3 +54,15 @@ class ProfileForm(forms.Form):
 
     def entry(self):
         return self.catalog[self.cleaned_data["procedure"]]
+
+
+class GroupForm(forms.Form):
+    """The labels of the parts of a test group, as scanned (one per line; spaces, commas and semicolons separate too)."""
+    codes = forms.CharField(
+        label=_("Labels of the parts"), required=False, max_length=5000,
+        widget=forms.Textarea(attrs={"rows": 6, "autocomplete": "off", "autocapitalize": "characters",
+                                     "spellcheck": "false"}),
+        help_text=_("Scan each part with the button, or with a handheld scanner into the field: one label per line."))
+
+    def lines(self):
+        return [line for line in re.split(r"[\s;,]+", self.cleaned_data["codes"]) if line]

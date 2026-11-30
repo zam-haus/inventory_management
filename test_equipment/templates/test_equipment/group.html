@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load actions django_bootstrap5 i18n static icons locations %}
+{# Assembling a test group on the phone (views.GroupView, groups.py): the parts scanned, the group's code as a QR code for the test device, and what to do if the test fails. Nothing is stored. #}
+
+{% block title %}{% trans "Assemble a test group" %}{% endblock %}
+{% block page_header %}<h1>{% icon "clipboard-check" %} {% trans "Assemble a test group" %}</h1>{% endblock %}
+
+{% block content %}
+<p class="text-muted">{% blocktrans %}Parts that are tested together in one test at the test device, e.g. a desk with its power strips, monitor and cables, tested as one device of protection class I. Scan every part anew for each test: the code below is the group, nothing is kept.{% endblocktrans %}</p>
+
+{% if code %}
+<section class="card card-body text-center mb-4 mx-auto" style="max-width: 32rem" aria-labelledby="test-group-code">
+    <h2 class="h5" id="test-group-code">{% trans "Code of the test group" %}</h2>
+    <div class="mx-auto mb-2" style="width: min(100%, 20rem)">{{ qr|safe }}</div>
+    <p class="fs-5 mb-2">{% for part in display %}{% if forloop.first %}<strong class="zamid">{{ part }}</strong>{% else %} · {% zamid part %}{% endif %}{% endfor %}</p>
+    <p class="small text-start mb-0">{% blocktrans %}At the test device, create the device under test with this code as its identification (Ident-Nr.): scan the QR code from this screen. Choose the procedure the group is tested with (protection class I) and test it.{% endblocktrans %}</p>
+</section>
+{% endif %}
+
+<div class="row g-4">
+    <section class="col-lg-6">
+        <form method="get" class="card card-body" novalidate>
+            {% bootstrap_field form.codes %}
+            {% icon "qr-code-scan" as scan_icon %}{% blocktrans asvar added with code="{code}" %}Added: {{ code }}{% endblocktrans %}{% blocktrans asvar duplicate with code="{code}" %}Already in the list: {{ code }}{% endblocktrans %}
+            <div class="d-flex flex-wrap gap-2">
+                {% script_action scan_icon label=_("Scan parts") classes="btn btn-secondary" data_scan_parts=True data_title=_("Scan the parts of the test group") data_hint=_("Hold the label of each part in front of the camera, one after the other. Every label read is added to the list.") data_added=added data_duplicate=duplicate %}
+                <button class="btn btn-primary" type="submit">{% icon "check-lg" %} {% trans "Show the group code" %}</button>
+                {% if parts %}<a class="btn btn-outline-secondary" href="{% url 'test_equipment:group' %}">{% trans "Start over" %}</a>{% endif %}
+            </div>
+        </form>
+
+        {% if parts %}
+        <h2 class="h5 mt-4">{% blocktrans count count=parts|length %}{{ count }} part{% plural %}{{ count }} parts{% endblocktrans %}</h2>
+        <ul class="list-group mb-3">
+            {% for part in parts %}
+            <li class="list-group-item">
+                {% if part.lid %}
+                    <div>{% asset_label part.lid.asset url=part.lid.asset.get_absolute_url %}</div>
+                    <div class="small text-muted">
+                        {% if part.lid.asset.location %}{{ part.lid.asset.location }} · {% endif %}
+                        {% if not part.duty %}{% blocktrans %}no {{ topic }} duty yet{% endblocktrans %}
+                        {% elif part.duty.state == "defect" %}<span class="text-danger">{% blocktrans %}{{ topic }}: defect found{% endblocktrans %}</span>
+                        {% elif part.duty.is_due %}<span class="text-warning-emphasis">{% blocktrans with date=part.duty.due_on|date:"SHORT_DATE_FORMAT" %}{{ topic }} due since {{ date }}{% endblocktrans %}</span>
+                        {% else %}{% blocktrans with date=part.duty.due_on|date:"SHORT_DATE_FORMAT" %}{{ topic }} due on {{ date }}{% endblocktrans %}{% endif %}
+                    </div>
+                {% else %}
+                    <div><code>{{ part.scanned }}</code></div>
+                    <div class="small text-danger">{% icon "exclamation-triangle" %} {{ part.problem }}</div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if problem %}<div class="alert alert-warning">{{ problem }}</div>{% endif %}
+    </section>
+
+    <section class="col-lg-6">
+        <div class="alert alert-secondary" role="note">
+            <h2 class="h6">{% icon "exclamation-triangle" %} {% trans "If the group test fails" %}</h2>
+            <ol class="mb-0 ps-3">
+                <li>{% trans "Only a passing group test goes into the logbooks. A failed one is not imported (it is listed as ignored under Test device results) and records no defect." %}</li>
+                <li>{% trans "Do not test the group again as it is. Take it apart and test each part on its own, with its own label scanned at the test device, until the defective part is found." %}</li>
+                <li>{% trans "The failed test of the defective part goes into its own logbook as “Defect found”. That reports the defect: the people responsible are told, and it is due until it is repaired and tested again. Take it out of use." %}</li>
+                <li>{% trans "The parts tested on their own that pass go into their own logbooks as usual." %}</li>
+                <li>{% trans "After the repair or replacement, test the part on its own, or assemble the group anew (scan every part again) and test it as a group." %}</li>
+            </ol>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block bootstrap5_extra_script %}
+    {{ block.super }}
+    <script src="{% static 'test_equipment/group.js' %}"></script>
+{% endblock %}

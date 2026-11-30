@@ -7,6 +7,7 @@
 
 {% block content %}
 <p class="text-muted">{% trans "Results of the test devices go into the logbook of the asset whose label was scanned as the identification, by themselves. Results already imported are never changed; what could not go in waits below." %} <a href="{% url 'logbook' %}">{% trans "Logbook" %}</a></p>
+<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'test_equipment:group' %}">{% icon "clipboard-check" %} {% trans "Assemble a test group" %}</a></p>
 
 <div class="row g-4 mb-4">
     <section class="col-lg-6">

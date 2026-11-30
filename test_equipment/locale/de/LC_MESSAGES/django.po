@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-27 22:17+0100\n"
+"POT-Creation-Date: 2026-11-30 14:35+0100\n"
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -49,7 +49,7 @@ msgstr "Prüfungsart %(code)s"
 msgid "question %(number)s"
 msgstr "Frage %(number)s"
 
-#: adapters/benning_st7xx.py:315 report.py:29
+#: adapters/benning_st7xx.py:315 report.py:62
 #, python-format
 msgid "protection class %(class)s"
 msgstr "Schutzklasse %(class)s"
@@ -90,19 +90,23 @@ msgstr ""
 "vergleiche ihn vor dem Eintragen mit dem Gerät. „--list“ zeigt die Dateien, "
 "die das Gerät anbietet."
 
-#: apps.py:15 templates/test_equipment/index.html:13
+#: admin.py:80
+msgid "parts of the test group"
+msgstr "Teile der Prüfgruppe"
+
+#: apps.py:15 templates/test_equipment/index.html:14
 msgid "Test devices"
 msgstr "Prüfgeräte"
 
-#: forms.py:10 report.py:26 templates/test_equipment/runs.html:5
+#: forms.py:12 report.py:59 templates/test_equipment/runs.html:5
 msgid "Test device"
 msgstr "Prüfgerät"
 
-#: forms.py:11
+#: forms.py:13
 msgid "File from the test device"
 msgstr "Datei vom Prüfgerät"
 
-#: forms.py:12
+#: forms.py:14
 msgid ""
 "E.g. from its SD card or USB stick; a backup does no harm: known results are "
 "skipped."
@@ -110,69 +114,116 @@ msgstr ""
 "Z. B. von seiner SD-Karte oder seinem USB-Stick; ein Backup schadet nicht: "
 "Bekannte Ergebnisse werden übersprungen."
 
-#: forms.py:19
+#: forms.py:21
 msgid "As the test device says"
 msgstr "Wie das Prüfgerät sagt"
 
-#: forms.py:19
+#: forms.py:21
 msgid "Passed"
 msgstr "Bestanden"
 
-#: forms.py:19
+#: forms.py:21
 msgid "Failed: defect found"
 msgstr "Nicht bestanden: Mangel festgestellt"
 
-#: forms.py:21
+#: forms.py:23
 msgid "Label of the asset"
 msgstr "Etikett des Einzelobjekts"
 
-#: forms.py:22
+#: forms.py:24
 msgid "Scan or type its label; empty: as the test device says."
 msgstr "Etikett scannen oder eintippen; leer: wie das Prüfgerät sagt."
 
-#: forms.py:23
+#: forms.py:25
 msgid "Result"
 msgstr "Ergebnis"
 
-#: forms.py:24
+#: forms.py:26
 msgid "Tested by"
 msgstr "Geprüft von"
 
-#: forms.py:25
+#: forms.py:27
 msgid "Why ignore it?"
 msgstr "Warum ignorieren?"
 
-#: forms.py:26
+#: forms.py:28
 msgid "Only for “Ignore”: e.g. a trial run, or a device not in the inventory."
 msgstr ""
 "Nur für „Ignorieren“: z. B. ein Probelauf oder ein Gerät, das nicht im "
 "Inventar ist."
 
-#: forms.py:33
+#: forms.py:35
 msgid "Say why it is ignored."
 msgstr "Gib an, warum es ignoriert wird."
 
-#: forms.py:40
+#: forms.py:42
 msgid "Test procedure"
 msgstr "Prüfablauf"
 
-#: forms.py:41
+#: forms.py:43
 msgid "Cable length (m)"
 msgstr "Leitungslänge (m)"
 
-#: forms.py:42
+#: forms.py:44
 msgid "For leads and extension cords."
 msgstr "Für Leitungen und Verlängerungen."
 
-#: forms.py:43
+#: forms.py:45
 msgid "Its label is scanned as"
 msgstr "Sein Etikett wird gescannt als"
+
+#: forms.py:62
+msgid "Labels of the parts"
+msgstr "Etiketten der Teile"
+
+#: forms.py:65
+msgid ""
+"Scan each part with the button, or with a handheld scanner into the field: "
+"one label per line."
+msgstr ""
+"Jedes Teil mit dem Knopf scannen, oder mit einem Handscanner ins Feld: ein "
+"Etikett pro Zeile."
+
+#: groups.py:68
+#, python-format
+msgid "A test group has at least %(min)s parts; this code says %(count)s."
+msgstr ""
+"Eine Prüfgruppe hat mindestens %(min)s Teile; dieser Code nennt %(count)s."
+
+#: groups.py:78
+#, python-format
+msgid "The test group code is longer than its %(count)s parts."
+msgstr "Der Code der Prüfgruppe ist länger als ihre %(count)s Teile."
+
+#: groups.py:82
+#, python-format
+msgid ""
+"Part %(number)s of the test group code is not a valid label ID "
+"(“%(chunk)s”): scan the whole code from the test group page again."
+msgstr ""
+"Teil %(number)s des Prüfgruppen-Codes ist keine gültige Etiketten-ID "
+"(„%(chunk)s“): den ganzen Code noch einmal von der Prüfgruppen-Seite scannen."
+
+#: groups.py:86
+#, python-format
+msgid ""
+"The test device kept only part of the test group code: %(read)s of %(count)s "
+"parts are readable. Scan the whole code from the test group page, or test "
+"the parts again."
+msgstr ""
+"Das Prüfgerät hat nur einen Teil des Prüfgruppen-Codes behalten: %(read)s "
+"von %(count)s Teilen sind lesbar. Den ganzen Code von der Prüfgruppen-Seite "
+"scannen, oder die Teile noch einmal prüfen."
+
+#: groups.py:90
+msgid "The test group code names a part twice."
+msgstr "Der Code der Prüfgruppe nennt ein Teil doppelt."
 
 #: models.py:18
 msgid "name"
 msgstr "Name"
 
-#: models.py:19 models.py:210
+#: models.py:19 models.py:216
 msgid "kind of device"
 msgstr "Art des Geräts"
 
@@ -305,7 +356,7 @@ msgstr "zuletzt abgeglichen"
 msgid "last sync error"
 msgstr "letzter Fehler beim Abgleich"
 
-#: models.py:63 models.py:105 models.py:144 models.py:234
+#: models.py:63 models.py:105 models.py:144 models.py:240
 msgid "test device"
 msgstr "Prüfgerät"
 
@@ -330,31 +381,31 @@ msgstr "Hochladen"
 msgid "Fetched from the device"
 msgstr "Vom Gerät abgerufen"
 
-#: models.py:106 models.py:215
+#: models.py:106 models.py:221
 msgid "source"
 msgstr "Quelle"
 
-#: models.py:107 models.py:239
+#: models.py:107 models.py:245
 msgid "file"
 msgstr "Datei"
 
-#: models.py:109 models.py:235
+#: models.py:109 models.py:241
 msgid "started"
 msgstr "begonnen"
 
-#: models.py:110 models.py:236
+#: models.py:110 models.py:242
 msgid "finished"
 msgstr "beendet"
 
-#: models.py:112 models.py:238
+#: models.py:112 models.py:244
 msgid "started by"
 msgstr "gestartet von"
 
-#: models.py:117 models.py:247
+#: models.py:117 models.py:253
 msgid "error"
 msgstr "Fehler"
 
-#: models.py:120 models.py:182 models.py:241
+#: models.py:120 models.py:188 models.py:247
 msgid "import"
 msgstr "Import"
 
@@ -374,7 +425,7 @@ msgstr "Kein Einzelobjekt gefunden"
 msgid "To be checked"
 msgstr "Zu prüfen"
 
-#: models.py:139 templates/test_equipment/run.html:54
+#: models.py:139 templates/test_equipment/run.html:57
 msgid "Ignored"
 msgstr "Ignoriert"
 
@@ -394,11 +445,11 @@ msgstr "Name auf dem Prüfgerät"
 msgid "tested"
 msgstr "geprüft"
 
-#: models.py:151 report.py:39 templates/test_equipment/run.html:37
+#: models.py:151 report.py:72 templates/test_equipment/run.html:40
 msgid "passed"
 msgstr "bestanden"
 
-#: models.py:152 models.py:211
+#: models.py:152 models.py:217
 msgid "data"
 msgstr "Daten"
 
@@ -440,152 +491,169 @@ msgstr "importiertes Ergebnis"
 msgid "imported results"
 msgstr "importierte Ergebnisse"
 
-#: models.py:183
+#: models.py:189
 msgid "where"
 msgstr "wo"
 
-#: models.py:184
+#: models.py:190
 msgid "reason"
 msgstr "Grund"
 
-#: models.py:187
+#: models.py:193
 msgid "unreadable part"
 msgstr "unlesbarer Teil"
 
-#: models.py:188
+#: models.py:194
 msgid "unreadable parts"
 msgstr "unlesbare Teile"
 
-#: models.py:202
+#: models.py:208
 msgid "Learned from the test device"
 msgstr "Vom Prüfgerät gelernt"
 
-#: models.py:203
+#: models.py:209
 msgid "Set by hand"
 msgstr "Von Hand gesetzt"
 
-#: models.py:206 templates/test_equipment/profiles.html:23
+#: models.py:212 templates/test_equipment/profiles.html:23
 msgid "QR code (label URL)"
 msgstr "QR-Code (Etikett-URL)"
 
-#: models.py:207
+#: models.py:213
 msgid "Only the label ID (cable wrap labels)"
 msgstr "Nur die Etikett-ID (Kabelwickel-Etiketten)"
 
-#: models.py:209
+#: models.py:215
 msgid "item"
 msgstr "Sache"
 
-#: models.py:212
+#: models.py:218
 msgid "test"
 msgstr "Prüfung"
 
-#: models.py:213
+#: models.py:219
 msgid "label scanned as"
 msgstr "Etikett gescannt als"
 
-#: models.py:217
+#: models.py:223
 msgid "learned from"
 msgstr "gelernt von"
 
-#: models.py:218
+#: models.py:224
 msgid "updated"
 msgstr "geändert"
 
-#: models.py:220
+#: models.py:226
 msgid "updated by"
 msgstr "geändert von"
 
-#: models.py:223
+#: models.py:229
 msgid "test profile"
 msgstr "Prüfvorgabe"
 
-#: models.py:224
+#: models.py:230
 msgid "test profiles"
 msgstr "Prüfvorgaben"
 
-#: models.py:242
+#: models.py:248
 msgid "written to the device"
 msgstr "auf das Gerät geschrieben"
 
-#: models.py:250
+#: models.py:256
 msgid "sync"
 msgstr "Abgleich"
 
-#: models.py:251
+#: models.py:257
 msgid "syncs"
 msgstr "Abgleiche"
 
+#: report.py:22
+msgid "Combined test of a test group"
+msgstr "Gemeinsame Prüfung einer Prüfgruppe"
+
 #: report.py:23
+#, python-format
+msgid ""
+"tested together with the other parts of test group %(code)s in one test "
+"(%(count)s parts); it counts for each part."
+msgstr ""
+"zusammen mit den anderen Teilen der Prüfgruppe %(code)s in einer Prüfung "
+"geprüft (%(count)s Teile); sie gilt für jedes Teil."
+
+#: report.py:29
+msgid "this one"
+msgstr "dieses"
+
+#: report.py:56
 #, python-format
 msgid "SN %(serial)s"
 msgstr "SN %(serial)s"
 
-#: report.py:24
+#: report.py:57
 #, python-format
 msgid "software %(version)s"
 msgstr "Software %(version)s"
 
-#: report.py:28
+#: report.py:61
 #, python-format
 msgid "procedure “%(name)s”"
 msgstr "Prüfablauf „%(name)s“"
 
-#: report.py:34
+#: report.py:67
 msgid "Passed according to the test device."
 msgstr "Laut Prüfgerät bestanden."
 
-#: report.py:34
+#: report.py:67
 msgid "Failed according to the test device."
 msgstr "Laut Prüfgerät nicht bestanden."
 
-#: report.py:35
+#: report.py:68
 msgid "The test device does not say clearly whether it passed."
 msgstr "Das Prüfgerät sagt nicht eindeutig, ob bestanden."
 
-#: report.py:38
+#: report.py:71
 #, python-format
 msgid "Chosen when importing: %(result)s."
 msgstr "Beim Import gewählt: %(result)s."
 
-#: report.py:39 templates/test_equipment/run.html:37
+#: report.py:72 templates/test_equipment/run.html:40
 msgid "defect found"
 msgstr "Mangel festgestellt"
 
-#: report.py:49
+#: report.py:82
 msgid "in order"
 msgstr "in Ordnung"
 
-#: report.py:49 report.py:53
+#: report.py:82 report.py:86
 msgid "not in order"
 msgstr "nicht in Ordnung"
 
-#: report.py:49
+#: report.py:82
 msgid "unclear"
 msgstr "unklar"
 
-#: report.py:50
+#: report.py:83
 msgid "Visual inspection"
 msgstr "Sichtprüfung"
 
-#: report.py:53
+#: report.py:86
 msgid "answer unclear"
 msgstr "Antwort unklar"
 
-#: report.py:56
+#: report.py:89
 msgid "Remark"
 msgstr "Bemerkung"
 
-#: report.py:58
+#: report.py:91
 #, python-format
 msgid "Imported from “%(file)s” (test device import #%(run)s)."
 msgstr "Importiert aus „%(file)s“ (Prüfgeräte-Import #%(run)s)."
 
-#: services.py:71
+#: services.py:86
 msgid "The test device has no identification for it."
 msgstr "Das Prüfgerät hat keine Ident-Nr. dafür."
 
-#: services.py:76
+#: services.py:91
 #, python-format
 msgid ""
 "The label %(code)s is not captured yet: capture the object, it is taken over "
@@ -594,53 +662,71 @@ msgstr ""
 "Das Etikett %(code)s ist noch nicht erfasst: Erfasse das Objekt, dann wird "
 "es übernommen."
 
-#: services.py:79
+#: services.py:94
 #, python-format
 msgid "The label %(code)s is retired."
 msgstr "Das Etikett %(code)s ist stillgelegt."
 
-#: services.py:81
+#: services.py:96
 #, python-format
 msgid "The label %(code)s belongs to %(target)s, not to a single asset."
 msgstr ""
 "Das Etikett %(code)s gehört zu %(target)s, nicht zu einem Einzelobjekt."
 
-#: services.py:84 services.py:262
+#: services.py:99 services.py:347
 #, python-format
 msgid "%(asset)s was removed from the inventory."
 msgstr "%(asset)s wurde aus dem Inventar entfernt."
 
-#: services.py:87
+#: services.py:102
 #, python-format
 msgid "The label %(code)s does not exist in the inventory."
 msgstr "Das Etikett %(code)s gibt es im Inventar nicht."
 
-#: services.py:89
+#: services.py:104
 #, python-format
 msgid "“%(ident)s” is a location, not an asset."
 msgstr "„%(ident)s“ ist ein Standort, kein Einzelobjekt."
 
-#: services.py:92
+#: services.py:107
 #, python-format
 msgid "“%(ident)s” is not a label of the inventory."
 msgstr "„%(ident)s“ ist kein Etikett des Inventars."
 
-#: services.py:135
+#: services.py:150
 #, python-format
 msgid "The file could not be read (%(error)s)."
 msgstr "Die Datei ließ sich nicht lesen (%(error)s)."
 
-#: services.py:142
+#: services.py:157
 #, python-format
 msgid "The import failed and changed nothing (%(error)s)."
 msgstr "Der Import ist fehlgeschlagen und hat nichts geändert (%(error)s)."
 
-#: services.py:239
+#: services.py:268 services.py:318
 #, python-format
 msgid "Test device import #%(run)s"
 msgstr "Prüfgeräte-Import #%(run)s"
 
-#: services.py:260
+#: services.py:306
+#, python-format
+msgid "%(code)s: %(problem)s"
+msgstr "%(code)s: %(problem)s"
+
+#: services.py:309
+msgid "Not every part of the test group can be found:"
+msgstr "Nicht jedes Teil der Prüfgruppe ist zu finden:"
+
+#: services.py:338
+msgid ""
+"Failed test group: not imported. Find the defective part by testing the "
+"parts on their own; its defect goes into its logbook with that test."
+msgstr ""
+"Prüfgruppe nicht bestanden: nicht übernommen. Das defekte Teil finden, indem "
+"die Teile einzeln geprüft werden; sein Mangel kommt mit dieser Prüfung in "
+"sein Logbuch."
+
+#: services.py:344
 msgid ""
 "The test device does not say clearly whether it passed: check and choose the "
 "result."
@@ -648,26 +734,26 @@ msgstr ""
 "Das Prüfgerät sagt nicht eindeutig, ob bestanden: Prüfe es und wähle das "
 "Ergebnis."
 
-#: services.py:264
+#: services.py:349
 msgid "The test is dated in the future: check the clock of the test device."
 msgstr "Die Prüfung ist in der Zukunft datiert: Prüfe die Uhr des Prüfgeräts."
 
-#: services.py:266
+#: services.py:351
 msgid "The file does not say who tested: enter the name."
 msgstr "Die Datei sagt nicht, wer geprüft hat: Gib den Namen ein."
 
-#: services.py:273
+#: services.py:358
 msgid ""
 "The test device says it is private property; in the inventory it belongs to "
 "the ZAM."
 msgstr "Laut Prüfgerät ist es Privateigentum; im Inventar gehört es dem ZAM."
 
-#: services.py:321
+#: services.py:408
 #, python-format
 msgid "Fetching failed (%(error)s)."
 msgstr "Der Abruf ist fehlgeschlagen (%(error)s)."
 
-#: sync.py:257
+#: sync.py:253
 #, python-format
 msgid ""
 "%(device)s cannot be synced: its kind or the way it is fetched cannot write."
@@ -675,7 +761,7 @@ msgstr ""
 "Mit %(device)s lässt sich nicht abgleichen: Seine Art oder sein Abrufweg "
 "kann nicht schreiben."
 
-#: sync.py:260
+#: sync.py:256
 #, python-format
 msgid ""
 "Writing to %(device)s is switched off (admin → Test devices): it is only "
@@ -684,12 +770,12 @@ msgstr ""
 "Das Schreiben auf %(device)s ist ausgeschaltet (Admin → Prüfgeräte): Es wird "
 "nur abgerufen."
 
-#: sync.py:265 views.py:91
+#: sync.py:261 views.py:104
 #, python-format
 msgid "%(device)s cannot be reached: is it switched on and in the network?"
 msgstr "%(device)s ist nicht erreichbar: Ist es eingeschaltet und im Netz?"
 
-#: sync.py:273
+#: sync.py:269
 #, python-format
 msgid ""
 "The file was caught while the device wrote it. To sync, %(how)s; then sync "
@@ -698,21 +784,164 @@ msgstr ""
 "Die Datei wurde erwischt, während das Gerät sie schrieb. Zum Abgleichen "
 "%(how)s; dann noch einmal abgleichen."
 
-#: sync.py:276
+#: sync.py:272
 #, python-format
 msgid "Nothing was written, as the import failed: %(error)s"
 msgstr "Nichts wurde geschrieben, weil der Import fehlschlug: %(error)s"
 
-#: sync.py:309
+#: sync.py:305
 #, python-format
 msgid "The connection to %(device)s broke (%(error)s): nothing was written."
 msgstr ""
 "Die Verbindung zu %(device)s brach ab (%(error)s): Nichts wurde geschrieben."
 
-#: sync.py:313
+#: sync.py:309
 #, python-format
 msgid "Syncing failed (%(error)s)."
 msgstr "Der Abgleich ist fehlgeschlagen (%(error)s)."
+
+#: templates/test_equipment/group.html:5 templates/test_equipment/group.html:6
+#: templates/test_equipment/index.html:10
+#: templates/test_equipment/slots/logbook_extra.html:4
+msgid "Assemble a test group"
+msgstr "Prüfgruppe zusammenstellen"
+
+#: templates/test_equipment/group.html:9
+msgid ""
+"Parts that are tested together in one test at the test device, e.g. a desk "
+"with its power strips, monitor and cables, tested as one device of "
+"protection class I. Scan every part anew for each test: the code below is "
+"the group, nothing is kept."
+msgstr ""
+"Teile, die am Prüfgerät zusammen in einer Prüfung geprüft werden, z. B. ein "
+"Schreibtisch mit seinen Steckdosenleisten, dem Monitor und den Kabeln, "
+"geprüft als ein Gerät der Schutzklasse I. Für jede Prüfung jedes Teil neu "
+"scannen: Der Code unten ist die Gruppe, gespeichert wird nichts."
+
+#: templates/test_equipment/group.html:15
+#, python-format
+msgid "Added: %(code)s"
+msgstr "Hinzugefügt: %(code)s"
+
+#: templates/test_equipment/group.html:15
+#, python-format
+msgid "Already in the list: %(code)s"
+msgstr "Schon in der Liste: %(code)s"
+
+#: templates/test_equipment/group.html:17
+msgid "Scan parts"
+msgstr "Teile scannen"
+
+#: templates/test_equipment/group.html:17
+msgid "Scan the parts of the test group"
+msgstr "Die Teile der Prüfgruppe scannen"
+
+#: templates/test_equipment/group.html:17
+msgid ""
+"Hold the label of each part in front of the camera, one after the other. "
+"Every label read is added to the list."
+msgstr ""
+"Das Etikett jedes Teils nacheinander vor die Kamera halten. Jedes gelesene "
+"Etikett kommt in die Liste."
+
+#: templates/test_equipment/group.html:18
+msgid "Show the group code"
+msgstr "Gruppen-Code anzeigen"
+
+#: templates/test_equipment/group.html:19
+msgid "Start over"
+msgstr "Neu beginnen"
+
+#: templates/test_equipment/group.html:24
+#, python-format
+msgid "%(count)s part"
+msgid_plural "%(count)s parts"
+msgstr[0] "%(count)s Teil"
+msgstr[1] "%(count)s Teile"
+
+#: templates/test_equipment/group.html:32
+#, python-format
+msgid "no %(topic)s duty yet"
+msgstr "noch keine %(topic)s-Prüfpflicht"
+
+#: templates/test_equipment/group.html:33
+#, python-format
+msgid "%(topic)s: defect found"
+msgstr "%(topic)s: Mangel festgestellt"
+
+#: templates/test_equipment/group.html:34
+#, python-format
+msgid "%(topic)s due since %(date)s"
+msgstr "%(topic)s fällig seit %(date)s"
+
+#: templates/test_equipment/group.html:35
+#, python-format
+msgid "%(topic)s due on %(date)s"
+msgstr "%(topic)s fällig am %(date)s"
+
+#: templates/test_equipment/group.html:51
+msgid "Code of the test group"
+msgstr "Code der Prüfgruppe"
+
+#: templates/test_equipment/group.html:54
+msgid ""
+"At the test device, create the device under test with this code as its "
+"identification (Ident-Nr.): scan the QR code from this screen. Choose the "
+"procedure the group is tested with (protection class I) and test it."
+msgstr ""
+"Am Prüfgerät den Prüfling mit diesem Code als Ident-Nr. anlegen: den QR-Code "
+"von diesem Bildschirm scannen. Den Prüfablauf wählen, mit dem die Gruppe "
+"geprüft wird (Schutzklasse I), und prüfen."
+
+#: templates/test_equipment/group.html:59
+msgid "If the group test fails"
+msgstr "Wenn die Gruppenprüfung nicht besteht"
+
+#: templates/test_equipment/group.html:61
+msgid ""
+"Only a passing group test goes into the logbooks. A failed one is not "
+"imported (it is listed as ignored under Test device results) and records no "
+"defect."
+msgstr ""
+"Nur eine bestandene Gruppenprüfung kommt in die Logbücher. Eine nicht "
+"bestandene wird nicht übernommen (sie steht unter Prüfgeräte-Ergebnisse als "
+"ignoriert) und hält keinen Mangel fest."
+
+#: templates/test_equipment/group.html:62
+msgid ""
+"Do not test the group again as it is. Take it apart and test each part on "
+"its own, with its own label scanned at the test device, until the defective "
+"part is found."
+msgstr ""
+"Die Gruppe nicht noch einmal so prüfen. Sie auftrennen und jedes Teil "
+"einzeln prüfen, mit seinem eigenen Etikett am Prüfgerät gescannt, bis das "
+"defekte Teil gefunden ist."
+
+#: templates/test_equipment/group.html:63
+msgid ""
+"The failed test of the defective part goes into its own logbook as “Defect "
+"found”. That reports the defect: the people responsible are told, and it is "
+"due until it is repaired and tested again. Take it out of use."
+msgstr ""
+"Die nicht bestandene Prüfung des defekten Teils kommt als „Mangel "
+"festgestellt“ in sein eigenes Logbuch. Damit ist der Mangel gemeldet: Die "
+"Verantwortlichen werden benachrichtigt, und es ist fällig, bis es repariert "
+"und erneut geprüft ist. Das Teil außer Betrieb nehmen."
+
+#: templates/test_equipment/group.html:64
+msgid ""
+"The parts tested on their own that pass go into their own logbooks as usual."
+msgstr ""
+"Die einzeln geprüften Teile, die bestehen, kommen wie üblich in ihre eigenen "
+"Logbücher."
+
+#: templates/test_equipment/group.html:65
+msgid ""
+"After the repair or replacement, test the part on its own, or assemble the "
+"group anew (scan every part again) and test it as a group."
+msgstr ""
+"Nach Reparatur oder Ersatz das Teil einzeln prüfen, oder die Gruppe neu "
+"zusammenstellen (jedes Teil neu scannen) und als Gruppe prüfen."
 
 #: templates/test_equipment/index.html:5 templates/test_equipment/index.html:6
 #: templates/test_equipment/profiles.html:9
@@ -734,15 +963,15 @@ msgstr ""
 msgid "Logbook"
 msgstr "Logbuch"
 
-#: templates/test_equipment/index.html:20
+#: templates/test_equipment/index.html:21
 msgid "Sync now"
 msgstr "Jetzt abgleichen"
 
-#: templates/test_equipment/index.html:24
+#: templates/test_equipment/index.html:25
 msgid "Fetch now"
 msgstr "Jetzt abrufen"
 
-#: templates/test_equipment/index.html:29
+#: templates/test_equipment/index.html:30
 #, python-format
 msgid ""
 "First, on the device, %(how)s; afterwards open the database there again. "
@@ -751,76 +980,90 @@ msgstr ""
 "Vorher am Gerät %(how)s; danach dort die Datenbank wieder öffnen. Der "
 "Abgleich übernimmt die Ergebnisse und sagt dem Gerät, was zu prüfen ist."
 
-#: templates/test_equipment/index.html:29
+#: templates/test_equipment/index.html:30
 #, python-format
 msgid ""
 "First, on the device, %(how)s; afterwards open the database there again."
 msgstr "Vorher am Gerät %(how)s; danach dort die Datenbank wieder öffnen."
 
-#: templates/test_equipment/index.html:33
+#: templates/test_equipment/index.html:34
 #, python-format
 msgid "Last reached %(when)s."
 msgstr "Zuletzt erreicht %(when)s."
 
-#: templates/test_equipment/index.html:33
+#: templates/test_equipment/index.html:34
 msgid "Not reached yet."
 msgstr "Noch nicht erreicht."
 
-#: templates/test_equipment/index.html:34
+#: templates/test_equipment/index.html:35
 #, python-format
 msgid "Last synced %(when)s"
 msgstr "Zuletzt abgeglichen %(when)s"
 
-#: templates/test_equipment/index.html:34
+#: templates/test_equipment/index.html:35
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: templates/test_equipment/index.html:35
+#: templates/test_equipment/index.html:36
 #: templates/test_equipment/profiles.html:5
 #: templates/test_equipment/profiles.html:6
 msgid "What the items are tested with"
 msgstr "Womit die Sachen geprüft werden"
 
-#: templates/test_equipment/index.html:36
+#: templates/test_equipment/index.html:37
 msgid "Its files are uploaded."
 msgstr "Seine Dateien werden hochgeladen."
 
-#: templates/test_equipment/index.html:41
+#: templates/test_equipment/index.html:42
 msgid "No test device yet: an admin adds it (admin → Test devices)."
 msgstr "Noch kein Prüfgerät: Ein Admin legt es an (Admin → Prüfgeräte)."
 
-#: templates/test_equipment/index.html:46
+#: templates/test_equipment/index.html:47
 msgid "Upload a file"
 msgstr "Datei hochladen"
 
-#: templates/test_equipment/index.html:50
+#: templates/test_equipment/index.html:51
 msgid "Import the file"
 msgstr "Datei importieren"
 
-#: templates/test_equipment/index.html:56
+#: templates/test_equipment/index.html:57
 #, python-format
 msgid "Waiting for someone (%(count)s)"
 msgid_plural "Waiting for someone (%(count)s)"
 msgstr[0] "Wartet auf jemanden (%(count)s)"
 msgstr[1] "Warten auf jemanden (%(count)s)"
 
-#: templates/test_equipment/index.html:60
+#: templates/test_equipment/index.html:61
 msgid "Nothing: every result is in a logbook or ignored."
 msgstr "Nichts: Jedes Ergebnis ist in einem Logbuch oder ignoriert."
 
-#: templates/test_equipment/index.html:63
+#: templates/test_equipment/index.html:64
 msgid "Imports"
 msgstr "Importe"
 
-#: templates/test_equipment/open_result.html:11
+#: templates/test_equipment/open_result.html:12
+msgid ""
+"A test group: one passing test goes into the logbook of each of its parts, "
+"all or none."
+msgstr ""
+"Eine Prüfgruppe: Eine bestandene Prüfung kommt in das Logbuch jedes ihrer "
+"Teile, alle oder keins."
+
+#: templates/test_equipment/open_result.html:21
 msgid "What it measured"
 msgstr "Was gemessen wurde"
 
-#: templates/test_equipment/open_result.html:18
+#: templates/test_equipment/open_result.html:25
+msgid "For a test group: scan its whole code again from the test group page."
+msgstr ""
+"Bei einer Prüfgruppe: ihren ganzen Code noch einmal von der Prüfgruppen-"
+"Seite scannen."
+
+#: templates/test_equipment/open_result.html:28
 msgid "Put into the logbook"
 msgstr "Ins Logbuch übernehmen"
 
-#: templates/test_equipment/open_result.html:20
+#: templates/test_equipment/open_result.html:30
 msgid "Ignore it"
 msgstr "Ignorieren"
 
@@ -933,23 +1176,34 @@ msgstr "In ein Logbuch"
 msgid "Known already, unchanged"
 msgstr "Schon bekannt, unverändert"
 
-#: templates/test_equipment/run.html:22 templates/test_equipment/run.html:44
+#: templates/test_equipment/run.html:22
+msgid "Failed test groups, not imported"
+msgstr "Nicht bestandene Prüfgruppen, nicht übernommen"
+
+#: templates/test_equipment/run.html:23 templates/test_equipment/run.html:47
 msgid "Known, but different now"
 msgstr "Bekannt, aber jetzt anders"
 
-#: templates/test_equipment/run.html:23 templates/test_equipment/run.html:59
+#: templates/test_equipment/run.html:24 templates/test_equipment/run.html:62
 msgid "Unreadable"
 msgstr "Unlesbar"
 
-#: templates/test_equipment/run.html:28
+#: templates/test_equipment/run.html:29
 msgid "Waiting for someone"
 msgstr "Wartet auf jemanden"
 
-#: templates/test_equipment/run.html:33
+#: templates/test_equipment/run.html:34
 msgid "Into the logbook"
 msgstr "Ins Logbuch"
 
-#: templates/test_equipment/run.html:45
+#: templates/test_equipment/run.html:37
+#, python-format
+msgid "test group of %(count)s part:"
+msgid_plural "test group of %(count)s parts:"
+msgstr[0] "Prüfgruppe aus %(count)s Teil:"
+msgstr[1] "Prüfgruppe aus %(count)s Teilen:"
+
+#: templates/test_equipment/run.html:48
 msgid ""
 "These tests were imported before; the file now says something else. Nothing "
 "was changed: check the test device."
@@ -981,11 +1235,11 @@ msgstr "Probleme"
 msgid "No imports yet."
 msgstr "Noch keine Importe."
 
-#: templates/test_equipment/slots/logbook_extra.html:3
+#: templates/test_equipment/slots/logbook_extra.html:5
 msgid "Import test device results"
 msgstr "Prüfgeräte-Ergebnisse importieren"
 
-#: templates/test_equipment/slots/logbook_extra.html:3
+#: templates/test_equipment/slots/logbook_extra.html:5
 #, python-format
 msgid "%(count)s open"
 msgid_plural "%(count)s open"
@@ -1216,47 +1470,52 @@ msgstr ""
 msgid "Writing to %(device)s failed: %(error)s"
 msgstr "Schreiben auf %(device)s fehlgeschlagen: %(error)s"
 
-#: views.py:74
+#: views.py:87
 msgid "The file was copied while the device was writing it. Copy it again."
 msgstr ""
 "Die Datei wurde kopiert, während das Gerät sie schrieb. Kopiere sie noch "
 "einmal."
 
-#: views.py:95
+#: views.py:108
 #, python-format
 msgid "Nothing new on %(device)s."
 msgstr "Nichts Neues auf %(device)s."
 
-#: views.py:133
+#: views.py:146
 msgid "This result was settled already."
 msgstr "Dieses Ergebnis wurde schon geklärt."
 
-#: views.py:144
+#: views.py:157
 msgid "Ignored."
 msgstr "Ignoriert."
 
-#: views.py:155
+#: views.py:174
+#, python-format
+msgid "In the logbooks of the %(count)s parts of the test group now."
+msgstr "Jetzt in den Logbüchern der %(count)s Teile der Prüfgruppe."
+
+#: views.py:177
 #, python-format
 msgid "In the logbook of %(asset)s now."
 msgstr "Jetzt im Logbuch von %(asset)s."
 
-#: views.py:172
+#: views.py:196
 #, python-format
 msgid "Written to %(device)s: open the database there again."
 msgstr "Auf %(device)s geschrieben: Öffne die Datenbank dort wieder."
 
-#: views.py:174
+#: views.py:198
 #, python-format
 msgid "Nothing to change on %(device)s: open the database there again."
 msgstr ""
 "Auf %(device)s gibt es nichts zu ändern: Öffne die Datenbank dort wieder."
 
-#: views.py:251
+#: views.py:275
 #, python-format
 msgid "It is learned from %(device)s again, with the next sync."
 msgstr "Es wird mit dem nächsten Abgleich wieder von %(device)s gelernt."
 
-#: views.py:262
+#: views.py:286
 #, python-format
 msgid ""
 "Saved: it goes to %(device)s with the next sync, for the assets it has not "
@@ -1264,3 +1523,26 @@ msgid ""
 msgstr ""
 "Gespeichert: Es geht mit dem nächsten Abgleich auf %(device)s, für die "
 "Einzelobjekte, die es noch nicht geprüft hat."
+
+#: views.py:311
+msgid "Remove or fix the lines marked, then show the code again."
+msgstr ""
+"Die markierten Zeilen entfernen oder berichtigen, dann den Code noch einmal "
+"anzeigen."
+
+#: views.py:313
+#, python-format
+msgid "A test group has at least %(min)s parts; test a single one on its own."
+msgstr ""
+"Eine Prüfgruppe hat mindestens %(min)s Teile; ein einzelnes Teil einzeln "
+"prüfen."
+
+#: views.py:316
+#, python-format
+msgid "A test group has at most %(max)s parts: split it into two groups."
+msgstr ""
+"Eine Prüfgruppe hat höchstens %(max)s Teile: in zwei Gruppen aufteilen."
+
+#: views.py:334
+msgid "This is the code of a test group: scan the labels of its parts."
+msgstr "Das ist der Code einer Prüfgruppe: die Etiketten ihrer Teile scannen."

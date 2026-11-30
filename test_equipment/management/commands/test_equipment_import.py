@@ -4,6 +4,7 @@ from django.db import transaction
 
 from ...adapters.base import DeviceBusy
 from ...models import ImportedResult, ImportRun, TestDevice
+from ... import services
 from ...services import import_file
 
 
@@ -38,8 +39,10 @@ class Command(BaseCommand):
             self.stdout.write(f"  {result.occurred_at:%Y-%m-%d %H:%M} {result.ident or '—'}: "
                               f"{result.get_state_display()}: {result.problem}")
         for result in run.results.filter(state=ImportedResult.State.IMPORTED):
+            target = (f"{result.asset}" if result.asset is not None
+                      else ", ".join(str(lid.asset) for _code, lid, _why in services.group_labels(result.group) if lid))
             self.stdout.write(f"  {result.occurred_at:%Y-%m-%d %H:%M} {result.ident}: into the logbook of "
-                              f"{result.asset}{' (' + result.problem + ')' if result.problem else ''}")
+                              f"{target}{' (' + result.problem + ')' if result.problem else ''}")
         for item in run.differing:
             self.stdout.write(f"  differs from what was imported: result {item['result']}: {', '.join(item['fields'])}")
         for fault in run.faults.all():

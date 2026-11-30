@@ -9,6 +9,9 @@
   with every import, so one tested before its label was captured goes in by itself later.
 - Who tested is entered by name, as the file says; only a unique identifier, an email address of exactly one active
   account, links the account (ACCOUNT_IDENTIFIERS). Names are never compared with accounts.
+- A test group (groups.py: an identification `TG<count>.<ZAMid>.…`) puts one passing test into the logbook of each of
+  its parts, all or none; a failed group test is not imported at all (ignored with the reason): the defective part is
+  found by testing the parts on their own, and its defect goes in with that test.
 """
 import datetime
 import hashlib
@@ -24,6 +27,7 @@ from django.utils.translation import gettext as _
 
 from inventory import codes, logbook_notify
 from inventory.change_log import change_context
+from inventory.label_ids import core as label_core
 from inventory.models import ChangeLog, LabelId, LogbookEntry
 
 from . import report
@@ -32,6 +36,11 @@ from .models import ImportedResult, ImportFault, ImportRun, TestDevice
 
 logger = logging.getLogger(__name__)
 State = ImportedResult.State
+
+# How a new result is counted in its import, by the state it got (an ignored new one is a failed test group).
+COUNTED = {State.IMPORTED: "imported", State.IGNORED: "failed_groups"}
+# What is saved of a result that stays open.
+OPEN_FIELDS = ["state", "problem", "asset", "passed", "tester_name", "ident"]
 
 # What is compared when a known result is read again: what it says, not how it is spelled in the file.
 COMPARED = ("ident", "passed", "procedure", "steps", "checks", "checks_passed", "remark", "interval_months")
@@ -67,6 +76,12 @@ def interval_days(months):
 
 def find_asset(ident):
     """(asset, None) for the one asset the identification names, else (None, why not)."""
+    lid, problem = find_label(ident)
+    return (lid.asset, None) if lid is not None else (None, problem)
+
+
+def find_label(ident):
+    """(label ID, None) for the label of the one asset the identification names, else (None, why not)."""
     if not ident:
         return None, _("The test device has no identification for it.")
     found = codes.resolve_code(ident)
@@ -82,7 +97,7 @@ def find_asset(ident):
                 "code": lid.display, "target": lid.item or lid.location or lid.url}
         if lid.asset.is_disposed:
             return None, _("%(asset)s was removed from the inventory.") % {"asset": lid.asset}
-        return lid.asset, None
+        return lid, None
     if found.kind == codes.UNKNOWN:
         return None, _("The label %(code)s does not exist in the inventory.") % {"code": found.code}
     if found.kind in (codes.LOCATION, codes.RESERVED):
@@ -146,7 +161,8 @@ def import_file(device, path, *, source, file_name=None, user=None):
 def _import_items(device, items, path, *, source, file_name, user):
     run = ImportRun.objects.create(device=device, source=source, file_name=file_name, sha256=sha256(path),
                                    started_by=user)
-    counts = dict.fromkeys(("new", "known", "imported", "unmatched", "faulty", "differing", "unreadable"), 0)
+    counts = dict.fromkeys(("new", "known", "imported", "unmatched", "faulty", "failed_groups", "differing",
+                            "unreadable"), 0)
     for item in items:
         if isinstance(item, Fault):
             ImportFault.objects.create(run=run, where=str(item.where), reason=str(item.reason))
@@ -167,7 +183,7 @@ def _import_items(device, items, path, *, source, file_name, user):
             occurred_at=aware(item.occurred_at), passed=item.passed, data=_json(item.as_data()),
             tester_name=item.tester[:200], state=State.UNMATCHED)
         settle(result, user=user)
-        counts[result.state if result.state != State.IMPORTED else "imported"] += 1
+        counts[COUNTED.get(result.state, result.state)] += 1
     # Open results of earlier imports (of any test device) whose asset may have been captured since.
     for result in ImportedResult.objects.filter(state=State.UNMATCHED).exclude(run=run).select_related("device", "run"):
         settle(result, user=user)
@@ -183,9 +199,10 @@ def _json(value):
     return json.loads(json.dumps(value, default=str))
 
 
-def settle(result, *, asset=None, passed=None, tester=None, user=None):
-    """Tries to put an open result into its asset's logbook; else leaves it open with the reason (state, problem).
-    `asset`, `passed` and `tester` are what someone settling it chose (on the page); otherwise the result's own.
+def settle(result, *, asset=None, group=None, passed=None, tester=None, user=None):
+    """Tries to put an open result into its asset's logbook (or its test group's: _settle_group); else leaves it open
+    with the reason (state, problem). `asset` (or the full code of a test group, `group`), `passed` and `tester` are
+    what someone settling it chose (on the page); otherwise the result's own.
     The result is locked and read anew first: one settled meanwhile (another import, a second click) stays as it is,
     so a result never gives two logbook entries. `result` is updated in place."""
     with transaction.atomic():
@@ -193,7 +210,7 @@ def settle(result, *, asset=None, passed=None, tester=None, user=None):
         result.refresh_from_db()
         if not result.is_open:
             return result
-        return _settle(result, asset=asset, passed=passed, tester=tester, user=user)
+        return _settle(result, asset=asset, group=group, passed=passed, tester=tester, user=user)
 
 
 def take_over(lid):
@@ -204,6 +221,11 @@ def take_over(lid):
         return []
     taken = []
     for result in ImportedResult.objects.filter(state=State.UNMATCHED).select_related("device", "run"):
+        group = result.group
+        if group is not None:
+            if lid.code in group.codes:
+                taken.append(settle(result, user=lid.assigned_by))
+            continue
         asset, problem = find_asset(result.ident)
         if asset is not None and asset.pk == lid.asset_id:
             taken.append(settle(result, user=lid.assigned_by))
@@ -214,52 +236,115 @@ def label_assigned(sender, label_id, **kwargs):
     take_over(label_id)
 
 
-def _settle(result, *, asset, passed, tester, user):
+def _keep_open(result, state, problem):
+    result.state, result.problem = state, problem
+    result.save(update_fields=OPEN_FIELDS)
+    return result
+
+
+def _settle(result, *, asset, group, passed, tester, user):
     if asset is not None:
         result.asset = asset
         result.problem = ""
+    elif group is not None:  # the full code scanned when settling, e.g. as the test device cut it off
+        result.ident, result.asset, result.problem = group.code, None, ""
     if passed is not None:
         result.passed = passed
     if tester:
         result.tester_name = tester
+    chosen = asset is not None or group is not None or passed is not None or bool(tester)
+    if result.asset is None and result.group is not None:
+        return _settle_group(result, result.group, user=user, chosen=chosen)
     if result.asset is None:
         found, problem = find_asset(result.ident)
         if found is None:
-            result.state, result.problem = State.UNMATCHED, problem
-            result.save(update_fields=["state", "problem", "asset", "passed", "tester_name"])
-            return result
+            return _keep_open(result, State.UNMATCHED, problem)
         result.asset = found
-    problem = _problem(result)
+    problem = _problem(result, [result.asset])
     if problem:
-        result.state, result.problem = State.FAULTY, problem
-        result.save(update_fields=["state", "problem", "asset", "passed", "tester_name"])
-        return result
+        return _keep_open(result, State.FAULTY, problem)
     try:
         with transaction.atomic(), change_context(source=ChangeLog.Source.IMPORT, actor=user,
                                                   note=_("Test device import #%(run)s") % {"run": result.run_id}):
-            entry = _entry(result)
+            entry = _entry(result, result.asset)
             entry.full_clean()
             entry.save()
             logbook_notify.entry_created(entry)
     except ValidationError as error:
-        result.state = State.FAULTY
-        result.problem = " ".join(message for messages in error.message_dict.values() for message in messages)
-        result.save(update_fields=["state", "problem", "asset", "passed", "tester_name"])
-        return result
+        return _keep_open(result, State.FAULTY, _messages(error))
     result.entry, result.state = entry, State.IMPORTED
     result.problem = _hint(result)
     result.tester_name = ""  # in the logbook entry now
-    if user is not None and (asset is not None or passed is not None or tester):
+    if user is not None and chosen:
         result.settled_by = user
     result.save()
     return result
 
 
-def _problem(result):
+def _messages(error):
+    return " ".join(message for messages in error.message_dict.values() for message in messages)
+
+
+def group_labels(group):
+    """[(label ID code, label ID or None, why not)] of the parts of a test group, in the order of its code."""
+    return [(code, *find_label(code)) for code in group.codes]
+
+
+def _settle_group(result, group, *, user, chosen):
+    """All parts of a test group get the passing test in their logbook, or none; a failed group test is not
+    imported (ignored, with why): which part is defective is found by testing them on their own."""
+    if result.passed is False:
+        result.state, result.problem, result.tester_name = State.IGNORED, "", ""
+        result.settled_note = failed_group_note()
+        if user is not None and chosen:
+            result.settled_by = user
+        result.save(update_fields=[*OPEN_FIELDS, "settled_note", "settled_by"])
+        return result
+    if group.problem:
+        return _keep_open(result, State.FAULTY, group.problem)
+    labels = group_labels(group)
+    missing = [_("%(code)s: %(problem)s") % {"code": label_core.display(code), "problem": problem}
+               for code, lid, problem in labels if lid is None]
+    if missing:
+        return _keep_open(result, State.UNMATCHED, _("Not every part of the test group can be found:") + " "
+                          + " ".join(missing))
+    members = [(code, lid.asset) for code, lid, _why in labels]
+    problem = _problem(result, [asset for _code, asset in members])
+    if problem:
+        return _keep_open(result, State.FAULTY, problem)
+    current = None
+    try:
+        with transaction.atomic(), change_context(source=ChangeLog.Source.IMPORT, actor=user,
+                                                  note=_("Test device import #%(run)s") % {"run": result.run_id}):
+            entries = []
+            for code, asset in members:
+                current = asset
+                entry = _entry(result, asset, group=(group.code, members))
+                entry.full_clean()
+                entry.save()
+                entries.append(entry)
+            for entry in entries:
+                logbook_notify.entry_created(entry)
+    except ValidationError as error:
+        return _keep_open(result, State.FAULTY, f"{current}: {_messages(error)}")
+    result.state, result.problem, result.tester_name = State.IMPORTED, "", ""
+    if user is not None and chosen:
+        result.settled_by = user
+    result.save()
+    return result
+
+
+def failed_group_note():
+    return _("Failed test group: not imported. Find the defective part by testing the parts on their own; its defect "
+             "goes into its logbook with that test.")
+
+
+def _problem(result, assets):
     if result.passed is None:
         return _("The test device does not say clearly whether it passed: check and choose the result.")
-    if result.asset.is_disposed:
-        return _("%(asset)s was removed from the inventory.") % {"asset": result.asset}
+    for asset in assets:
+        if asset.is_disposed:
+            return _("%(asset)s was removed from the inventory.") % {"asset": asset}
     if timezone.localtime(result.occurred_at).date() > timezone.localdate():
         return _("The test is dated in the future: check the clock of the test device.")
     if not result.tester_name:
@@ -274,17 +359,19 @@ def _hint(result):
     return ""
 
 
-def _entry(result):
+def _entry(result, asset, group=None):
+    """The logbook entry of a result for `asset`; `group`: (code, [(label ID, asset)]) of its test group."""
     data = result.data
     passed = bool(result.passed)
     account = tester_account(result.tester_name)
     return LogbookEntry(
-        asset=result.asset, kind=LogbookEntry.Kind.INSPECTION, topic=result.device.topic,
+        asset=asset, kind=LogbookEntry.Kind.INSPECTION, topic=result.device.topic,
         result=LogbookEntry.Result.OK if passed else LogbookEntry.Result.DEFECT,
         occurred_on=timezone.localtime(result.occurred_at).date(),
         interval_days=interval_days(data.get("interval_months")),
         text=report.protocol(data, result.run.file_name, result.run,
-                             chosen=result.passed if data.get("passed") is None else None),
+                             chosen=result.passed if data.get("passed") is None else None,
+                             group=(*group, asset) if group else None),
         performed_by=account, performed_by_name="" if account else result.tester_name,
     )
 

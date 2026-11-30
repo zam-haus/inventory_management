@@ -1,4 +1,4 @@
-{% load i18n django_bootstrap5 mytemplatetags %}{# An open result (no asset found, or to be checked) with what it measured, and the form to settle it (views.SettleView). #}
+{% load i18n django_bootstrap5 locations mytemplatetags %}{# An open result (no asset found, or to be checked) with what it measured, and the form to settle it (views.SettleView). #}
 <div class="card mb-3" id="result-{{ result.pk }}">
     <div class="card-header d-flex flex-wrap gap-2 align-items-baseline">
         <strong>{{ result.ident|default:"—" }}</strong>
@@ -8,11 +8,21 @@
     </div>
     <div class="card-body">
         <p class="mb-2"><strong>{{ result.problem }}</strong></p>
+        {% if result.is_group %}
+        <p class="small mb-1">{% trans "A test group: one passing test goes into the logbook of each of its parts, all or none." %}</p>
+        {% if result.parts %}
+        <ul class="small">
+            {% for code, lid, why in result.parts %}
+            <li>{% if lid %}{% asset_label lid.asset url=lid.asset.get_absolute_url %}{% else %}{% zamid code %}: <span class="text-danger">{{ why }}</span>{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% endif %}
         <details class="mb-3"><summary>{% trans "What it measured" %}</summary><div class="mt-2">{{ result.protocol|markdown }}</div></details>
         <form method="post" action="{% url 'test_equipment:settle' result.pk %}" class="row g-2 align-items-end">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}#result-{{ result.pk }}">
-            <div class="col-md-4">{% bootstrap_field result.settle_form.label %}</div>
+            <div class="col-md-4">{% bootstrap_field result.settle_form.label %}{% if result.is_group %}<div class="form-text">{% trans "For a test group: scan its whole code again from the test group page." %}</div>{% endif %}</div>
             {% if result.passed is None %}<div class="col-md-3">{% bootstrap_field result.settle_form.passed %}</div>{% endif %}
             {% if not result.tester_name %}<div class="col-md-3">{% bootstrap_field result.settle_form.tester %}</div>{% endif %}
             <div class="col-12"><button class="btn btn-success" type="submit" name="action" value="settle">{% trans "Put into the logbook" %}</button></div>

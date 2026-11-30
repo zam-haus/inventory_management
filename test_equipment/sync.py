@@ -36,6 +36,7 @@ from inventory.models.logbook import normalize_topic
 from . import services
 from .adapters.base import Change, DeviceBusy, FormatError, ObjectData
 from .models import ImportRun, SyncRun, TestObjectRow, TestProfile
+from .report import label_of
 from .transports.base import TransportError, Unreachable
 
 logger = logging.getLogger(__name__)
@@ -90,11 +91,6 @@ class Departments:
             code = node.unique_identifier
             self.known[location.pk] = f"{node.name} [{code}]" if code and code != node.name else node.name
         return self.known[location.pk]
-
-
-def label_of(asset):
-    item = (asset.item.name or "").strip()
-    return f"{item} – {asset.name}" if asset.name and item else (asset.name or item or str(asset))
 
 
 @dataclass

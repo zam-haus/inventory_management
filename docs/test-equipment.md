@@ -48,6 +48,45 @@ one active account has (`services.ACCOUNT_IDENTIFIERS`).
 - A hint without stopping the import: the test device says the device is private property, the inventory says it is
   ZAM's.
 
+## Test groups
+
+Several devices that belong together can be tested **together in one test**, as agreed with the electrician: e.g. a
+desk with an electric lift (SK II), a power strip with USB chargers screwed to it, a 3-way strip in the cable duct, a
+monitor with its cable and the cord to the wall socket, tested as one device of protection class I instead of six
+times. The one passing test counts for every part: it goes into the logbook of each of them.
+
+1. **Assemble the group** on the phone: *Assemble a test group* (logbook page or *Test device results*; for those
+   with `inventory.record_inspection`). Scan the label of every part (camera or handheld scanner); the page shows
+   each part with its electrical duty, and refuses what cannot be a part (not an asset, a label not captured yet or
+   retired, a removed asset, the code of another group). From two parts on it shows the **code of the group** as a
+   QR code.
+2. **Test it** at the test device: create the device under test with the group's code as its identification (scan
+   the QR code from the phone's screen), choose the procedure the group is tested with (SK I), test.
+3. **The import** puts the passing test into the logbook of every part, **all or none**: as an inspection of the
+   device's topic, with the same date, interval and protocol, each entry starting with **Combined test of a test
+   group** and the parts (with links; its own marked). A part that cannot be found (its label not captured yet, a
+   removed asset) keeps the whole group open (*No asset found*): it goes in by itself once the label is captured.
+
+**Only a passing group test is imported.** A failed one tells nothing about which part is defective, so it records no
+defect: it is ignored by itself, with the reason, and counted as *Failed test groups* in the import's report. Then:
+don't test the group again as it is; test the parts on their own (each with its own label) until the defective one
+is found; its failed test goes into its own logbook as *Defect found*, which tells the people responsible, and it is
+due until repaired and tested again; take it out of use. The parts that pass go into their logbooks as usual. After
+the repair, test the part on its own, or assemble the group anew and test it as a group. The group page says the
+same.
+
+**Nothing is stored about a group**: the code is the group, and every test needs every part scanned anew, so the
+group tested is always the group as it is now. The code (`groups.py`) is `TG`, the number of parts, and the parts'
+label IDs, sorted, each after a `.`: `TG3.ABC123.DEF456.K7R4XD`. Sorted, the same parts give the same code, so the
+test device finds its row again next time; any change gives another code. The `.` is the same key on German, US,
+Swiss and UK keyboards, so a scanner set to another layout does not garble it; separators typed otherwise, or none,
+are read as well. The number makes a code that the test device cut off detectable: it never names fewer parts by
+mistake, but waits as *To be checked*; settle it by scanning the whole code from the group page into the label
+field. The firmware declares the identification as `nvarchar(50)` (SQLite does not enforce it): how many characters
+a scan keeps on the ST 760+ is still to be tried; the page allows up to 20 parts (about 145 characters). The sync
+neither writes nor reads group rows on the device; each part's own row gets the date of the group test from the
+logbook, as with any test the device does not know.
+
 ## BENNING ST 755+ / ST 760+
 
 The device keeps everything in an SQLite database on its SD card or USB stick: `<name>.db` (and copies in
@@ -168,6 +207,7 @@ the import independent of BENNING.
 | Who | Can |
 |---|---|
 | `test_equipment.import_results` and `inventory.record_inspection` (granted one by one) | the page: fetch, upload, settle and ignore results; sync; set what items are tested with |
+| `inventory.record_inspection` | assemble a test group (its page stores nothing) |
 | Admins | add test devices; see imports and results (read only) |
 
 Who tested is personal data of members. It is kept with a result only while it is open, then only in the logbook

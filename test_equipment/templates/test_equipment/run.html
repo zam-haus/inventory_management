@@ -19,6 +19,7 @@
     <dt class="col-sm-4">{% trans "Known already, unchanged" %}</dt><dd class="col-sm-8">{{ run.counts.known|default:0 }}</dd>
     <dt class="col-sm-4">{% trans "No asset found" %}</dt><dd class="col-sm-8">{{ run.counts.unmatched|default:0 }}</dd>
     <dt class="col-sm-4">{% trans "To be checked" %}</dt><dd class="col-sm-8">{{ run.counts.faulty|default:0 }}</dd>
+    {% if run.counts.failed_groups %}<dt class="col-sm-4">{% trans "Failed test groups, not imported" %}</dt><dd class="col-sm-8">{{ run.counts.failed_groups }}</dd>{% endif %}
     <dt class="col-sm-4">{% trans "Known, but different now" %}</dt><dd class="col-sm-8">{{ run.counts.differing|default:0 }}</dd>
     <dt class="col-sm-4">{% trans "Unreadable" %}</dt><dd class="col-sm-8">{{ run.counts.unreadable|default:0 }}</dd>
 </dl>
@@ -33,7 +34,9 @@
 <h2 class="h5">{% trans "Into the logbook" %}</h2>
 <ul>
 {% for result in imported %}
-    <li>{{ result.occurred_at|date:"SHORT_DATETIME_FORMAT" }}: <a href="{{ result.asset.get_absolute_url }}#logbook">{% asset_label result.asset %}</a>
+    <li>{{ result.occurred_at|date:"SHORT_DATETIME_FORMAT" }}: {% if result.parts %}{% blocktrans count count=result.parts|length %}test group of {{ count }} part:{% plural %}test group of {{ count }} parts:{% endblocktrans %}
+        {% for code, lid, why in result.parts %}{% if lid %}{% asset_label lid.asset url=lid.asset.get_absolute_url|add:"#logbook" %}{% else %}{% zamid code %}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+        {% else %}<a href="{{ result.asset.get_absolute_url }}#logbook">{% asset_label result.asset %}</a>{% endif %}
         – {% if result.passed %}{% trans "passed" %}{% else %}<strong class="text-danger">{% trans "defect found" %}</strong>{% endif %}
         {% if result.problem %}<br><span class="small text-warning-emphasis">{% icon "exclamation-triangle" %} {{ result.problem }}</span>{% endif %}</li>
 {% endfor %}
