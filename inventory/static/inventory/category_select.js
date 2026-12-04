@@ -3,9 +3,93 @@
 // description's first line, not its "Nicht hier" hints); hits on the name come first, then on the path and
 // keywords; an entry found by a keyword names it. Without a search the list shows the tree,
 // indented, each entry with the first line of its description. The chosen category's description
-// shows below the field, and its naming (how its items are named), if it has one; a category filter (data-category-filter) applies on choosing. Listens on the
-// document, so that fields in forms loaded later and forms being reset are covered too.
+// shows below the field, and its naming (how its items are named), if it has one; a category filter (data-category-filter) applies on choosing.
+// A new item's category (data-naming-fills, forms.link_naming) puts its naming's pattern (the part before ": example")
+// into the name field while that is empty or still holds the pattern put there before. In that field a click or
+// Tab selects a whole placeholder <…> or optional part […] (one without a placeholder; one with goes with it), so
+// that typing replaces it and Backspace removes it; a click into an optional part (not on its placeholder) takes it:
+// brackets gone, its text selected. An optional part also loses its brackets as soon as something is typed into it
+// or deleted from it, and goes entirely once emptied. On leaving the field and on sending the form double spaces
+// and spaces at the ends go. Nothing is dropped unasked: what is left open
+// the form refuses (forms.check_no_placeholders). Listens on the document, so that fields in forms loaded later and
+// forms being reset are covered too.
 (() => {
+    const PLACEHOLDER = /<[^<>\n]+>/g;
+    const OPTIONAL = /\[([^[\]]*)\]/g;
+    const pattern = naming => (naming.includes(': ') ? naming.slice(0, naming.indexOf(': ')) : naming).trim();
+    const ranges = (text, expression) => [...text.matchAll(expression)].map(found => [found.index, found.index + found[0].length]);
+    const placeholders = input => ranges(input.value, PLACEHOLDER);
+    const optionalParts = input => ranges(input.value, OPTIONAL);
+    // Where Tab stops: the placeholders and the optional parts without one.
+    const stops = input => {
+        const holders = placeholders(input);
+        return [...holders, ...optionalParts(input).filter(([start, end]) => !holders.some(([at]) => start < at && at < end))]
+            .sort((a, b) => a[0] - b[0]);
+    };
+    // Name fields a category fills (also after a page that came back with an error), and those it filled: they
+    // keep the pattern last put there (also '' when there was none). namingBase: the text whose optional parts
+    // count as untouched.
+    const linked = input => input instanceof HTMLInputElement && !!input.id
+        && !!input.form?.querySelector(`select[data-naming-fills="${CSS.escape(input.id)}"]`);
+    const filled = input => input instanceof HTMLInputElement && 'namingInserted' in input.dataset;
+    const nameField = select => select.dataset.namingFills ? select.form?.querySelector(`#${CSS.escape(select.dataset.namingFills)}`) : null;
+    const changed = input => input.dispatchEvent(new Event('input', {bubbles: true}));
+    const selectFirst = input => {
+        const [first] = stops(input);
+        if (first) input.setSelectionRange(...first);
+    };
+    const fill = select => {
+        const input = nameField(select);
+        if (!input || (input.value && input.value !== input.dataset.namingInserted)) return;
+        const text = pattern(select.selectedOptions[0]?.dataset.naming || '');
+        if (text === input.value && filled(input)) return;
+        input.value = input.dataset.namingInserted = input.dataset.namingBase = text;
+        changed(input);
+        // After Select2 has given the focus back to its own box.
+        if (text) setTimeout(() => {
+            input.focus();
+            selectFirst(input);
+        });
+    };
+    // Optional parts as in the pattern are untouched. Once something is typed into one or deleted from it, its
+    // brackets go (an emptied one entirely), and so does a bracket left without its partner.
+    const untouchedParts = input => new Set([...(input.dataset.namingBase || '').matchAll(OPTIONAL)].map(found => found[0]));
+    const removals = (text, untouched) => {
+        const ranges = [], paired = new Set();
+        for (const found of text.matchAll(OPTIONAL)) {
+            const start = found.index, end = start + found[0].length;
+            paired.add(start).add(end - 1);
+            if (untouched.has(found[0])) continue;
+            if (found[1].trim()) ranges.push([start, start + 1], [end - 1, end]);
+            else ranges.push([start, end]);
+        }
+        [...text].forEach((char, at) => {
+            if ((char === '[' || char === ']') && !paired.has(at)) ranges.push([at, at + 1]);
+        });
+        return ranges.sort((a, b) => a[0] - b[0]);
+    };
+    // Where a position ends up once the ranges are cut out.
+    const moved = (position, ranges) => ranges.reduce((to, [start, end]) => position > start ? to - (Math.min(end, position) - start) : to, position);
+    const unwrapTouched = input => {
+        const cuts = removals(input.value, untouchedParts(input));
+        if (!cuts.length) return;
+        const [start, end, direction] = [input.selectionStart, input.selectionEnd, input.selectionDirection];
+        let text = '', from = 0;
+        for (const [cut, to] of cuts) {
+            text += input.value.slice(from, cut);
+            from = to;
+        }
+        input.value = text + input.value.slice(from);
+        input.setSelectionRange(moved(start, cuts), moved(end, cuts), direction);
+    };
+    // On leaving the field and on sending the form: no double spaces, none at the ends (as forms.check_no_placeholders).
+    const tidySpaces = input => {
+        const text = input.value.replace(/\s{2,}/g, ' ').trim();
+        if (text === input.value) return;
+        input.value = text;
+        changed(input);
+    };
+
     const show = select => {
         const description = select.parentElement.querySelector('[data-category-description]');
         if (description) description.textContent = select.selectedOptions[0]?.dataset.description || '';
@@ -18,7 +102,10 @@
     };
     const chosen = select => {
         if (select.matches('[data-category-filter]')) select.form?.requestSubmit();
-        else show(select);
+        else {
+            show(select);
+            fill(select);
+        }
     };
 
     const words = term => term.toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -114,6 +201,68 @@
         setTimeout(() => event.target.querySelectorAll('select[data-category-select]').forEach(select => {
             window.jQuery?.(select).trigger('change.select2');
             show(select);
+            const input = nameField(select);
+            if (input) {
+                delete input.dataset.namingInserted;
+                delete input.dataset.namingBase;
+            }
         }));
     });
+
+    // A click into (or at the edge of) a placeholder selects all of it. A click elsewhere in an optional part takes
+    // it: its brackets go and its text is selected, to keep, type over or remove.
+    document.addEventListener('click', event => {
+        const input = event.target;
+        if (!linked(input) || input.selectionStart !== input.selectionEnd) return;
+        const caret = input.selectionStart;
+        const placeholder = placeholders(input).find(([start, end]) => start <= caret && caret <= end);
+        if (placeholder) {
+            input.setSelectionRange(...placeholder);
+            return;
+        }
+        const part = optionalParts(input).find(([start, end]) => start < caret && caret < end);
+        if (!part) return;
+        const [start, end] = part;
+        const inner = input.value.slice(start + 1, end - 1);
+        const lead = inner.length - inner.trimStart().length;
+        input.value = input.value.slice(0, start) + inner + input.value.slice(end);
+        input.setSelectionRange(start + lead, start + inner.trimEnd().length);
+        changed(input);
+    });
+    // Reached by keyboard: the first placeholder instead of all text. A click places the caret itself.
+    let pressed = null;
+    document.addEventListener('pointerdown', event => { pressed = event.target; }, true);
+    document.addEventListener('focusin', event => {
+        const input = event.target;
+        // A name brought back by the server: its optional parts are untouched so far.
+        if (linked(input) && !('namingBase' in input.dataset)) input.dataset.namingBase = input.value;
+        if (linked(input) && pressed !== input) setTimeout(() => {
+            if (document.activeElement === input) selectFirst(input);
+        });
+        pressed = null;
+    });
+    // Tab and Shift+Tab go from placeholder to placeholder (and optional part), then on as usual.
+    document.addEventListener('keydown', event => {
+        const input = event.target;
+        if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey || !linked(input)) return;
+        const all = stops(input);
+        const next = event.shiftKey ? all.findLast(([, end]) => end <= input.selectionStart)
+            : all.find(([start]) => start >= input.selectionEnd);
+        if (!next) return;
+        event.preventDefault();
+        input.setSelectionRange(...next);
+    });
+    const based = input => input instanceof HTMLInputElement && 'namingBase' in input.dataset;
+    document.addEventListener('input', event => {
+        if (based(event.target) && !event.isComposing) unwrapTouched(event.target);
+    });
+    document.addEventListener('compositionend', event => {
+        if (based(event.target)) unwrapTouched(event.target);
+    });
+    document.addEventListener('focusout', event => {
+        if (linked(event.target)) tidySpaces(event.target);
+    });
+    document.addEventListener('submit', event => {
+        [...event.target.elements].filter(linked).forEach(tidySpaces);
+    }, true);
 })();

@@ -1,5 +1,6 @@
 import importlib
 
+from django.apps import apps as django_apps
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -14,6 +15,7 @@ from .helpers import unapply_maps
 
 tree_migration = importlib.import_module("inventory.migrations.0048_category_tree")
 naming_migration = importlib.import_module("inventory.migrations.0049_cleanup_import")
+angle_migration = importlib.import_module("inventory.migrations.0062_category_naming_angle_brackets")
 
 
 def paths(nodes, above=()):
@@ -131,6 +133,61 @@ class CategoryFormTests(TestCase):
         form = BulkItemForm()
         with self.assertNumQueries(1):
             str(form["category"])
+
+
+class NamingPatternTests(TestCase):
+    """A new item's name gets the chosen category's naming as its pattern (category_select.js); placeholders
+    left in it are an error."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.unit, _ = MeasurementUnit.objects.get_or_create(pk=1, defaults={"name": "Piece", "short": "pc"})
+
+    def test_new_items_category_fills_the_name(self):
+        for form in (NewItemForm(allow_unique=True), BulkItemForm(), ClaimNewItemForm()):
+            with self.subTest(form=type(form).__name__):
+                self.assertIn('data-naming-fills="id_name"', str(form["category"]))
+        self.assertIn('data-naming-fills="id_item-name"',
+                      str(BulkItemForm(prefix="item")["category"]))
+
+    def test_an_existing_items_name_is_left_alone(self):
+        item = Item.objects.create(name="Einbohrband 13 mm", measurement_unit=self.unit)
+        self.assertNotIn("data-naming-fills", str(BulkItemForm(instance=item)["category"]))
+
+    def name_errors(self, form):
+        form.is_valid()
+        return form.errors.get("name", [])
+
+    def test_placeholders_left_in_a_new_name_are_an_error(self):
+        for form_class in (BulkItemForm, ClaimNewItemForm):
+            with self.subTest(form=form_class.__name__):
+                self.assertEqual(self.name_errors(form_class(data={"name": "Bockrolle <Farbe> 30mm <Befestigung>"})),
+                                 ["Platzhalter und optionale Teile ausfüllen oder entfernen: <Farbe> <Befestigung>"])
+                # Optional parts are not dropped unasked, with or without a placeholder in them.
+                self.assertEqual(self.name_errors(form_class(data={"name": "Bockrolle[ <Material>] 30mm[ Edelstahl]"})),
+                                 ["Platzhalter und optionale Teile ausfüllen oder entfernen: [ <Material>] [ Edelstahl]"])
+                self.assertEqual(self.name_errors(form_class(data={"name": "Bockrolle schwarz 30mm"})), [])
+        form = BulkItemForm(data={"name": "  Bockrolle  schwarz 30mm "})
+        form.is_valid()
+        self.assertEqual(form.cleaned_data["name"], "Bockrolle schwarz 30mm")
+        # Not a placeholder: a lone or empty pair of angle brackets.
+        self.assertEqual(self.name_errors(BulkItemForm(data={"name": "Adapter M8 <> M10, Länge < 5 cm"})), [])
+
+    def test_an_existing_name_with_angle_brackets_can_stay(self):
+        item = Item.objects.create(name="Kabel <alt>", measurement_unit=self.unit)
+        self.assertEqual(self.name_errors(BulkItemForm(instance=item, data={"name": "Kabel <alt>"})), [])
+        self.assertEqual(self.name_errors(BulkItemForm(instance=item, data={"name": "Kabel <neu>"})),
+                         ["Platzhalter und optionale Teile ausfüllen oder entfernen: <neu>"])
+
+    def test_metal_namings_get_angle_brackets(self):
+        """0062: the metal import's ‹…› become <…>, the style the name field fills in."""
+        pipe = Category.objects.create(name="Rundrohr", naming="Rundrohr ‹Material› ø‹D›×‹Wand› mm: Rundrohr Stahl ø17×3 mm")
+        other = Category.objects.create(name="Rollen", naming="<Art> <Durchmesser>mm: Bockrolle 30mm")
+        angle_migration.angle_brackets(django_apps, None)
+        pipe.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(pipe.naming, "Rundrohr <Material> ø<D>×<Wand> mm: Rundrohr Stahl ø17×3 mm")
+        self.assertEqual(other.naming, "<Art> <Durchmesser>mm: Bockrolle 30mm")
 
 
 class CategoryFilterTests(TestCase):

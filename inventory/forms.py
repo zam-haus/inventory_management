@@ -1,4 +1,6 @@
 
+import re
+
 from crispy_forms.helper import FormHelper
 from crispy_forms import layout, bootstrap
 from crispy_forms.utils import TEMPLATE_PACK
@@ -228,6 +230,29 @@ def hide_internal_fields(form, user, names):
             form.fields.pop(name, None)
 
 
+# What is still open of a category's naming (Category.naming) that the name field got as its pattern: an optional
+# part […] (with or without a placeholder in it) or a placeholder <…>.
+NAMING_OPEN = re.compile(r"\[[^\[\]\n]*\]|<[^<>\n]+>")
+
+
+def link_naming(form):
+    """A new item's name field gets the chosen category's naming as its pattern (category_select.js)."""
+    form.fields["category"].widget.attrs["data-naming-fills"] = form["name"].auto_id
+
+
+def check_no_placeholders(form, name):
+    """A new or changed name must not keep a placeholder or an optional part of the naming: nothing is dropped
+    unasked. Double spaces become one. Names saved before stay as they are."""
+    if form.instance.pk and "name" not in form.changed_data:
+        return name
+    # As on leaving the field (category_select.js): no double spaces, none at the ends.
+    name = re.sub(r"\s{2,}", " ", name or "").strip()
+    if parts := NAMING_OPEN.findall(name):
+        raise ValidationError(_("Fill in or remove the placeholders and optional parts: %(parts)s"),
+                              params={"parts": " ".join(parts)})
+    return name
+
+
 def clean_sale_fields(cleaned):
     # A price makes an undecided item one for sale; serialized items are never sold.
     if cleaned.get("kind") == Item.Kind.SERIALIZED:
@@ -279,6 +304,7 @@ class BaseItemForm(ModelForm):
             # Submissions without a kind keep the current one.
             self.fields["kind"].required = False
         else:
+            link_naming(self)
             # New items get the kind chosen with the link above the form.
             self.fields["kind"].disabled = True
             self.fields["kind"].widget = HiddenInput()
@@ -310,6 +336,9 @@ class BaseItemForm(ModelForm):
                 css_class="row"),
             "procurement_source",
         )
+
+    def clean_name(self):
+        return check_no_placeholders(self, self.cleaned_data.get("name"))
 
     def clean_barcode_data(self):
         # Any whitespace separates code and type; blank lines are ignored. Normalized to "<code> <type>\n" lines.

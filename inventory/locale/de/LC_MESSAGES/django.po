@@ -2948,6 +2948,11 @@ msgstr "Ein Barcode pro Zeile, optional gefolgt vom Typ, z. B. „4006381333931 
 msgid "Each line holds one barcode and at most one type without spaces, e.g. “4006381333931 EAN13”."
 msgstr "Jede Zeile enthält einen Barcode und höchstens einen Typ ohne Leerzeichen, z. B. „4006381333931 EAN13“."
 
+#: inventory/forms.py
+#, python-format
+msgid "Fill in or remove the placeholders and optional parts: %(parts)s"
+msgstr "Platzhalter und optionale Teile ausfüllen oder entfernen: %(parts)s"
+
 #: inventory/label_ids/admin.py
 msgid "validity"
 msgstr "Gültigkeit"
@@ -4509,8 +4514,8 @@ msgstr "Unbekannte Quelle %(value)s; möglich sind: %(sources)s."
 msgid "modified changes"
 msgstr "geänderte Änderungen"
 
-msgid "How items in this category are named, as a pattern with an example, e.g. “Holzschraube <Durchmesser> × <Länge> mm, <Kopfform>: Holzschraube 4 × 40 mm, Senkkopf”."
-msgstr "Wie Sachen in dieser Kategorie benannt werden, als Muster mit Beispiel, z. B. „Holzschraube <Durchmesser> × <Länge> mm, <Kopfform>: Holzschraube 4 × 40 mm, Senkkopf“."
+msgid "How items in this category are named, as a pattern with an example, e.g. “Holzschraube <Durchmesser> × <Länge> mm[ <Kopfform>]: Holzschraube 4 × 40 mm Senkkopf”: <…> is filled in, […] is optional. A new item gets the pattern as its name."
+msgstr "Wie Sachen in dieser Kategorie benannt werden, als Muster mit Beispiel, z. B. „Holzschraube <Durchmesser> × <Länge> mm[ <Kopfform>]: Holzschraube 4 × 40 mm Senkkopf“: <…> wird ausgefüllt, […] ist optional. Eine neue Sache bekommt das Muster als Namen."
 
 msgid "How sure the proposal is"
 msgstr "Wie sicher der Vorschlag ist"

@@ -2,7 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 
-from ..forms import InspectionDutyChoiceForm, ItemOrNewField, NewItemAlongsideMixin
+from ..forms import InspectionDutyChoiceForm, ItemOrNewField, NewItemAlongsideMixin, check_no_placeholders, link_naming
 from ..models import Item, ItemImage, Location, Asset
 from ..widgets import AutocompleteSelect, CategorySelect, ItemOrNewSelect, LocationSelect
 from .services import MAX_BATCH
@@ -85,6 +85,10 @@ class ClaimNewItemForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["name"].required = True
+        link_naming(self)
+
+    def clean_name(self):
+        return check_no_placeholders(self, self.cleaned_data.get("name"))
 
 
 class GenerateForm(forms.Form):
