@@ -173,9 +173,10 @@ class Category(ComputedFieldsModel):
     )
     naming = models.TextField(
         _("naming"), blank=True,
+        # HTML, as every help text: the placeholders' angle brackets escaped.
         help_text=_("How items in this category are named, as a pattern with an example, e.g. "
-                    "“Holzschraube <Durchmesser> × <Länge> mm[ <Kopfform>]: Holzschraube 4 × 40 mm Senkkopf”: "
-                    "<…> is filled in, […] is optional. A new item gets the pattern as its name."),
+                    "“Holzschraube &lt;Durchmesser&gt; × &lt;Länge&gt; mm[ &lt;Kopfform&gt;]: Holzschraube 4 × 40 mm "
+                    "Senkkopf”: &lt;…&gt; is filled in, […] is optional. A new item gets the pattern as its name."),
     )
     parent_category = models.ForeignKey(
         "self",

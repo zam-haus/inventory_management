@@ -4514,8 +4514,8 @@ msgstr "Unbekannte Quelle %(value)s; möglich sind: %(sources)s."
 msgid "modified changes"
 msgstr "geänderte Änderungen"
 
-msgid "How items in this category are named, as a pattern with an example, e.g. “Holzschraube <Durchmesser> × <Länge> mm[ <Kopfform>]: Holzschraube 4 × 40 mm Senkkopf”: <…> is filled in, […] is optional. A new item gets the pattern as its name."
-msgstr "Wie Sachen in dieser Kategorie benannt werden, als Muster mit Beispiel, z. B. „Holzschraube <Durchmesser> × <Länge> mm[ <Kopfform>]: Holzschraube 4 × 40 mm Senkkopf“: <…> wird ausgefüllt, […] ist optional. Eine neue Sache bekommt das Muster als Namen."
+msgid "How items in this category are named, as a pattern with an example, e.g. “Holzschraube &lt;Durchmesser&gt; × &lt;Länge&gt; mm[ &lt;Kopfform&gt;]: Holzschraube 4 × 40 mm Senkkopf”: &lt;…&gt; is filled in, […] is optional. A new item gets the pattern as its name."
+msgstr "Wie Sachen in dieser Kategorie benannt werden, als Muster mit Beispiel, z. B. „Holzschraube &lt;Durchmesser&gt; × &lt;Länge&gt; mm[ &lt;Kopfform&gt;]: Holzschraube 4 × 40 mm Senkkopf“: &lt;…&gt; wird ausgefüllt, […] ist optional. Eine neue Sache bekommt das Muster als Namen."
 
 msgid "How sure the proposal is"
 msgstr "Wie sicher der Vorschlag ist"

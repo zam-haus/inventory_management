@@ -179,6 +179,13 @@ class NamingPatternTests(TestCase):
         self.assertEqual(self.name_errors(BulkItemForm(instance=item, data={"name": "Kabel <neu>"})),
                          ["Platzhalter und optionale Teile ausfüllen oder entfernen: <neu>"])
 
+    def test_the_admin_shows_the_namings_help_with_its_placeholders(self):
+        # Help texts are HTML: unescaped, <Durchmesser> would vanish as an unknown tag.
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin", password="x"))
+        html = self.client.get(reverse("admin:inventory_category_add")).content.decode()
+        self.assertIn("Holzschraube &lt;Durchmesser&gt; × &lt;Länge&gt; mm[ &lt;Kopfform&gt;]", html)
+        self.assertNotIn("<Durchmesser>", html)
+
     def test_metal_namings_get_angle_brackets(self):
         """0062: the metal import's ‹…› become <…>, the style the name field fills in."""
         pipe = Category.objects.create(name="Rundrohr", naming="Rundrohr ‹Material› ø‹D›×‹Wand› mm: Rundrohr Stahl ø17×3 mm")
