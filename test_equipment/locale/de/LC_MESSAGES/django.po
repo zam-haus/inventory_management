@@ -278,11 +278,14 @@ msgstr "Passwort"
 
 #: models.py:34
 msgid ""
-"Kept as plain text: give the device a user of its own for the inventory, "
-"with a password used nowhere else."
+"The SFTP login every device user has (set in the device's user management, "
+"the same on each), so fetching works whoever is logged in. Kept as plain "
+"text: used nowhere else."
 msgstr ""
-"Wird als Klartext gespeichert: Gib dem Inventar einen eigenen Benutzer auf "
-"dem Gerät, mit einem Passwort, das nirgends sonst benutzt wird."
+"Die SFTP-Anmeldung, die jeder Benutzer auf dem Gerät hat (in der "
+"Benutzerverwaltung des Geräts gesetzt, bei allen gleich), damit das Abholen "
+"klappt, egal wer angemeldet ist. Wird als Klartext gespeichert: nirgends sonst "
+"benutzen."
 
 #: models.py:37
 msgid "host key"

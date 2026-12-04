@@ -31,8 +31,8 @@ class TestDevice(models.Model):
     username = models.CharField(_("user name"), max_length=100, blank=True)
     password = models.CharField(
         _("password"), max_length=200, blank=True,
-        help_text=_("Kept as plain text: give the device a user of its own for the inventory, with a password used "
-                    "nowhere else."))
+        help_text=_("The SFTP login every device user has (set in the device's user management, the same on each), "
+                    "so fetching works whoever is logged in. Kept as plain text: used nowhere else."))
     host_key = models.TextField(
         _("host key"), blank=True,
         help_text=_("As “type base64”, e.g. from “manage.py test_equipment_fetch --show-host-key”, checked on the "

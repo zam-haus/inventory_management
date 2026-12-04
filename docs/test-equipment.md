@@ -20,7 +20,8 @@ imports it (a test checks this), it hooks into the logbook page (slot `logbook.e
    checklist. A defect tells the people responsible right away, as any defect does.
 
 The tester is entered **as the device names them**: the BENNING names the user logged in on the device (*Admin* out of
-the box). For the logbook to say who tested, each tester needs a user of their own on the device. Names are never
+the box). For the logbook to say who tested, each tester needs a user of their own on the device; every device user
+gets the same SFTP login, so fetching works whoever is logged in ([setting it up](#fetching-over-sftp)). Names are never
 compared with accounts; only a unique identifier links the account: a tester entered as an email address that exactly
 one active account has (`services.ACCOUNT_IDENTIFIERS`).
 
@@ -125,18 +126,23 @@ reached*); other errors (password, host key, missing file) are shown on the page
   which opens the last database by itself. The device's log shows an `ObjectDisposedException` in
   `Program.set_AppDb` (reported to BENNING).
 - Switching to another database does not free the one before: it stays locked until a restart.
-- SFTP takes only the user logged in on the device (its server is started for that user, with the SD card as its
-  root). *Einstellungen → Information → Backup Logdateien* copies the device's logs to `Logs/` on the SD card.
+- SFTP takes only the login of the user logged in on the device: its server is started for that user, with the SD
+  card as its root. Each device user has an *SFTP username* and *SFTP password* of their own (user management, apart
+  from the password for logging in on the device; firmware table `Users` in `user.db` on the internal flash, which SFTP
+  cannot reach, so users cannot be set up through a database file). *Einstellungen → Information → Backup
+  Logdateien* copies the device's logs to `Logs/` on the SD card.
 
 So: on the device close the database in the Automatikprüfung, then *Fetch now* or *Sync now*, then open it there again.
 
 Setting it up:
 
-1. On the device: a user of its own for the inventory, with network access and an SFTP password used nowhere else;
-   change the password of *Admin* (the factory one is public in the device's update package).
-2. Admin → *Test devices* → add: kind *BENNING ST 755+ / ST 760+*, fetched by *SFTP*, host, port 22, the user and
-   its password, the database file, and the logbook topic (*DGUV V3*). The password is kept in the database as plain
-   text (the device needs it as it is), so it is that user's alone; the admin shows it as dots.
+1. On the device (*Einstellungen → Benutzerverwaltung*, as Admin): one user per tester, and on **every** device user
+   the **same SFTP username and SFTP password**, used nowhere else (with network access), so the inventory fetches
+   whoever is logged in; set it on each new user too. Testers with the role *User* never see user management, so
+   never see it. Change the password of *Admin* (the factory one is public in the device's update package).
+2. Admin → *Test devices* → add: kind *BENNING ST 755+ / ST 760+*, fetched by *SFTP*, host, port 22, that SFTP
+   username and password, the database file, and the logbook topic (*DGUV V3*). The password is kept in the database
+   as plain text (the device needs it as it is), so it is used nowhere else; the admin shows it as dots.
 3. `manage.py test_equipment_fetch --device "ST 760+" --show-host-key`; compare the key with the device and enter it
    in the admin (only that key is accepted afterwards). `--list` shows what the device offers, to choose the file.
 4. The server must reach the device's address; *Fetch now* on the page (or `manage.py test_equipment_fetch`) fetches

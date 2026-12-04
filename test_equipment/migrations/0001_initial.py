@@ -164,7 +164,7 @@ class Migration(migrations.Migration):
                     "password",
                     models.CharField(
                         blank=True,
-                        help_text="Kept as plain text: give the device a user of its own for the inventory, with a password used nowhere else.",
+                        help_text="The SFTP login every device user has (set in the device's user management, the same on each), so fetching works whoever is logged in. Kept as plain text: used nowhere else.",
                         max_length=200,
                         verbose_name="password",
                     ),
