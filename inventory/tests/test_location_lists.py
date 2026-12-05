@@ -315,6 +315,10 @@ class SubtreeTests(TestCase):
         self.assertContains(response, "live_search.js")
         # The magnifier's texts, for the hint after going to the field (navbar.js).
         self.assertContains(response, 'data-text-again="Noch einmal klicken oder {keys} drücken, um alles zu durchsuchen"')
+        # One key for it, Ctrl+K: Ctrl+F stays the browser's find on the page (#44).
+        self.assertContains(response, 'data-shortcut="Strg+K"')
+        self.assertNotContains(response, "Strg+F")
+        self.assertNotContains(response, "data-shortcut-all")
 
     def test_queries_do_not_grow_with_the_rows(self):
         from django.db import connection

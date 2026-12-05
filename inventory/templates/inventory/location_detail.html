@@ -123,7 +123,7 @@
                     {% if not object.overview_photo %}{% include 'inventory/location_photo_button.html' with labelled=True %}{% endif %}
                 </div>
                 {% comment %}Searches its lists as you type (live_search.js, views.LocationLists), those of the locations below it
-                   to the depth chosen, too; without words, all of them again. The magnifier of the navbar and Ctrl+F come here
+                   to the depth chosen, too; without words, all of them again. The magnifier of the navbar and Ctrl+K come here
                    (navbar.js).{% endcomment %}
                 <form class="location-search" id="location-search-form" method="get" action="{{ object.get_absolute_url }}" role="search" data-live-search data-live-search-listing>
                     <div class="input-group location-search-field">

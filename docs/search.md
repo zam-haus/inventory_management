@@ -9,12 +9,11 @@ opens a search field right of it, over the navbar's other items, and Enter shows
 keyboard only for a field tapped on the same page, so a new page would need a second tap. On a page with a
 search field of its own (the search page, a category's or a location's page) the magnifier goes to that field
 first, just below the navbar; clicked again with nothing typed in between, it goes on to the search of everything,
-with the words of the field (on touch screens into the field beside it). Ctrl+F (⌘F on a Mac) does the same, and
-on a page without a field goes to the search at once; on the search page a second Ctrl+F is left to the browser,
-to find on the page. Elsewhere the browser's own find stays in its menu; in an open dialog or photo Ctrl+F is the
-browser's. **Ctrl+K** (⌘K) goes straight to the search of everything from any page, without the words of the page's
-field (on the search page into its field; on touch screens into the field beside the magnifier); the magnifier's
-tooltip names both keys. The magnifier's tooltip says what the next click does; going to the field (scrolling to it where it is further down), the navbar stays, so that the magnifier can be clicked again, and a hint below the magnifier says that once more goes on to everything, until typing, a click elsewhere, scrolling on one's own, or six seconds (the hint; the navbar until then). The hint shows at most once a week in a browser (`localStorage`), the tooltip each time. To browse instead, *Items* and *Locations* in the navbar show
+with the words of the field (on touch screens into the field beside it). **Ctrl+K** (⌘K on a Mac) does the same, and
+on a page without a field goes to the search at once (on touch screens into the field beside the magnifier); the
+magnifier's tooltip names it. In an open dialog or photo Ctrl+K is left alone. **Ctrl+F** (⌘F) is never taken: it
+stays the browser's find on the page, which also opens closed [tree](trees.md) nodes it finds something in
+([#44](https://github.com/zam-haus/inventory_management/issues/44)). The magnifier's tooltip says what the next click does; going to the field (scrolling to it where it is further down), the navbar stays, so that the magnifier can be clicked again, and a hint below the magnifier says that once more goes on to everything, until typing, a click elsewhere, scrolling on one's own, or six seconds (the hint; the navbar until then). The hint shows at most once a week in a browser (`localStorage`), the tooltip each time. To browse instead, *Items* and *Locations* in the navbar show
 [trees](trees.md); an old link with a search there (`/item/?q=`, `/loc/?q=`, `/location/?q=`) comes here.
 
 ## Using it

@@ -45,8 +45,8 @@
 // navbar, because phones open the keyboard only for a field tapped on the same page; Enter shows the results.
 // On a page with a search field of its own (the search page, a category's or a location's page) the magnifier goes
 // to that field first; a second click, nothing typed in between, goes on to the search of everything, with the
-// words of the field. Ctrl+F (⌘F on a Mac) does the same, on a page without a field at once; on the search page a
-// second one is left to the browser, to find on the page. Ctrl+K (⌘K) goes straight to the search of everything. Going to the field, a hint below the magnifier (below
+// words of the field. Ctrl+K (⌘K on a Mac) does the same, on a page without a field at once; Ctrl+F (⌘F) stays the
+// browser's find on the page (issue #44). Going to the field, a hint below the magnifier (below
 // the field without a navbar) says so, until typing, going elsewhere or a few seconds, at most once a week in a
 // browser (localStorage); the navbar stays meanwhile.
 (() => {
@@ -69,7 +69,7 @@
         document.head.append(rules);
     }
     let closedAt = 0;  // a tap on the magnifier first blurs the field: it closes, and the tap must not reopen it
-    // The page's field the magnifier or Ctrl+F went to, with what it held: once more goes on to everything.
+    // The page's field the magnifier or Ctrl+K went to, with what it held: once more goes on to everything.
     let armed = null;
     const again = field => Boolean(field && armed?.field === field && field.value === armed.value);
     // Meanwhile the navbar stays, also while scrolling to the field, until the reader scrolls on their own.
@@ -81,17 +81,15 @@
     const release = () => navbar?.removeAttribute('data-held');
     ['wheel', 'touchmove'].forEach(type => window.addEventListener(type, release, {passive: true}));
 
-    // What the next click does, with the keys for it; the keys for everything at once, too.
-    const findKeys = mac ? '⌘F' : button.dataset.shortcut;
-    const allKeys = mac ? '⌘K' : button.dataset.shortcutAll;
+    // What the next click (or the keys) does.
+    const keys = mac ? '⌘K' : button.dataset.shortcut;
     function label() {
         const field = pageField();
         const text = field && !isSearchPage(field) && !again(field) ? button.dataset.textPage : button.dataset.textAll;
         button.setAttribute('aria-label', text);
-        button.title = text === button.dataset.textAll ? `${text} (${findKeys}, ${allKeys})`
-            : `${text} (${findKeys}) · ${button.dataset.textAll} (${allKeys})`;
+        button.title = `${text} (${keys})`;
     }
-    button.setAttribute('aria-keyshortcuts', mac ? 'Meta+F Meta+K' : 'Control+F Control+K');
+    button.setAttribute('aria-keyshortcuts', mac ? 'Meta+K' : 'Control+K');
     label();
 
     function disarm() {
@@ -123,7 +121,6 @@
     function showHint(field) {
         hideHint();
         if (isSearchPage(field) || !button.dataset.textAgain || !hintDue()) return;
-        const keys = findKeys;
         hint = document.createElement('div');
         hint.className = 'navbar-search-hint';
         hint.setAttribute('role', 'status');
@@ -235,31 +232,13 @@
     const shortcut = (event, key) => (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
         && !event.altKey && !event.shiftKey && event.key.toLowerCase() === key && !event.defaultPrevented
         && !document.querySelector('.modal.show, dialog[open]');
+    // As the magnifier: the page's field first, once more (nothing typed) the search of everything with its words.
     document.addEventListener('keydown', event => {
         if (!shortcut(event, 'k')) return;
-        // Straight to the search of everything, without the words of a page's field; on the search page into its field.
         event.preventDefault();
         const field = pageField();
-        if (field && isSearchPage(field)) toField(field);
-        else everything('');
-    });
-    document.addEventListener('keydown', event => {
-        if (!shortcut(event, 'f')) return;
-        const field = pageField();
-        if (field && again(field)) {
-            if (isSearchPage(field)) {
-                disarm();  // the browser's find on the page
-                return;
-            }
-            event.preventDefault();
-            everything(field.value.trim());
-        } else if (field) {
-            event.preventDefault();
-            toField(field);
-        } else {
-            event.preventDefault();
-            everything('');
-        }
+        if (field && (isSearchPage(field) || !again(field))) toField(field);
+        else everything(field ? field.value.trim() : '');
     });
     // Typing, or going elsewhere, ends it: the next time goes to the field again.
     document.addEventListener('input', event => {

@@ -142,7 +142,7 @@ what is found, the best first, still by kind. The overview, the counts and the j
 `?partial=1`; `location_detail.js` puts the quick-items, which only show those right here and not while searching,
 back in their place). `LocationLists` (`views.py`) makes all lists, a page at a time, cut in the database: the
 locations below by their code path (`Location.in_tree`, `locatable_identifier`). The magnifier in the navbar and
-Ctrl+F go to the field, a jump button at the bottom right too ([search](search.md)).
+Ctrl+K go to the field, a jump button at the bottom right too ([search](search.md)).
 
 Once scrolled down at all, a column of round buttons at the bottom right leads back
 to the top and to each panel, with the icons of the overview, last the changes (`clock-history`, only where the page
